@@ -1,9 +1,10 @@
-# What each producer states about each SoA page of one study (classes of nodes placed on the page).
+# What each producer states about each SoA page of one study, where published: classes of nodes placed on the page.
 PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
 PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
 PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 SELECT ?page ?producer ?class (COUNT(?n) AS ?n_nodes) WHERE {
-  VALUES ?study { <https://kerfors.github.io/soa-tables/id/study/NCT04456686> }
+  VALUES ?key { "NCT04456686" }
+  BIND(IRI(CONCAT("https://kerfors.github.io/soa-tables/id/study/", ?key)) AS ?study)
   GRAPH ?csp { ?tr a ct:Transcription ; ct:aboutStudy ?study ; ct:refersToGraph ?soa }
   VALUES ?pick { 1 2 }
   BIND(IF(?pick = 1, ?csp, ?soa) AS ?g)
