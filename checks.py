@@ -8,6 +8,8 @@ from pathlib import Path
 import pypdf
 from rdflib import Dataset
 
+from csp_transcribe import extract
+
 pdf, pid, collections, out = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3]), Path(sys.argv[4])
 doc = json.loads((out / f'{pid}_csp.json').read_text())
 results = {}
@@ -170,8 +172,9 @@ SELECT ?a ?page ?exact WHERE { GRAPH ?g { ?a oa:hasSelector ?f . ?f rdf:value ?p
   ?q oa:exact ?exact } }"""
 def vnorm(t):
     # check-side normalisation: whitespace removed (extractors space words differently) and private-use glyphs
-    # (U+E000-U+F8FF, e.g. Symbol-font bullets) removed (extractors decode them differently)
-    return re.sub(r'[\s\ue000-\uf8ff]', '', t)
+    # (U+E000-U+F8FF, e.g. Symbol-font bullets) removed (extractors decode them differently); on both sides
+    # private-use codes U+F0xx first read as Symbol encoding, as extract.printed_chars does for Symbol fonts
+    return re.sub(r'[\s\ue000-\uf8ff]', '', t.translate(extract.SYMBOL_PUA))
 
 
 page_text = {i: vnorm(pg.extract_text() or '') for i, pg in enumerate(reader.pages, start=1)}

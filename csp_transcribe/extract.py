@@ -20,7 +20,8 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
   (tiles); each picture covering >= 10% and < 80% of the page and not overlapping a ruled table becomes a figure box
   without lines (a picture whose labels are inside the image). >= 80% with text on the page is a background.
 - Image page: a page with images and no content line once running header and footer are removed.
-- List item: line starting with a printed marker ('[1000]', bullet in Symbol font, 'a.' / '1)'), or an entry with a
+- List item: line starting with a printed marker ('[1000]', bullet in Symbol font (a bullet-like sign, a minus or an
+  unmapped private-use code; not '≥', '<' or a Greek letter), 'a.' / '1)'), or an entry with a
   hanging indent in a section titled 'References'. Consecutive items form one list. A line in body weight (not bold)
   starting with the next decimal label one level below the current numbered section (4.1.1, then 4.1.2, ... in 4.1)
   is a list item with that label as marker. A line indented further than the item's first line, within 1.6 x the
@@ -34,14 +35,23 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
   line runs to the right margin, or the new line starts in lower case (not a bullet-like sign) at the indent of that
   last line and the last line does not end with '.'.
 - Table of contents: lines of the section titled 'Table of Contents' parsed as label, title, printed page.
+- Printed characters (printed_chars, before lines are formed; tables.py uses the same): a character in a Symbol font
+  that the text layer gives as a private-use code U+F0xx is the Symbol-encoding character xx in Unicode (U+F0B3 -> ≥,
+  U+F06D -> μ), unless that table gives a private-use code too; '<' or '>' with a hairline rule of its own width at
+  its foot is '≤' or '≥'; a line of smaller type (<= 0.9 x the median size of a line, same font family) whose top lies
+  inside that line, below its top, whose foot is at most half a size below that line's foot and which lies within its
+  width, starting where a character of that line ends (within 1.5 pt), is a subscript of that line and is placed on
+  it ('H2 blockers', not 'H blockers ... 2').
 """
 import collections
 import json
 import re
+import statistics
 import sys
 from pathlib import Path
 
 import pdfplumber
+from pypdf._codecs.symbol import _symbol_encoding
 
 X_TOL = 1.5
 X_TOL_SPACED = 3.0  # pages whose text layer is letter-spaced (most alphabetic tokens one letter long)
@@ -63,6 +73,10 @@ MIN_IMAGE_SHARE = 0.10
 MAX_IMAGE_SHARE = 0.80
 TILE_GAP = 2.0
 BULLET_CHARS = {'', '•', '', '▪', '–'}
+SYMBOL_FAMILIES = {'Symbol', 'SymbolMT'}
+SYMBOL_PUA = {0xF000 + i: ch for i, ch in enumerate(_symbol_encoding)
+              if ch and not '\ue000' <= ch <= '\uf8ff' and i >= 0x20}
+SUBSCRIPT_SIZE = 0.9
 
 
 def family(fontname: str) -> str:
@@ -72,6 +86,44 @@ def family(fontname: str) -> str:
 
 def is_bold(fontname: str) -> bool:
     return 'Bold' in fontname
+
+
+def printed_chars(page) -> None:
+    """Correct the page's characters in place, once, before any lines are formed (see 'Printed characters')."""
+    if getattr(page, 'printed_chars_done', False):
+        return
+    rules = [r for r in page.rects if r['height'] < 1]
+    for c in page.chars:
+        if family(c['fontname']) in SYMBOL_FAMILIES and len(c['text']) == 1 and ord(c['text']) in SYMBOL_PUA:
+            c['text'] = SYMBOL_PUA[ord(c['text'])]
+        elif c['text'] in ('<', '>') and any(abs(r['x0'] - c['x0']) < 1 and abs(r['x1'] - c['x1']) < 1
+                                                 and c['bottom'] - 3 <= r['top'] <= c['bottom'] + 1 for r in rules):
+            c['text'] = {'<': '\u2264', '>': '\u2265'}[c['text']]
+    page.get_textmap.cache_clear()
+    lines = page.extract_text_lines(x_tolerance=X_TOL, return_chars=True)
+    moved = False
+    for small in lines:
+        cs = [c for c in small['chars'] if c['text'].strip()]
+        if not cs:
+            continue
+        for host in lines:
+            hs = [c for c in host['chars'] if c['text'].strip()]
+            if host is small or not hs:
+                continue
+            size = statistics.median(c['size'] for c in hs)
+            fam = collections.Counter(family(c['fontname']) for c in hs).most_common(1)[0][0]
+            if (all(c['size'] <= SUBSCRIPT_SIZE * size and family(c['fontname']) == fam for c in cs)
+                    and host['top'] < small['top'] < host['bottom'] and small['bottom'] <= host['bottom'] + size / 2
+                    and host['x0'] <= small['x0'] and small['x1'] <= host['x1']
+                    and any(abs(c['x1'] - cs[0]['x0']) <= 1.5 for c in hs)):
+                for c in small['chars']:
+                    c['doctop'] += host['top'] - c['top']
+                    c['top'], c['bottom'] = host['top'], host['bottom']
+                moved = True
+                break
+    if moved:
+        page.get_textmap.cache_clear()
+    page.printed_chars_done = True
 
 
 def line_record(line: dict, page_no: int, idx: int, width: float, height: float) -> dict:
@@ -92,7 +144,8 @@ def line_record(line: dict, page_no: int, idx: int, width: float, height: float)
         'size': round(first['size'], 1),
         'family': family(first['fontname']),
         'all_bold': all(is_bold(c['fontname']) for c in chars),
-        'first_symbol': family(first['fontname']) == 'Symbol' or first['text'] in BULLET_CHARS,
+        'first_symbol': first['text'] in BULLET_CHARS or (family(first['fontname']) == 'Symbol' and (
+            first['text'] == '\u2212' or '\ue000' <= first['text'] <= '\uf8ff')),
         'bold_label': bold_label(line['text'], chars),
     }
 
@@ -121,6 +174,7 @@ def read_pages(pdf_path: Path):
     pages = []
     with pdfplumber.open(pdf_path) as pdf:
         for i, p in enumerate(pdf.pages, start=1):
+            printed_chars(p)
             tol = X_TOL
             raw = [l for l in p.extract_text_lines(x_tolerance=tol, return_chars=True) if l['text'].strip()]
             words = [w for l in raw for w in l['text'].split() if w.isalpha()]
