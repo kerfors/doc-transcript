@@ -15,7 +15,7 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
   (its OCR layer). Lines in smaller type directly under a table are its notes.
 - Redaction: a one-column ruled box whose text is empty or 'CCI', not inside a larger table; or a line whose text is
   only 'CCI' in a non-body size.
-- Figure box: on a page with images, lines in a font family other than the body family.
+- Figure box: on a page with images, lines in a font family other than the body family, except numbered headings.
   Also, on a page with content lines and no such figure: embedded images that touch are joined into one picture
   (tiles); each picture covering >= 10% and < 80% of the page and not overlapping a ruled table becomes a figure box
   without lines (a picture whose labels are inside the image). >= 80% with text on the page is a background.
@@ -241,7 +241,8 @@ def assign_lines(page: dict, content: list, body_fam: str, body_size: float):
         if l['text'].strip() in REDACTION_LABELS and (l['size'] != body_size or l['family'] != body_fam):
             items.append((l['top'], {'kind': 'redaction', 'bbox': None, 'lines': [l], 'nested_redactions': 0}))
             continue
-        if page['has_images'] and l['family'] not in (body_fam, 'Symbol'):
+        if page['has_images'] and l['family'] not in (body_fam, 'Symbol') and (
+                (heading_kind(l, body_size) or ('',))[0] != 'numbered'):
             if figure is None:
                 figure = {'kind': 'figure', 'bbox': None, 'lines': [], 'nested_redactions': 0}
                 area = page['width'] * page['height']
