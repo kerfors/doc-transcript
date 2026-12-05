@@ -15,11 +15,16 @@ Code is unchanged from the test except the own-terms namespace (D15, decided 202
 - Python package still `csp_transcribe/`; producer segment `csp-text-v1` (keep: it names the protocol producer).
 - Own-terms namespace `https://kerfors.github.io/doc-transcript/id/terms/` (D15). Changed in code and queries;
   `documents/` keep the provisional `csp-transcribe/id/terms/` as the record of the test.
-- Scripts `breadth.py`, `breadth_report.py`, `cid_test/verify.py` have cloud paths
-  (`/home/claude/...`) for PDFs, the collections clone and outputs; set them for the Mac.
+- `breadth.py` and `breadth_report.py` take their paths as arguments; `cid_test/verify.py` still has cloud paths
+  (`/home/claude/...`).
 - The USDM consumer experiment (`usdm_producer/`, `queries_usdm/`, `tables_breadth.py`) was removed 2026-12-05 as out
   of scope; it is in git history (68e913e). `results/breadth_tables/` keeps the summary of that table breadth run.
 - No outputs with protocol text included (rebuild with `run.py`). `results/` holds check summaries only.
+- Published (decided 2026-12-05): structure graph and `checks.json` (line ids only) of each protocol passing C1–C4,
+  in soa-tables-collections beside the soa-tables facts (`collections/{c}/protocols/{pid}/doc-transcript/`); loaded
+  by the soa-tables resolver and the SPARQL page. Currently 6 protocols. Text graphs are not published.
+- Breadth run on the 19 clean protocols (2026-12-05, `results/breadth/clean19.txt`, soa-tables-collections f3c5a20):
+  `results/breadth/results_clean19.csv`, identical to `results.csv` for these rows, plus C6 (19/19 pass).
 
 ## Layout
 - `csp_transcribe/` extract (pdfplumber → JSON record), mint (local ids), rdf (structure + text graphs), tables

@@ -1,0 +1,20 @@
+protocol,collection,status,error,C1,C2,C3,C4,C5,C6,C7,C7b,pages,numbered_sections,scoped_sections,toc_entries,bookmarks,content_lines,printed_page_labels,cover,appended_pages,c5_diffs,c7_line_misses,review,restart_scopes,unmapped_glyph_lines,soa_tables,soa_linked
+NCT01847274,usdm_data,ok,,pass,FAIL,pass,FAIL,FAIL,pass,FAIL,FAIL,104,126,0,128,128,3131,92,True,0,5,227,0,0,0,,0 of 3 soa-tables tables linked
+NCT02107703,usdm_data,ok,,pass,pass,pass,FAIL,FAIL,pass,FAIL,FAIL,93,109,0,113,109,2941,91,True,1,14,24,0,0,0,,1 of 2 soa-tables tables linked
+NCT02701985,misc_studies,ok,,pass,pass,pass,pass,FAIL,pass,FAIL,FAIL,96,165,0,159,0,3173,94,True,0,165,27,0,0,0,,1 of 1 soa-tables tables linked
+NCT03283098,usdm_data,ok,,pass,FAIL,pass,pass,FAIL,pass,FAIL,FAIL,89,124,0,124,124,2767,67,False,16,4,40,0,0,0,,3 of 3 soa-tables tables linked
+NCT03402841,usdm_data,ok,,pass,FAIL,pass,FAIL,FAIL,pass,FAIL,FAIL,111,86,10,85,0,3390,104,True,4,86,82,15,2,0,,0 of 2 soa-tables tables linked
+NCT03739203,misc_studies,ok,,pass,FAIL,pass,FAIL,FAIL,pass,FAIL,FAIL,94,144,0,143,0,2725,91,False,0,144,22,0,0,0,,0 of 2 soa-tables tables linked
+NCT03817853,usdm_data,ok,,pass,FAIL,pass,pass,FAIL,pass,FAIL,FAIL,116,155,0,154,0,3773,112,True,0,156,4,0,0,0,,1 of 1 soa-tables tables linked
+NCT03861273,cell_gene_therapy,ok,,pass,FAIL,pass,FAIL,FAIL,pass,FAIL,FAIL,152,157,0,154,157,4816,152,False,0,4,54,98,0,98,,1 of 2 soa-tables tables linked
+NCT04304508,misc_studies,ok,,pass,pass,pass,pass,FAIL,pass,FAIL,FAIL,87,135,0,134,135,3484,86,True,0,1,57,18,0,18,,2 of 2 soa-tables tables linked
+NCT04320615,usdm_data,ok,,pass,pass,pass,FAIL,FAIL,pass,FAIL,FAIL,87,139,0,138,0,2944,86,False,0,139,34,0,0,0,,3 of 3 soa-tables tables linked
+NCT04456686,cpmp,ok,,pass,pass,pass,pass,FAIL,pass,FAIL,FAIL,40,59,0,56,56,976,38,True,1,5,7,0,0,0,,1 of 1 soa-tables tables linked
+NCT04476108,cpmp,ok,,pass,pass,pass,pass,FAIL,pass,FAIL,FAIL,38,59,0,56,56,954,36,True,1,5,7,0,0,0,,1 of 1 soa-tables tables linked
+NCT04529096,cpmp,ok,,pass,pass,pass,FAIL,FAIL,pass,FAIL,FAIL,40,61,0,58,58,960,38,True,1,5,8,0,0,0,,0 of 1 soa-tables tables linked
+NCT04557384,usdm_data,ok,,pass,FAIL,pass,FAIL,FAIL,pass,FAIL,FAIL,115,130,0,133,0,2777,86,True,1,146,179,3,0,0,,0 of 3 soa-tables tables linked
+NCT04573309,usdm_data,ok,,pass,pass,pass,FAIL,FAIL,pass,FAIL,FAIL,74,103,0,104,104,2551,74,False,0,1,40,0,0,0,,1 of 2 soa-tables tables linked
+NCT05176314,usdm_data,ok,,pass,pass,pass,FAIL,FAIL,pass,FAIL,FAIL,63,98,0,94,95,1800,61,True,1,12,29,0,0,0,,2 of 1 soa-tables tables linked
+NCT05324124,usdm_data,ok,,pass,FAIL,pass,FAIL,FAIL,pass,FAIL,FAIL,68,99,0,94,100,1961,66,True,1,7,22,0,0,0,,1 of 1 soa-tables tables linked
+NCT05620576,cpmp,ok,,pass,pass,pass,pass,FAIL,pass,FAIL,FAIL,47,75,0,75,81,1029,45,True,1,7,28,0,0,0,,1 of 1 soa-tables tables linked
+NCT05630196,cpmp,ok,,pass,pass,pass,pass,FAIL,pass,FAIL,FAIL,45,76,0,76,0,1034,44,True,0,77,17,0,0,0,,1 of 1 soa-tables tables linked

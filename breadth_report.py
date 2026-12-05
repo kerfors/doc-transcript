@@ -1,10 +1,15 @@
-import json, csv, glob, collections
+"""Collect OUT_DIR/*.status.json and checks into OUT_DIR/results.csv.
+
+    python3 breadth_report.py OUT_DIR
+"""
+import json, csv, glob, collections, sys
 from pathlib import Path
+OUT = Path(sys.argv[1])
 rows = []
-for st in sorted(glob.glob('/home/claude/csp/breadth/*.status.json')):
+for st in sorted(glob.glob(str(OUT / '*.status.json'))):
     s = json.load(open(st)); pid = s['protocol']
     r = {'protocol': pid, 'collection': s['collection'], 'status': s['status'], 'error': s['error']}
-    cj = Path(f'/home/claude/csp/breadth/{pid}/{pid}_checks.json')
+    cj = OUT / pid / f'{pid}_checks.json'
     if cj.exists():
         c = json.load(open(cj))
         for k, v in c['results'].items():
@@ -22,7 +27,7 @@ keys = []
 for r in rows:
     for k in r:
         if k not in keys: keys.append(k)
-with open('/home/claude/csp/breadth/results.csv', 'w', newline='') as f:
+with open(OUT / 'results.csv', 'w', newline='') as f:
     w = csv.DictWriter(f, fieldnames=keys); w.writeheader(); w.writerows(rows)
 ok = [r for r in rows if r['status'] == 'ok']
 print('protocols', len(rows), '| completed', len(ok), '| statuses', collections.Counter(r['status'] for r in rows))
