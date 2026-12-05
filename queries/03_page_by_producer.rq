@@ -1,5 +1,5 @@
 # What each producer states about each page of the SoA (classes of nodes placed on the page).
-PREFIX ct:  <https://kerfors.github.io/csp-transcribe/id/terms/>
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
 PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
 SELECT ?page ?producer ?class (COUNT(?n) AS ?n_nodes) WHERE {
   GRAPH ?g { ?n ?onp ?p . ?n a ?c .

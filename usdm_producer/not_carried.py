@@ -18,7 +18,7 @@ extra = [Path(a) for a in sys.argv[5:]]  # optional: the tables structure graph
 ds = Dataset()
 for f in (csp_structure, soa_trig, prov_trig, *extra):
     ds.parse(f, format='trig')
-P = """PREFIX ct: <https://kerfors.github.io/csp-transcribe/id/terms/> PREFIX st: <https://kerfors.github.io/soa-tables/id/terms/>
+P = """PREFIX ct: <https://kerfors.github.io/doc-transcript/id/terms/> PREFIX st: <https://kerfors.github.io/soa-tables/id/terms/>
 PREFIX dct: <http://purl.org/dc/terms/> PREFIX prov: <http://www.w3.org/ns/prov#>\n"""
 carried = {str(r.s) for r in ds.query(P + "SELECT DISTINCT ?s WHERE { GRAPH ?g { ?u prov:wasDerivedFrom ?s } }")}
 for r in ds.query(P + "SELECT ?b ?t WHERE { GRAPH ?g { ?b a ct:TableBox ; dct:hasPart ?t } }"):

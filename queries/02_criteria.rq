@@ -1,5 +1,5 @@
 # Eligibility criteria as printed: marker, section, sub-heading, page (structure graph only, no text).
-PREFIX ct:  <https://kerfors.github.io/csp-transcribe/id/terms/>
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
 PREFIX dct: <http://purl.org/dc/terms/>
 SELECT ?section ?sectionTitle ?subheading ?marker ?page WHERE {
   GRAPH ?csp {

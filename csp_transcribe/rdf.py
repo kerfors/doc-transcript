@@ -20,7 +20,7 @@ from rdflib.namespace import DCTERMS, PROV, RDF, XSD
 from .extract import join_lines
 
 B = 'https://kerfors.github.io/soa-tables/id/'
-CT = Namespace('https://kerfors.github.io/csp-transcribe/id/terms/')   # provisional
+CT = Namespace('https://kerfors.github.io/doc-transcript/id/terms/')
 ST = Namespace(B + 'terms/')
 FABIO = Namespace('http://purl.org/spar/fabio/')
 OA = Namespace('http://www.w3.org/ns/oa#')

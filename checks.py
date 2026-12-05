@@ -64,7 +64,7 @@ ds.parse(out / f'{pid}_csp_structure.trig', format='trig')
 reg = {r.split(',')[1]: r.split(',') for r in (collections / 'register.csv').read_text().splitlines()[1:]}
 coll = reg[pid][0]
 ds.parse(collections / f'collections/{coll}/protocols/{pid}/soa-tables/rdf/{pid}_facts.trig', format='trig')
-P = """PREFIX ct: <https://kerfors.github.io/csp-transcribe/id/terms/> PREFIX st: <https://kerfors.github.io/soa-tables/id/terms/>
+P = """PREFIX ct: <https://kerfors.github.io/doc-transcript/id/terms/> PREFIX st: <https://kerfors.github.io/soa-tables/id/terms/>
 PREFIX dct: <http://purl.org/dc/terms/> PREFIX doco: <http://purl.org/spar/doco/> """
 
 

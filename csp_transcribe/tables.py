@@ -22,7 +22,7 @@ import pypdf
 from rdflib import Dataset, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, RDF, XSD
 
-CT = Namespace('https://kerfors.github.io/csp-transcribe/id/terms/')
+CT = Namespace('https://kerfors.github.io/doc-transcript/id/terms/')
 OA = Namespace('http://www.w3.org/ns/oa#')
 B = 'https://kerfors.github.io/soa-tables/id/'
 

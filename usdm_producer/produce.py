@@ -27,7 +27,7 @@ from rdflib import Dataset, URIRef
 from rdflib.namespace import PROV
 
 HERE = Path(__file__).resolve().parent
-CT = 'https://kerfors.github.io/csp-transcribe/id/terms/'
+CT = 'https://kerfors.github.io/doc-transcript/id/terms/'
 ST = 'https://kerfors.github.io/soa-tables/id/terms/'
 PFX = (f"PREFIX ct: <{CT}> PREFIX st: <{ST}> PREFIX dct: <http://purl.org/dc/terms/> "
        "PREFIX prov: <http://www.w3.org/ns/prov#>\n")

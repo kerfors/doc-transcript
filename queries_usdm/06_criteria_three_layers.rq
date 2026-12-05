@@ -1,7 +1,7 @@
 # USDM eligibility criterion: category code, printed marker, section, sub-heading, page.
 PREFIX usdm: <https://w3id.org/cdisc/usdm/v4/>
 PREFIX prov: <http://www.w3.org/ns/prov#>
-PREFIX ct:   <https://kerfors.github.io/csp-transcribe/id/terms/>
+PREFIX ct:   <https://kerfors.github.io/doc-transcript/id/terms/>
 PREFIX dct:  <http://purl.org/dc/terms/>
 SELECT ?identifier ?category ?marker ?section ?subheading ?page WHERE {
   GRAPH ?u { ?c a usdm:EligibilityCriterion ; usdm:EligibilityCriterion-identifier ?identifier ;

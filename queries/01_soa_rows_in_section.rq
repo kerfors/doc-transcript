@@ -1,5 +1,5 @@
 # For each SoA activity row (soa-tables graph): the printed section it sits in (csp graph) and its page.
-PREFIX ct:  <https://kerfors.github.io/csp-transcribe/id/terms/>
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
 PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
 PREFIX dct: <http://purl.org/dc/terms/>
 SELECT ?section ?title ?page ?printedPage ?row ?activity WHERE {

@@ -30,7 +30,7 @@ DDF = {}
 for r in vs[hdr + 1:]:
     if r and r[3] and r[5]:
         DDF.setdefault(str(r[3]).strip(), {})[str(r[5]).strip()] = str(r[6]).strip()
-PFX = ("PREFIX ct: <https://kerfors.github.io/csp-transcribe/id/terms/> PREFIX st: <https://kerfors.github.io/soa-tables/id/terms/> "
+PFX = ("PREFIX ct: <https://kerfors.github.io/doc-transcript/id/terms/> PREFIX st: <https://kerfors.github.io/soa-tables/id/terms/> "
        "PREFIX dct: <http://purl.org/dc/terms/> PREFIX prov: <http://www.w3.org/ns/prov#>\n")
 reg = {r['protocol_key']: r for r in csv.DictReader(open(STC / 'register.csv'))}
 
