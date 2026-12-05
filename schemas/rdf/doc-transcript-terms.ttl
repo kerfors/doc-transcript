@@ -12,8 +12,9 @@
 #   rdfs:subClassOf below states that pairing as a fact about the classes; it
 #   is stated only where every instance of the ct: class gets that type.
 #   No reasoner is needed to use the data.
-# - Three ct: classes are added types on a node that already has a ct: class:
-#   ListLead (on Paragraph), RowGroup (on TableRow), FramedText (on TableBox).
+# - Four ct: classes are added types on a node that already has a ct: class:
+#   ListLead (on Paragraph), RowGroup (on TableRow), FramedText and
+#   SoaTablesExtent (on TableBox).
 # - Graphs: structure graph {M}/csp-text-v1 (publishable), text graph
 #   {M}/csp-text-v1/text (protocol text, kept local). The graph is named per
 #   property below.
@@ -124,6 +125,10 @@ ct:CellGroup a rdfs:Class ; rdfs:label "Cell group" ;
 ct:FramedText a rdfs:Class ; rdfs:label "Framed text" ;
     rdfs:subClassOf ct:TableBox ;
     rdfs:comment "Added type on a ruled box with one row and one single-line cell: a framed heading, not a table." .
+
+ct:SoaTablesExtent a rdfs:Class ; rdfs:label "Box placed from soa-tables" ;
+    rdfs:subClassOf ct:TableBox ;
+    rdfs:comment "Added type on a table box on image pages (ct:ImagePage), where the layout gives no box: its pages are the image pages in the page range of the soa-tables table it links to (dct:hasPart) that no other box covers. Part of the section that encloses those pages, else of the front or body matter; no ct:position, as the page content is not read. No raw text." .
 
 # ============================================================== properties: containment, order, pages (structure graph)
 

@@ -10,6 +10,8 @@ https://kerfors.github.io/doc-transcript/id/terms/ (D15), declared in schemas/rd
 Every node has one ct: class; standard types come in addition. ListLead, RowGroup and FramedText are added
 ct: types on a Paragraph, TableRow or TableBox; ImagePage is an added ct: type on a fabio:Page, linked by
 ct:withinSection to the section it lies within when that section has text before and after it.
+SoaTablesExtent is an added ct: type on a TableBox placed on image pages from the page range of the soa-tables
+table it links to (the layout gives no box there).
 """
 import json
 import sys
@@ -267,6 +269,36 @@ def build_graphs(doc: dict, sha256: str, study_iri: str, soa: dict, producer_com
             within = [n for f, l, n in sections if f < p['page'] < l]
             if within:
                 g.add((page(p['page']), CT.withinSection, within[-1]))
+    # image pages of a soa-tables table that no box covers: one box per run of such pages, placed from soa-tables
+    image_pages = {p['page'] for p in doc['pages'] if p['image_only']}
+    boxed = {t: set() for t in (x['iri'] for x in soa['tables'])}
+    for t in soa['tables']:
+        for s_ in g.subjects(DCTERMS.hasPart, URIRef(t['iri'])):
+            pp = [g.value(s_, CT.onPage)] if g.value(s_, CT.onPage) else [g.value(s_, CT.firstPage), g.value(s_, CT.lastPage)]
+            nums = [int(str(x).rsplit('/', 1)[1]) for x in pp]
+            boxed[t['iri']].update(range(min(nums), max(nums) + 1))
+    body_first = min((f for f, l, n in sections if str(n).startswith(str(el('s-')))), default=None)
+    for t in sorted(soa['tables'], key=lambda x: (x['first_page'], x['iri'])):
+        run = []
+        for pg in range(t['first_page'], t['last_page'] + 2):
+            if pg <= t['last_page'] and pg in image_pages and pg not in boxed[t['iri']]:
+                run.append(pg)
+                continue
+            if run:
+                n = el(f'img{run[0]}-{t["iri"].rsplit("/", 1)[1]}')
+                typed(n, CT.TableBox, DOCO.TableBox)
+                g.add((n, RDF.type, CT.SoaTablesExtent))
+                within = [s for f, l, s in sections if f < run[0] and run[-1] < l]
+                if within:
+                    g.add((n, DCTERMS.isPartOf, within[-1]))
+                    g.add((n, CT.withinSection, within[-1]))
+                else:
+                    g.add((n, DCTERMS.isPartOf, body if body_first is not None and run[0] >= body_first else front))
+                pages_of(n, run)
+                g.add((n, DCTERMS.hasPart, URIRef(t['iri'])))
+                g.add((n, CT.transcriptStatus, CT['TranscriptStatus-soa_tables']))
+                soa_links.append((str(n).rsplit('/', 1)[1], t['iri']))
+                run = []
     return ds, soa_links
 
 
