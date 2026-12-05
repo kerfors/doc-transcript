@@ -81,7 +81,7 @@ ct:List a rdfs:Class ; rdfs:label "List" ;
     rdfs:comment "A printed list. A reference list is also typed doco:BibliographicReferenceList." .
 
 ct:ListItem a rdfs:Class ; rdfs:label "List item" ;
-    rdfs:comment "One item of a list, or of a list inside a table cell. Printed marker in ct:marker; a sub-item is dct:isPartOf its parent item (D9). DoCO has no list item class." .
+    rdfs:comment "One item of a list, or of a list inside a table cell. Printed marker in ct:marker; a sub-item is dct:isPartOf its parent item (D9). A paragraph printed indented under the item (a note or explanatory text) is a ct:Paragraph dct:isPartOf the item, in reading order among its sub-items. DoCO has no list item class." .
 
 ct:TocEntry a rdfs:Class ; rdfs:label "TOC entry" ;
     rdfs:comment "One printed table-of-contents line (dot leader). Printed number, title and page label as literals." .

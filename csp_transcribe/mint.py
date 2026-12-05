@@ -13,6 +13,7 @@ Rules (fail fast on any collision):
   entries '{container}-i{nnn}'. The container is the list for top-level items and the parent item for sub-items
   (nesting from the printed indent: an item indented further than the item above it is part of that item).
   Siblings with a repeated marker use ordinals (recorded).
+- Paragraph inside a list item (indented note under the item): '{item}-p{nnn}'.
 - Table or figure note: '{box}-n{nn}'.
 """
 import re
@@ -72,6 +73,8 @@ def mint_children(node: dict, parent_id: str, minter: Minter, scope: str = None)
             mint_items(child['id'], [it for it in child['items'] if it['parent'] is None], child, minter)
             for it in child['items']:
                 it['parent_id'] = it['parent']['id'] if it['parent'] is not None else None
+                for k, para in enumerate(it.get('children', []), start=1):
+                    para['id'] = minter.take(f"{it['id']}-p{k:03d}")
             for it in child['items']:
                 del it['parent']
         elif kind in ('table', 'figure'):
