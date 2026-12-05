@@ -11,7 +11,8 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
   First content line of a page in the front matter and size >= 12 -> top-level section of the front matter;
   otherwise a sub-heading inside the current section.
 - Table box: a ruled table found by pdfplumber; continued on the next page when the next page's first content is a
-  table. Lines in smaller type directly under a table are its notes.
+  table, or is a scanned page (one picture >= 80% of the page) whose text layer is in another family than the body
+  (its OCR layer). Lines in smaller type directly under a table are its notes.
 - Redaction: a one-column ruled box whose text is empty or 'CCI', not inside a larger table; or a line whose text is
   only 'CCI' in a non-body size.
 - Figure box: on a page with images, lines in a font family other than the body family.
@@ -243,6 +244,10 @@ def assign_lines(page: dict, content: list, body_fam: str, body_size: float):
         if page['has_images'] and l['family'] not in (body_fam, 'Symbol'):
             if figure is None:
                 figure = {'kind': 'figure', 'bbox': None, 'lines': [], 'nested_redactions': 0}
+                area = page['width'] * page['height']
+                scans = [im for im in page['images'] if (im[2] - im[0]) * (im[3] - im[1]) >= MAX_IMAGE_SHARE * area]
+                if scans:
+                    figure['scan_bbox'] = scans[0]
                 items.append((l['top'], figure))
             figure['lines'].append(l)
             continue
@@ -460,6 +465,16 @@ def build(pdf_path: Path) -> dict:
                 target()['children'].append(node)
                 st['box'] = node
             elif item['kind'] == 'figure':
+                if (item.get('scan_bbox') and box is not None and box['kind'] == 'table' and first_on_page
+                        and box['last_page'] == page_no - 1 and box['_parent'] is target()):
+                    box['last_page'] = page_no
+                    box['pages'].append(page_no)
+                    box['bboxes'].append([page_no] + list(item['scan_bbox']))
+                    box['raw_lines'] += [l['text'] for l in item['lines']]
+                    box['line_ids'] += lids
+                    doc['review'].append({'page': page_no, 'issue': 'table box continued on a scanned page; '
+                                                                    'its text is the OCR layer of the image'})
+                    continue
                 node = {'kind': 'figure', 'page': page_no, 'raw_lines': [l['text'] for l in item['lines']],
                         'line_ids': lids, 'absorbed_tables': item.get('absorbed_tables', 0), 'notes': [],
                         '_parent': target()}
