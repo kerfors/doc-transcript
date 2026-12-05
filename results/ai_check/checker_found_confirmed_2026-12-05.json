@@ -1,0 +1,26 @@
+{
+ "about": "Faults found by the AI checker (prompt v2, runs 2a/2b at soa-tables-collections 4c25c3c) beyond reference v1, each confirmed by Kerstin 2026-12-05. Candidates for reference v2; not used to score the run that found them.",
+ "findings": [
+  {"pid": "NCT02107703", "kind": "lost_glyphs", "element": "s-7.1-l01-m8-i001", "page": 24, "note": "greater-or-equal signs missing"},
+  {"pid": "NCT02107703", "kind": "lost_glyphs", "element": "s-7.1-l01-m8-i002", "page": 24, "note": "less-or-equal sign missing"},
+  {"pid": "NCT02107703", "kind": "lost_glyphs", "element": "s-7.1-l01-m8-i003", "page": 24, "note": "less-or-equal sign missing"},
+  {"pid": "NCT02107703", "kind": "lost_glyphs", "element": "s-7.1-l01-m6", "page": 24, "note": "underlined > (meaning greater-or-equal) read as >"},
+  {"pid": "NCT05324124", "kind": "lost_glyphs", "element": "s-5.2-h02-l01-m20", "page": 21, "note": "subscript moved to another word"},
+  {"pid": "NCT01847274", "kind": "nesting", "element": "s-4.1-l01-m5-mb-mi", "page": 36, "note": "roman sub-items i-iii merged; numbered points under wrong sub-item"},
+  {"pid": "NCT01847274", "kind": "nesting", "element": "s-4.1-l01-m5-mb-mi-m2", "page": 36, "note": "sub-item iv appended to previous item text"},
+  {"pid": "NCT01847274", "kind": "nesting", "element": "s-4.1-p002", "page": 36, "note": "flush-left note splits the criteria list"},
+  {"pid": "NCT02107703", "kind": "nesting", "element": "s-7.1-l01-m8-i001-i001", "page": 24, "note": "wrapped line read as nested child item"},
+  {"pid": "NCT02701985", "kind": "nesting", "element": "front-h05-h12-t01", "page": 18, "note": "synopsis items 10-15 as box notes, one per line"},
+  {"pid": "NCT03283098", "kind": "nesting", "element": "s-4.2-l01", "page": 23, "note": "definition bullets of 4.2.4 as sibling list"},
+  {"pid": "NCT03817853", "kind": "nesting", "element": "s-4.1.1-p002", "page": 44, "note": "indented note splits list"},
+  {"pid": "NCT04320615", "kind": "nesting", "element": "s-4.1.1-p002", "page": 30, "note": "indented note as list lead splits list"},
+  {"pid": "NCT04320615", "kind": "nesting", "element": "s-4.1.1-p003", "page": 30, "note": "indented paragraphs at section level; paragraph split at page break"},
+  {"pid": "NCT04320615", "kind": "nesting", "element": "s-4.1.1-p008", "page": 31, "note": "indented paragraphs at section level"},
+  {"pid": "NCT04557384", "kind": "nesting", "element": "s-5.2-h04-p001", "page": 43, "note": "indented note across page break as separate paragraph"},
+  {"pid": "NCT05176314", "kind": "nesting", "element": "s-5.2.1-l01-m2011", "page": 22, "note": "wrapped line starting with a year read as list marker"},
+  {"pid": "NCT05620576", "kind": "nesting", "element": "s-5.1-p002", "page": 21, "note": "indented paragraphs at section level"},
+  {"pid": "NCT05630196", "kind": "nesting", "element": "s-5.1-p002", "page": 20, "note": "indented paragraphs at section level"},
+  {"pid": "NCT02701985", "kind": "other", "element": "front-h05-h12-t01-n01", "page": 18, "note": "continuation lines of item missing from its note (only in box raw text)"},
+  {"pid": "NCT03402841", "kind": "other", "element": "s-3.1-p008", "page": 33, "note": "printed fraction run together as one line"}
+ ]
+}

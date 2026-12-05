@@ -1,0 +1,77 @@
+{
+ "about": "Hand reference set: fault kinds per protocol in the eligibility sections of the 19 published protocols, hand review of 2026-12-05 (state at soa-tables-collections 4c25c3c). Kinds as in prompts/ai_check_v1.md. Version 1, frozen 2026-12-05 (Kerstin): NCT02701985 synopsis and NCT03861273 non-criteria content removed, see removed.",
+ "findings": [
+  {
+   "pid": "NCT04557384",
+   "kind": "image_page_content",
+   "note": "inclusion criteria on image pages p38-39"
+  },
+  {
+   "pid": "NCT03283098",
+   "kind": "numbered_paragraphs",
+   "note": "4.1.1-style labels read as paragraphs"
+  },
+  {
+   "pid": "NCT03402841",
+   "kind": "nesting",
+   "note": "nesting at wrap / page break"
+  },
+  {
+   "pid": "NCT04573309",
+   "kind": "nesting",
+   "note": "nesting at wrap / page break"
+  },
+  {
+   "pid": "NCT05324124",
+   "kind": "nesting",
+   "note": "explanatory text inside criterion"
+  },
+  {
+   "pid": "NCT03861273",
+   "kind": "nesting",
+   "note": "explanatory text inside criterion"
+  },
+  {
+   "pid": "NCT04304508",
+   "kind": "footnote_in_flow",
+   "note": "page-foot footnotes 1 (p30) and 2 (p31) in the flow"
+  },
+  {
+   "pid": "NCT05176314",
+   "kind": "non_section_content",
+   "note": "5.2.1 rationale sub-section"
+  },
+  {
+   "pid": "NCT03817853",
+   "kind": "non_section_content",
+   "note": "discontinuation list"
+  },
+  {
+   "pid": "NCT05620576",
+   "kind": "redaction",
+   "note": "redaction where criteria stood"
+  },
+  {
+   "pid": "NCT05630196",
+   "kind": "redaction",
+   "note": "redaction where criteria stood"
+  },
+  {
+   "pid": "NCT04320615",
+   "kind": "lost_glyphs",
+   "note": "comparison signs missing"
+  }
+ ],
+ "removed": [
+  {
+   "pid": "NCT02701985",
+   "kind": "non_section_content",
+   "reason": "selection note, not a transcript fault: the title match selects the synopsis copy (front matter, p18)"
+  },
+  {
+   "pid": "NCT03861273",
+   "kind": "non_section_content",
+   "reason": "double entry in the design doc table; country-appendix pointers belong to their criterion"
+  }
+ ]
+}
