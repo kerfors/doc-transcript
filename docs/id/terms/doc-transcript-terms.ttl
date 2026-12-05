@@ -18,8 +18,8 @@
 # - Graphs: structure graph {M}/csp-text-v1 (publishable), text graph
 #   {M}/csp-text-v1/text (protocol text, kept local). The graph is named per
 #   property below.
-# - Table terms (TableRow ... FramedText) are provisional: their home is open
-#   (D10: soa-tables extension or here).
+# - Table terms (TableRow ... FramedText) live here (D10, decided 2026-12-05):
+#   printed cells are transcription; soa-tables keeps the SoA reading.
 
 @prefix ct:    <https://kerfors.github.io/doc-transcript/id/terms/> .
 @prefix doco:  <http://purl.org/spar/doco/> .
@@ -104,7 +104,7 @@ ct:BoxNote a rdfs:Class ; rdfs:label "Box note" ;
     rdfs:subClassOf doco:Footnote ;
     rdfs:comment "A note printed under a table or figure box. Text in ct:text (text graph)." .
 
-# ============================================================== classes: tables (provisional, D10)
+# ============================================================== classes: tables (D10)
 
 ct:TableRow a rdfs:Class ; rdfs:label "Table row" ;
     rdfs:comment "A ruled row of a table box, on one page." .
@@ -187,7 +187,7 @@ ct:nestedRedactions a rdf:Property ; rdfs:label "nested redactions" ;
     rdfs:range xsd:integer ;
     rdfs:comment "Number of redactions inside a table box." .
 
-# ============================================================== properties: tables (provisional, D10)
+# ============================================================== properties: tables (D10)
 
 ct:inColumn a rdf:Property ; rdfs:label "in column" ;
     rdfs:comment "The column (first column for a merged cell) of a table cell." .
@@ -249,3 +249,7 @@ ct:TranscriptStatus-soa_tables a skos:Concept ; skos:inScheme ct:TranscriptStatu
 
 ct:TranscriptStatus-not_transcribed a skos:Concept ; skos:inScheme ct:TranscriptStatus ;
     skos:notation "not_transcribed" ; skos:prefLabel "not transcribed" .
+
+ct:TranscriptStatus-transcribed a skos:Concept ; skos:inScheme ct:TranscriptStatus ;
+    skos:notation "transcribed" ; skos:prefLabel "transcribed cell by cell" ;
+    skos:definition "Rows and cells in the transcript (csp_transcribe/tables.py); checks T1-T4 in the check report (C8)." .

@@ -5,9 +5,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from rdflib import Dataset
+from rdflib import Dataset, URIRef
 
-from csp_transcribe import extract, mint, rdf
+from csp_transcribe import extract, mint, rdf, tables
 
 pdf = Path(sys.argv[1])
 pid = sys.argv[2]
@@ -37,6 +37,14 @@ doc['sha256'] = sha
 
 soa = rdf.soa_tables_info(trig, commit)
 ds, links = rdf.build_graphs(doc, sha, row['study_iri'], soa, producer)
+soa_boxes = {box for box, _ in links}
+recs = [r for r in tables.transcribe(pdf, doc) if r['box'] not in soa_boxes]
+(out / f'{pid}_tables.json').write_text(json.dumps(recs, indent=1, ensure_ascii=False, default=str))
+tables.emit(pid, sha, recs, None, ds)
+T = f'{tables.B}sha256/{sha}/csp-text-v1'
+for r in recs:
+    if r['kind'] == 'table':
+        ds.graph(URIRef(T)).set((URIRef(f"{T}/{r['box']}"), tables.CT.transcriptStatus, tables.CT['TranscriptStatus-transcribed']))
 for g in ds.graphs():
     if not len(g):
         continue
