@@ -3,18 +3,11 @@
 Transcripts of printed documents as RDF: structure, text and tables of clinical trial protocols, checked against
 the page, using FaBiO/DoCO. Sibling of soa-tables; shares its corpus and file identity.
 
-doc-transcript records what a document prints and where. Each file of record (identified by its SHA-256, shared
-with soa-tables) is transcribed into sections, paragraphs, lists, labelled items, tables, redactions and pages,
-using FaBiO and DoCO plus a small set of own terms. Every element has a stable IRI and an anchor to its page and
-text, so it can be cited, queried and traced back to.
+doc-transcript records what a document prints and where, as RDF. Each file of record (identified by its SHA-256, shared with soa-tables) is transcribed into sections, paragraphs, lists, labelled items, tables, redactions and pages, using FaBiO and DoCO plus a small set of own terms. Every element has a stable IRI and an anchor to its page and text, so other work can cite it, query it and trace back to it.
 
-Nothing is interpreted. Meaning (USDM, M11, registry fields) is a separate reading that points into the
-transcript. Code transcribes where the page carries the evidence; AI only proposes, for closed sets the page does
-not settle, and its proposals are stored, reviewed and recorded as provenance. Each transcript ships with its
-check report.
+Nothing is interpreted. Meaning (USDM, M11, registry fields) is a separate reading that points into the transcript. Code transcribes wherever the page carries the evidence. AI only proposes for closed sets the page doesn't settle, and those proposals are stored, reviewed and recorded as provenance. Each transcript ships with its check report: every line accounted for, every page covered, labels in order, identical rebuild, tables cell by cell.
 
-First document type: the clinical study protocol, read from soa-tables-collections. Structure graphs can be
-published; text graphs stay local.
+The first document type is the clinical study protocol, read from soa-tables-collections. Structure graphs can be published; text graphs stay local.
 
 ## Status of this package
 Starting point carried over from the exploratory test (2026-12-04, cloud scratch build, not yet a repo).
