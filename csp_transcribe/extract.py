@@ -15,6 +15,7 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
 - Redaction: a one-column ruled box whose text is empty or 'CCI', not inside a larger table; or a line whose text is
   only 'CCI' in a non-body size.
 - Figure box: on a page with images, lines in a font family other than the body family.
+- Image page: a page with images and no content line once running header and footer are removed.
 - List item: line starting with a printed marker ('[1000]', bullet in Symbol font, 'a.' / '1)'), or an entry with a
   hanging indent in a section titled 'References'. Consecutive items form one list.
 - Paragraph: consecutive body lines; a new paragraph starts at a vertical gap > 1.3 x the line pitch.
@@ -295,7 +296,8 @@ def build(pdf_path: Path) -> dict:
             label = rule_labels.get(p['page'])
         has_header[p['page']] = hh
         doc['pages'].append({'page': p['page'], 'printed_label': label, 'header': header,
-                             'orientation': 'landscape' if p['width'] > p['height'] else 'portrait'})
+                             'orientation': 'landscape' if p['width'] > p['height'] else 'portrait',
+                             'image_only': p['has_images'] and not content})
         per_page[p['page']] = content
         if label is not None:
             labelled.append(p['page'])

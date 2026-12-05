@@ -46,9 +46,11 @@ for n, _ in all_nodes:
     for k in ('page', 'first_page', 'last_page'):
         if k in n:
             covered.add(n[k])
+image_pages = sorted(p['page'] for p in doc['pages'] if p['image_only'])
+covered.update(image_pages)
 npages = len(doc['pages'])
 results['C2 page coverage'] = (covered == set(range(1, npages + 1)),
-                               f'{npages} pages; uncovered {sorted(set(range(1, npages + 1)) - covered)}')
+                               f'{npages} pages; image pages {image_pages}; uncovered {sorted(set(range(1, npages + 1)) - covered)}')
 
 # C3 numbered labels in printed order, no duplicates
 labels = [n['label'] for n, _ in all_nodes if n.get('kind') == 'section' and n.get('label') and not n.get('scoped')]
@@ -82,13 +84,18 @@ for r in rows:
     bf, bl, tf, tl = pn(r.bf), pn(r.bl), pn(r.tf), pn(r.tl)
     act = sorted({pn(x.p) for x in ds.query(P + f"""SELECT ?p WHERE {{ GRAPH ?g {{ ?a a st:SourceActivityRow ;
               dct:isPartOf <{r.t}> ; st:onPage ?p }} }}""")})
-    ok = tf <= bf and bl <= tl and set(act) <= set(range(bf, bl + 1))
     c4.append((str(r.box).rsplit('/', 1)[1], str(r.t).rsplit('/', 1)[1], (bf, bl), (tf, tl), act))
-    if not ok:
-        bad.append(c4[-1])
+# one table may be split over several boxes: each box inside the table pages, activity rows inside the boxes together
+box_pages = {}
+for box, t, (bf, bl), (tf, tl), act in c4:
+    box_pages.setdefault(t, set()).update(range(bf, bl + 1))
+for e in c4:
+    box, t, (bf, bl), (tf, tl), act = e
+    if not (tf <= bf and bl <= tl and set(act) <= box_pages[t]):
+        bad.append(e)
 n_soa = len(list(ds.query(P + "SELECT ?t WHERE { GRAPH ?g { ?t a st:SourceTable } }")))
-results['C4 SoA boxes vs soa-tables'] = (len(c4) == n_soa and not bad,
-                                        f'{len(c4)} of {n_soa} soa-tables tables linked: {c4}')
+results['C4 SoA boxes vs soa-tables'] = (len(box_pages) == n_soa and not bad,
+                                        f'{len(box_pages)} of {n_soa} soa-tables tables linked: {c4}')
 
 # C5 printed headings vs TOC vs bookmarks
 label_of_page = {p['page']: p['printed_label'] for p in doc['pages']}

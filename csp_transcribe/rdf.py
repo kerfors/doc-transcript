@@ -8,7 +8,7 @@
 File and Page IRIs are the soa-tables ones ({B}sha256/{hex}, {M}/page/{n}); own terms (ct:) live under
 https://kerfors.github.io/doc-transcript/id/terms/ (D15), declared in schemas/rdf/doc-transcript-terms.ttl.
 Every node has one ct: class; standard types come in addition. ListLead, RowGroup and FramedText are added
-ct: types on a Paragraph, TableRow or TableBox.
+ct: types on a Paragraph, TableRow or TableBox; ImagePage is an added ct: type on a fabio:Page.
 """
 import json
 import sys
@@ -20,6 +20,28 @@ from rdflib import BNode, Dataset, Graph, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF, XSD
 
 from .extract import join_lines
+
+
+def norm_title(s):
+    """Lower case, one space, no leading 'Table N' label, no trailing punctuation. None or empty gives None."""
+    if not s:
+        return None
+    s = re.sub(r'\s+', ' ', s).strip().lower()
+    s = re.sub(r'^table\s+[a-z]?\d+(\.\d+)*\s*[.:–—-]?\s*', '', s)
+    s = s.strip(' .:;')
+    return s or None
+
+
+def title_fits(table_title, section_title, caption):
+    """Table title equals, contains or is contained in the section title or the caption, after norm_title."""
+    t = norm_title(table_title)
+    if t is None:
+        return False
+    for x in (norm_title(section_title), norm_title(caption)):
+        if x is not None and (x == t or x in t or t in x):
+            return True
+    return False
+
 
 B = 'https://kerfors.github.io/soa-tables/id/'
 CT = Namespace('https://kerfors.github.io/doc-transcript/id/terms/')
@@ -73,6 +95,8 @@ def build_graphs(doc: dict, sha256: str, study_iri: str, soa: dict) -> Dataset:
         pi = page(p['page'])
         g.add((pi, RDF.type, FABIO.Page))
         g.add((pi, DCTERMS.isPartOf, file_iri))
+        if p['image_only']:
+            g.add((pi, RDF.type, CT.ImagePage))
         if p['printed_label']:
             g.add((pi, CT.pageLabel, Literal(p['printed_label'])))
         if p['header']:
@@ -175,9 +199,11 @@ def build_graphs(doc: dict, sha256: str, study_iri: str, soa: dict) -> Dataset:
                     pages_of(n, ch['pages'])
                     if ch['nested_redactions']:
                         g.add((n, CT.nestedRedactions, Literal(ch['nested_redactions'], datatype=XSD.integer)))
-                    match = [t for t in soa['tables']
-                             if t['first_page'] <= min(ch['pages']) and max(ch['pages']) <= t['last_page']
-                             and t['title'] in (section_title, ch.get('caption'))]
+                    on_pages = [t for t in soa['tables']
+                                if t['first_page'] <= min(ch['pages']) and max(ch['pages']) <= t['last_page']]
+                    match = [t for t in on_pages if title_fits(t['title'], section_title, ch.get('caption'))]
+                    if not match and len(on_pages) == 1:
+                        match = on_pages
                     if len(match) > 1:
                         raise ValueError(f"{ch['id']}: more than one soa-tables table matches")
                     if match:
