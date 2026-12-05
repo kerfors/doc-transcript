@@ -23,6 +23,7 @@ Code is unchanged from the test except the own-terms namespace (D15, decided 202
 - Published (decided 2026-12-05): structure graph and `checks.json` (line ids only) of each protocol passing C1–C4,
   in soa-tables-collections beside the soa-tables facts (`collections/{c}/protocols/{pid}/doc-transcript/`); loaded
   by the soa-tables resolver and the SPARQL page. Currently 6 protocols. Text graphs are not published.
+  Decisions of 2026-12-05: `documents/DECISIONS_2026-12-05.md`.
 - Breadth run on the 19 clean protocols (2026-12-05, `results/breadth/clean19.txt`, soa-tables-collections f3c5a20):
   `results/breadth/results_clean19.csv`, identical to `results.csv` for these rows, plus C6 (19/19 pass).
 
@@ -42,6 +43,7 @@ Code is unchanged from the test except the own-terms namespace (D15, decided 202
     python3 run.py PDF PID COLLECTIONS_DIR OUTDIR
     python3 checks.py PDF PID COLLECTIONS_DIR OUTDIR
     python3 -m csp_transcribe.tables PDF OUTDIR PID soabox1,soabox2
+    python3 breadth.py COLLECTIONS_DIR PDF_DIR OUT_DIR WORKERS [PROTOCOLS_FILE]; python3 breadth_report.py OUT_DIR
 Python 3.10; pdfplumber, pypdf, rdflib; tesseract and fontTools for `cid_test/`.
 
 ## License
