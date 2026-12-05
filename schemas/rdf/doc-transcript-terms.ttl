@@ -207,6 +207,9 @@ ct:isRepeatedHeader a rdf:Property ; rdfs:label "is repeated header" ; rdfs:rang
 ct:rowGroup a rdf:Property ; rdfs:label "row group" ;
     rdfs:comment "From a data row to the band row (ct:RowGroup) it belongs to." .
 
+ct:continuesRow a rdf:Property ; rdfs:label "continues row" ;
+    rdfs:comment "From the first data row on a continuation page, printed with an empty first cell, to the last data row of the page before: the printed row is split by the page break. Cell texts are not merged." .
+
 ct:printedEmpty a rdf:Property ; rdfs:label "printed empty" ; rdfs:range xsd:boolean ;
     rdfs:comment "True on a cell printed without text." .
 
