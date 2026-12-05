@@ -1,8 +1,11 @@
-# Eligibility criteria as printed: marker, section, sub-heading, page (structure graph only, no text).
+# Eligibility criteria of one study as printed: marker, section, sub-heading, page (structure graph only, no text).
 PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
 PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
 SELECT ?section ?sectionTitle ?subheading ?marker ?page WHERE {
+  VALUES ?study { <https://kerfors.github.io/soa-tables/id/study/NCT04304508> }
   GRAPH ?csp {
+    ?tr a ct:Transcription ; ct:aboutStudy ?study .
     ?item a ct:ListItem ; ct:marker ?marker ; ct:onPage ?p ; dct:isPartOf ?list .
     ?list dct:isPartOf ?holder .
     { ?holder dct:identifier ?section ; dct:title ?sectionTitle }

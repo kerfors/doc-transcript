@@ -1,8 +1,10 @@
-# Redactions per lowest numbered section, with the printed label (CCI, PPD) where one is printed.
+# Redactions of one study per lowest numbered section, with the printed label (CCI, PPD) where one is printed.
 PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
 PREFIX dct: <http://purl.org/dc/terms/>
 SELECT ?section ?title (COUNT(?x) AS ?redactions) (GROUP_CONCAT(DISTINCT ?lab; separator=",") AS ?labels) WHERE {
-  GRAPH ?csp { { ?x a ct:Redaction } UNION { ?x ct:nestedRedactions ?k }
+  VALUES ?study { <https://kerfors.github.io/soa-tables/id/study/NCT04456686> }
+  GRAPH ?csp { ?tr a ct:Transcription ; ct:aboutStudy ?study .
+               { ?x a ct:Redaction } UNION { ?x ct:nestedRedactions ?k }
                ?x dct:isPartOf+ ?sec . ?sec dct:identifier ?section ; dct:title ?title .
                FILTER NOT EXISTS { ?x dct:isPartOf+ ?sub . ?sub dct:isPartOf+ ?sec . ?sub dct:identifier ?any }
                OPTIONAL { ?x ct:redactionLabel ?l0 }
