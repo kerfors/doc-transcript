@@ -214,10 +214,11 @@ def transcribe(pdf_path, doc):
     return out
 
 
-def emit(pid, sha, recs, out_dir):
+def emit(pid, sha, recs, out_dir, ds=None):
     M = f'{B}sha256/{sha}'
     T = f'{M}/csp-text-v1'
-    ds = Dataset()
+    if ds is None:
+        ds = Dataset()
     ds.bind('ct', CT); ds.bind('dct', DCTERMS); ds.bind('oa', OA)
     g = ds.graph(URIRef(T)); tg = ds.graph(URIRef(f'{T}/text'))
 
@@ -290,6 +291,8 @@ def emit(pid, sha, recs, out_dir):
                 tg.add((URIRef(f'{a}/fragment'), OA.refinedBy, URIRef(f'{a}/quote')))
                 tg.add((URIRef(f'{a}/quote'), RDF.type, OA.TextQuoteSelector))
                 tg.add((URIRef(f'{a}/quote'), OA.exact, Literal(re.sub(r'\s+', ' ', c['text']).strip())))
+    if out_dir is None:
+        return len(g), len(tg)
     for name, graph in (('tables', g), ('tables_text', tg)):
         one = Dataset(); one.bind('ct', CT); one.bind('dct', DCTERMS); one.bind('oa', OA)
         og = one.graph(graph.identifier)

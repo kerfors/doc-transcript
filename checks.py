@@ -192,6 +192,12 @@ results['C7 verbatim, lines (pypdf text layer)'] = (not line_miss,
 results['C7b verbatim, anchors (lines joined per page)'] = (not misses,
     f'{len(anchors)} anchors; not found {len(misses)} (reading order differs between extractors)')
 
+# C8 tables (csp_transcribe/tables.py): T1-T4 per transcribed table; box ids and failed checks only, no text
+tabs = [r for r in json.loads((out / f'{pid}_tables.json').read_text()) if r['kind'] == 'table']
+tab_fails = {r['box']: [k.split()[0] for k, (ok, d) in r['checks'].items() if not ok] for r in tabs}
+tab_fails = {b: f for b, f in tab_fails.items() if f}
+results['C8 tables T1-T4'] = (not tab_fails, f'{len(tabs)} tables; all four checks pass on {len(tabs) - len(tab_fails)}')
+
 summary = {
     'results': {k: {'pass': bool(ok), 'detail': d} for k, (ok, d) in results.items()},
     'c5_diffs': [[lab, iss] for lab, iss in diffs],
@@ -201,6 +207,7 @@ summary = {
                'content_lines': len(doc['content_line_ids']), 'printed_page_labels': sum(1 for p in doc['pages'] if p['printed_label']),
                'cover': bool(doc['cover']), 'appended_pages': len(doc['appended'])},
     'soa_links': c4,
+    'table_check_fails': tab_fails,
 }
 (out / f'{pid}_checks.json').write_text(json.dumps(summary, indent=1, ensure_ascii=False, default=str))
 
