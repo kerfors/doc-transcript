@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>doc-transcript terms</title>
+<link rel="alternate" type="text/turtle" href="doc-transcript-terms.ttl">
+<style>
+  body { font: 14px/1.45 system-ui, -apple-system, sans-serif; margin: 1.5em; color: #222; max-width: 1200px; }
+  table { border-collapse: collapse; font-size: 13px; }
+  td, th { border: 1px solid #ccc; padding: 3px 7px; text-align: left; vertical-align: top; }
+  th { background: #f0f0f0; }
+  tr:target { background: #fff6d5; }
+</style>
+</head>
+<body>
+<h1>doc-transcript terms</h1>
+<p><code>https://kerfors.github.io/doc-transcript/id/terms/</code> (prefix <code>ct:</code>). Own terms of
+<a href="https://github.com/kerfors/doc-transcript">doc-transcript</a> where FaBiO and DoCO have no term.
+Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generated from
+<code>schemas/rdf/doc-transcript-terms.ttl</code> by <code>tools/terms_page.py</code>.</p>
+<p>Instances carry their <code>ct:</code> class and the standard type directly (FaBiO, DoCO, PROV);
+<code>rdfs:subClassOf</code> states that pairing. Table terms are provisional (D10).</p>
+<h2>Classes</h2>
+<table>
+<tr><th>Term</th><th>Label</th><th>Relation</th><th>Definition</th></tr>
+<tr id="AppendedPage"><td><code>ct:AppendedPage</code></td><td>Appended page</td><td></td><td>A page appended to the document by the registry or system, e.g. an e-signature page. Part of the file from position 3.</td></tr>
+<tr id="BodyMatter"><td><code>ct:BodyMatter</code></td><td>Body matter</td><td>subClassOf <a href="http://purl.org/spar/doco/BodyMatter">doco:BodyMatter</a></td><td>Content from the first numbered section. Part of the file at position 2.</td></tr>
+<tr id="BoxCaption"><td><code>ct:BoxCaption</code></td><td>Box caption</td><td></td><td>The printed caption of a table or figure box, at position 0 in the box. Caption text in ct:text in the structure graph.</td></tr>
+<tr id="BoxNote"><td><code>ct:BoxNote</code></td><td>Box note</td><td>subClassOf <a href="http://purl.org/spar/doco/Footnote">doco:Footnote</a></td><td>A note printed under a table or figure box. Text in ct:text (text graph).</td></tr>
+<tr id="CellGroup"><td><code>ct:CellGroup</code></td><td>Cell group</td><td></td><td>A group of items inside one cell, headed by a bold sub-label (ct:label).</td></tr>
+<tr id="CoverPage"><td><code>ct:CoverPage</code></td><td>Cover page</td><td></td><td>Registry cover page printed before the protocol (page 1 without the running header). Part of the file at position 0; its text as ct:rawText in the text graph.</td></tr>
+<tr id="FigureBox"><td><code>ct:FigureBox</code></td><td>Figure box</td><td>subClassOf <a href="http://purl.org/spar/doco/FigureBox">doco:FigureBox</a></td><td>A figure with its caption and notes; content not transcribed (ct:rawText in the text graph).</td></tr>
+<tr id="FramedText"><td><code>ct:FramedText</code></td><td>Framed text</td><td>subClassOf <a href="#TableBox">ct:TableBox</a></td><td>Added type on a ruled box with one row and one single-line cell: a framed heading, not a table.</td></tr>
+<tr id="FrontMatter"><td><code>ct:FrontMatter</code></td><td>Front matter</td><td>subClassOf <a href="http://purl.org/spar/doco/FrontMatter">doco:FrontMatter</a></td><td>Content before the first numbered section (title page, TOC, synopsis as printed). Part of the file at position 1.</td></tr>
+<tr id="LabelledItem"><td><code>ct:LabelledItem</code></td><td>Labelled item</td><td></td><td>A &#x27;Label: value&#x27; line, or a value printed under a bold label line. Label in ct:label (structure graph), value in ct:text (text graph) (D7).</td></tr>
+<tr id="List"><td><code>ct:List</code></td><td>List</td><td>subClassOf <a href="http://purl.org/spar/doco/List">doco:List</a></td><td>A printed list. A reference list is also typed doco:BibliographicReferenceList.</td></tr>
+<tr id="ListItem"><td><code>ct:ListItem</code></td><td>List item</td><td></td><td>One item of a list, or of a list inside a table cell. Printed marker in ct:marker; a sub-item is dct:isPartOf its parent item (D9). DoCO has no list item class.</td></tr>
+<tr id="ListLead"><td><code>ct:ListLead</code></td><td>List lead</td><td>subClassOf <a href="#Paragraph">ct:Paragraph</a></td><td>Added type on the paragraph printed directly before a list, e.g. a criteria lead-in (D8).</td></tr>
+<tr id="Paragraph"><td><code>ct:Paragraph</code></td><td>Paragraph</td><td>subClassOf <a href="http://purl.org/spar/doco/Paragraph">doco:Paragraph</a></td><td>A block of running text. Text in ct:text (text graph).</td></tr>
+<tr id="Redaction"><td><code>ct:Redaction</code></td><td>Redaction</td><td></td><td>A redacted area as printed, with its printed label (e.g. &#x27;CCI&#x27;) if any.</td></tr>
+<tr id="RowGroup"><td><code>ct:RowGroup</code></td><td>Row group</td><td>subClassOf <a href="#TableRow">ct:TableRow</a></td><td>Added type on a band row: one cell spanning all columns with text (e.g. &#x27;Primary&#x27;). Following rows point to it with ct:rowGroup.</td></tr>
+<tr id="Section"><td><code>ct:Section</code></td><td>Section</td><td>subClassOf <a href="http://purl.org/spar/doco/Section">doco:Section</a></td><td>A printed heading and what follows it up to the next heading of the same or higher level. Number in dct:identifier, heading in dct:title. The section titled &#x27;Table of Contents&#x27; is also typed doco:TableOfContents.</td></tr>
+<tr id="TableBox"><td><code>ct:TableBox</code></td><td>Table box</td><td>subClassOf <a href="http://purl.org/spar/doco/TableBox">doco:TableBox</a></td><td>A table with its caption and notes. A SoA table box has dct:hasPart the soa-tables SourceTable.</td></tr>
+<tr id="TableCell"><td><code>ct:TableCell</code></td><td>Table cell</td><td></td><td>One cell of a row; a merged cell is one cell with ct:colSpan / ct:rowSpan.</td></tr>
+<tr id="TableColumn"><td><code>ct:TableColumn</code></td><td>Table column</td><td></td><td>A ruled column of a table box.</td></tr>
+<tr id="TableRow"><td><code>ct:TableRow</code></td><td>Table row</td><td></td><td>A ruled row of a table box, on one page.</td></tr>
+<tr id="TocEntry"><td><code>ct:TocEntry</code></td><td>TOC entry</td><td></td><td>One printed table-of-contents line (dot leader). Printed number, title and page label as literals.</td></tr>
+<tr id="Transcription"><td><code>ct:Transcription</code></td><td>Transcription</td><td>subClassOf <a href="http://www.w3.org/ns/prov#Entity">prov:Entity</a></td><td>One transcription of one file of record. IRI {M}/csp-text-v1 (also the structure graph name). Links to the file with prov:hadPrimarySource.</td></tr>
+</table>
+<h2>Properties</h2>
+<table>
+<tr><th>Term</th><th>Label</th><th>Relation</th><th>Definition</th></tr>
+<tr id="aboutStudy"><td><code>ct:aboutStudy</code></td><td>about study</td><td></td><td>From the transcription to the soa-tables study IRI.</td></tr>
+<tr id="anchor"><td><code>ct:anchor</code></td><td>anchor</td><td>range <a href="http://www.w3.org/ns/oa#SpecificResource">oa:SpecificResource</a></td><td>One per page: an oa:SpecificResource on the file with an oa:FragmentSelector (page=n) refined by an oa:TextQuoteSelector holding the printed text (D11).</td></tr>
+<tr id="colSpan"><td><code>ct:colSpan</code></td><td>column span</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>Number of columns a merged cell covers; stated when more than 1.</td></tr>
+<tr id="firstPage"><td><code>ct:firstPage</code></td><td>first page</td><td></td><td>The first page of an element printed on more than one page (D4).</td></tr>
+<tr id="inColumn"><td><code>ct:inColumn</code></td><td>in column</td><td></td><td>The column (first column for a merged cell) of a table cell.</td></tr>
+<tr id="isHeader"><td><code>ct:isHeader</code></td><td>is header</td><td>range <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a></td><td>True on a header row (every non-empty cell printed bold).</td></tr>
+<tr id="isRepeatedHeader"><td><code>ct:isRepeatedHeader</code></td><td>is repeated header</td><td>range <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a></td><td>True on a header row reprinted at the top of a continuation page.</td></tr>
+<tr id="label"><td><code>ct:label</code></td><td>label</td><td></td><td>Printed label of a labelled item or a cell group (structure graph).</td></tr>
+<tr id="lastPage"><td><code>ct:lastPage</code></td><td>last page</td><td></td><td>The last page of an element printed on more than one page (D4).</td></tr>
+<tr id="leadText"><td><code>ct:leadText</code></td><td>lead text</td><td></td><td>Text before the first item group in a table cell (text graph).</td></tr>
+<tr id="marker"><td><code>ct:marker</code></td><td>marker</td><td></td><td>Printed marker of a list item (&#x27;1.&#x27;, &#x27;a)&#x27;); not stated for bullets (structure graph).</td></tr>
+<tr id="nestedRedactions"><td><code>ct:nestedRedactions</code></td><td>nested redactions</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>Number of redactions inside a table box.</td></tr>
+<tr id="onPage"><td><code>ct:onPage</code></td><td>on page</td><td></td><td>The page (fabio:Page) of an element printed on one page (D4).</td></tr>
+<tr id="pageLabel"><td><code>ct:pageLabel</code></td><td>page label</td><td></td><td>On a fabio:Page: the page number printed in its running header or footer.</td></tr>
+<tr id="position"><td><code>ct:position</code></td><td>position</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>Reading order from 1 within the direct container (dct:isPartOf); 0 for a box caption and the cover page (D3).</td></tr>
+<tr id="printedEmpty"><td><code>ct:printedEmpty</code></td><td>printed empty</td><td>range <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a></td><td>True on a cell printed without text.</td></tr>
+<tr id="printedLabel"><td><code>ct:printedLabel</code></td><td>printed label</td><td></td><td>Section number as printed in a TOC entry (structure graph).</td></tr>
+<tr id="printedPageLabel"><td><code>ct:printedPageLabel</code></td><td>printed page label</td><td></td><td>Page number as printed in a TOC entry (structure graph).</td></tr>
+<tr id="printedTitle"><td><code>ct:printedTitle</code></td><td>printed title</td><td></td><td>Heading as printed in a TOC entry (structure graph).</td></tr>
+<tr id="rawText"><td><code>ct:rawText</code></td><td>raw text</td><td></td><td>Layout text of an untranscribed box or the cover page, lines as printed (text graph).</td></tr>
+<tr id="redactionLabel"><td><code>ct:redactionLabel</code></td><td>redaction label</td><td></td><td>Label printed in a redacted area (structure graph).</td></tr>
+<tr id="refersToCollectionsCommit"><td><code>ct:refersToCollectionsCommit</code></td><td>refers to collections commit</td><td></td><td>The soa-tables-collections commit the transcription was built against (D14).</td></tr>
+<tr id="refersToGraph"><td><code>ct:refersToGraph</code></td><td>refers to graph</td><td></td><td>From the transcription to the soa-tables graph it links into.</td></tr>
+<tr id="rowGroup"><td><code>ct:rowGroup</code></td><td>row group</td><td></td><td>From a data row to the band row (ct:RowGroup) it belongs to.</td></tr>
+<tr id="rowSpan"><td><code>ct:rowSpan</code></td><td>row span</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>Number of rows a merged cell covers; stated when more than 1.</td></tr>
+<tr id="runningHeader"><td><code>ct:runningHeader</code></td><td>running header</td><td></td><td>On a fabio:Page: its running header text (text graph).</td></tr>
+<tr id="tableProbe"><td><code>ct:tableProbe</code></td><td>table probe</td><td></td><td>On a table box the probe did not transcribe as a table: the kind it found.</td></tr>
+<tr id="text"><td><code>ct:text</code></td><td>text</td><td></td><td>Printed text, whitespace collapsed. Text graph, except on ct:BoxCaption (structure graph) (D6).</td></tr>
+<tr id="textNormalization"><td><code>ct:textNormalization</code></td><td>text normalization</td><td></td><td>How printed text was normalised before it was recorded (D14).</td></tr>
+<tr id="transcriptStatus"><td><code>ct:transcriptStatus</code></td><td>transcript status</td><td></td><td>On a table or figure box: whether its content is transcribed, and where.</td></tr>
+<tr id="withinSection"><td><code>ct:withinSection</code></td><td>within section</td><td></td><td>The nearest enclosing section, stated on every element so rules need no path query (D2).</td></tr>
+</table>
+<h2>Values</h2>
+<table>
+<tr><th>Term</th><th>Label</th><th>Relation</th><th>Definition</th></tr>
+<tr id="TranscriptStatus"><td><code>ct:TranscriptStatus</code></td><td>Transcript status</td><td></td><td></td></tr>
+<tr id="TranscriptStatus-not_transcribed"><td><code>ct:TranscriptStatus-not_transcribed</code></td><td>not transcribed</td><td>inScheme <a href="#TranscriptStatus">ct:TranscriptStatus</a></td><td></td></tr>
+<tr id="TranscriptStatus-soa_tables"><td><code>ct:TranscriptStatus-soa_tables</code></td><td>transcribed in soa-tables</td><td>inScheme <a href="#TranscriptStatus">ct:TranscriptStatus</a></td><td></td></tr>
+<tr id="whitespaceCollapsed"><td><code>ct:whitespaceCollapsed</code></td><td>whitespace collapsed</td><td></td><td>Value of ct:textNormalization: runs of whitespace replaced by one space, ends trimmed.</td></tr>
+</table>
+</body>
+</html>

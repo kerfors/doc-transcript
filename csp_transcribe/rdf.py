@@ -1,12 +1,14 @@
-"""Emit the transcription as two named graphs (TEST: namespaces are provisional).
+"""Emit the transcription as two named graphs.
 
 - Structure graph {M}/csp-text-v1: DoCO/FaBiO/PROV/DCT types and containment, pages, headings, markers, the
   link from the SoA table box to the soa-tables SourceTable. No body text.
 - Text graph {M}/csp-text-v1/text: the printed text of paragraphs, list items, notes; raw layout text of
   untranscribed tables and figures; running headers. Kept local.
 
-File and Page IRIs are the soa-tables ones ({B}sha256/{hex}, {M}/page/{n}); csp terms live under a provisional
-namespace (ct:). Every node has exactly one ct: class; standard types come in addition.
+File and Page IRIs are the soa-tables ones ({B}sha256/{hex}, {M}/page/{n}); own terms (ct:) live under
+https://kerfors.github.io/doc-transcript/id/terms/ (D15), declared in schemas/rdf/doc-transcript-terms.ttl.
+Every node has one ct: class; standard types come in addition. ListLead, RowGroup and FramedText are added
+ct: types on a Paragraph, TableRow or TableBox.
 """
 import json
 import sys

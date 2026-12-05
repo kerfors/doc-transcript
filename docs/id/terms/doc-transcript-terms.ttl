@@ -1,0 +1,239 @@
+# doc-transcript own terms (ct:)
+#
+# Classes and properties that csp_transcribe/rdf.py and csp_transcribe/tables.py
+# emit under https://kerfors.github.io/doc-transcript/id/terms/ (D15, decided
+# 2026-12-05). Instance IRIs are minted by csp_transcribe/mint.py, never here.
+#
+# Conventions (soa-tables B33; DECISION_transcript_vocabulary.md D1):
+# - Standard terms are emitted directly on the instances, so plain SPARQL sees
+#   them without inference: FaBiO (fabio:), DoCO (doco:), PROV-O (prov:),
+#   Dublin Core terms (dct:), Web Annotation (oa:).
+# - Every node has one ct: class; the DoCO/PROV type is added on the instance.
+#   rdfs:subClassOf below states that pairing as a fact about the classes; it
+#   is stated only where every instance of the ct: class gets that type.
+#   No reasoner is needed to use the data.
+# - Three ct: classes are added types on a node that already has a ct: class:
+#   ListLead (on Paragraph), RowGroup (on TableRow), FramedText (on TableBox).
+# - Graphs: structure graph {M}/csp-text-v1 (publishable), text graph
+#   {M}/csp-text-v1/text (protocol text, kept local). The graph is named per
+#   property below.
+# - Table terms (TableRow ... FramedText) are provisional: their home is open
+#   (D10: soa-tables extension or here).
+
+@prefix ct:    <https://kerfors.github.io/doc-transcript/id/terms/> .
+@prefix doco:  <http://purl.org/spar/doco/> .
+@prefix fabio: <http://purl.org/spar/fabio/> .
+@prefix prov:  <http://www.w3.org/ns/prov#> .
+@prefix dct:   <http://purl.org/dc/terms/> .
+@prefix oa:    <http://www.w3.org/ns/oa#> .
+@prefix skos:  <http://www.w3.org/2004/02/skos/core#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+
+<https://kerfors.github.io/doc-transcript/id/terms/>
+    rdfs:label "doc-transcript terms" ;
+    rdfs:comment "Own terms of doc-transcript: what a document prints and where, where FaBiO and DoCO have no term." ;
+    rdfs:seeAlso <https://github.com/kerfors/doc-transcript> .
+
+# ============================================================== classes: document parts
+
+ct:Transcription a rdfs:Class ; rdfs:label "Transcription" ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:comment "One transcription of one file of record. IRI {M}/csp-text-v1 (also the structure graph name). Links to the file with prov:hadPrimarySource." .
+
+ct:CoverPage a rdfs:Class ; rdfs:label "Cover page" ;
+    rdfs:comment "Registry cover page printed before the protocol (page 1 without the running header). Part of the file at position 0; its text as ct:rawText in the text graph." .
+
+ct:FrontMatter a rdfs:Class ; rdfs:label "Front matter" ;
+    rdfs:subClassOf doco:FrontMatter ;
+    rdfs:comment "Content before the first numbered section (title page, TOC, synopsis as printed). Part of the file at position 1." .
+
+ct:BodyMatter a rdfs:Class ; rdfs:label "Body matter" ;
+    rdfs:subClassOf doco:BodyMatter ;
+    rdfs:comment "Content from the first numbered section. Part of the file at position 2." .
+
+ct:AppendedPage a rdfs:Class ; rdfs:label "Appended page" ;
+    rdfs:comment "A page appended to the document by the registry or system, e.g. an e-signature page. Part of the file from position 3." .
+
+ct:Section a rdfs:Class ; rdfs:label "Section" ;
+    rdfs:subClassOf doco:Section ;
+    rdfs:comment "A printed heading and what follows it up to the next heading of the same or higher level. Number in dct:identifier, heading in dct:title. The section titled 'Table of Contents' is also typed doco:TableOfContents." .
+
+ct:Paragraph a rdfs:Class ; rdfs:label "Paragraph" ;
+    rdfs:subClassOf doco:Paragraph ;
+    rdfs:comment "A block of running text. Text in ct:text (text graph)." .
+
+ct:ListLead a rdfs:Class ; rdfs:label "List lead" ;
+    rdfs:subClassOf ct:Paragraph ;
+    rdfs:comment "Added type on the paragraph printed directly before a list, e.g. a criteria lead-in (D8)." .
+
+ct:LabelledItem a rdfs:Class ; rdfs:label "Labelled item" ;
+    rdfs:comment "A 'Label: value' line, or a value printed under a bold label line. Label in ct:label (structure graph), value in ct:text (text graph) (D7)." .
+
+ct:List a rdfs:Class ; rdfs:label "List" ;
+    rdfs:subClassOf doco:List ;
+    rdfs:comment "A printed list. A reference list is also typed doco:BibliographicReferenceList." .
+
+ct:ListItem a rdfs:Class ; rdfs:label "List item" ;
+    rdfs:comment "One item of a list, or of a list inside a table cell. Printed marker in ct:marker; a sub-item is dct:isPartOf its parent item (D9). DoCO has no list item class." .
+
+ct:TocEntry a rdfs:Class ; rdfs:label "TOC entry" ;
+    rdfs:comment "One printed table-of-contents line (dot leader). Printed number, title and page label as literals." .
+
+ct:Redaction a rdfs:Class ; rdfs:label "Redaction" ;
+    rdfs:comment "A redacted area as printed, with its printed label (e.g. 'CCI') if any." .
+
+ct:TableBox a rdfs:Class ; rdfs:label "Table box" ;
+    rdfs:subClassOf doco:TableBox ;
+    rdfs:comment "A table with its caption and notes. A SoA table box has dct:hasPart the soa-tables SourceTable." .
+
+ct:FigureBox a rdfs:Class ; rdfs:label "Figure box" ;
+    rdfs:subClassOf doco:FigureBox ;
+    rdfs:comment "A figure with its caption and notes; content not transcribed (ct:rawText in the text graph)." .
+
+ct:BoxCaption a rdfs:Class ; rdfs:label "Box caption" ;
+    rdfs:comment "The printed caption of a table or figure box, at position 0 in the box. Caption text in ct:text in the structure graph." .
+
+ct:BoxNote a rdfs:Class ; rdfs:label "Box note" ;
+    rdfs:subClassOf doco:Footnote ;
+    rdfs:comment "A note printed under a table or figure box. Text in ct:text (text graph)." .
+
+# ============================================================== classes: tables (provisional, D10)
+
+ct:TableRow a rdfs:Class ; rdfs:label "Table row" ;
+    rdfs:comment "A ruled row of a table box, on one page." .
+
+ct:TableColumn a rdfs:Class ; rdfs:label "Table column" ;
+    rdfs:comment "A ruled column of a table box." .
+
+ct:TableCell a rdfs:Class ; rdfs:label "Table cell" ;
+    rdfs:comment "One cell of a row; a merged cell is one cell with ct:colSpan / ct:rowSpan." .
+
+ct:RowGroup a rdfs:Class ; rdfs:label "Row group" ;
+    rdfs:subClassOf ct:TableRow ;
+    rdfs:comment "Added type on a band row: one cell spanning all columns with text (e.g. 'Primary'). Following rows point to it with ct:rowGroup." .
+
+ct:CellGroup a rdfs:Class ; rdfs:label "Cell group" ;
+    rdfs:comment "A group of items inside one cell, headed by a bold sub-label (ct:label)." .
+
+ct:FramedText a rdfs:Class ; rdfs:label "Framed text" ;
+    rdfs:subClassOf ct:TableBox ;
+    rdfs:comment "Added type on a ruled box with one row and one single-line cell: a framed heading, not a table." .
+
+# ============================================================== properties: containment, order, pages (structure graph)
+
+ct:position a rdf:Property ; rdfs:label "position" ;
+    rdfs:range xsd:integer ;
+    rdfs:comment "Reading order from 1 within the direct container (dct:isPartOf); 0 for a box caption and the cover page (D3)." .
+
+ct:withinSection a rdf:Property ; rdfs:label "within section" ;
+    rdfs:comment "The nearest enclosing section, stated on every element so rules need no path query (D2)." .
+
+ct:onPage a rdf:Property ; rdfs:label "on page" ;
+    rdfs:comment "The page (fabio:Page) of an element printed on one page (D4)." .
+
+ct:firstPage a rdf:Property ; rdfs:label "first page" ;
+    rdfs:comment "The first page of an element printed on more than one page (D4)." .
+
+ct:lastPage a rdf:Property ; rdfs:label "last page" ;
+    rdfs:comment "The last page of an element printed on more than one page (D4)." .
+
+ct:pageLabel a rdf:Property ; rdfs:label "page label" ;
+    rdfs:comment "On a fabio:Page: the page number printed in its running header or footer." .
+
+# ============================================================== properties: printed values
+
+ct:label a rdf:Property ; rdfs:label "label" ;
+    rdfs:comment "Printed label of a labelled item or a cell group (structure graph)." .
+
+ct:marker a rdf:Property ; rdfs:label "marker" ;
+    rdfs:comment "Printed marker of a list item ('1.', 'a)'); not stated for bullets (structure graph)." .
+
+ct:printedLabel a rdf:Property ; rdfs:label "printed label" ;
+    rdfs:comment "Section number as printed in a TOC entry (structure graph)." .
+
+ct:printedTitle a rdf:Property ; rdfs:label "printed title" ;
+    rdfs:comment "Heading as printed in a TOC entry (structure graph)." .
+
+ct:printedPageLabel a rdf:Property ; rdfs:label "printed page label" ;
+    rdfs:comment "Page number as printed in a TOC entry (structure graph)." .
+
+ct:redactionLabel a rdf:Property ; rdfs:label "redaction label" ;
+    rdfs:comment "Label printed in a redacted area (structure graph)." .
+
+ct:text a rdf:Property ; rdfs:label "text" ;
+    rdfs:comment "Printed text, whitespace collapsed. Text graph, except on ct:BoxCaption (structure graph) (D6)." .
+
+ct:rawText a rdf:Property ; rdfs:label "raw text" ;
+    rdfs:comment "Layout text of an untranscribed box or the cover page, lines as printed (text graph)." .
+
+ct:leadText a rdf:Property ; rdfs:label "lead text" ;
+    rdfs:comment "Text before the first item group in a table cell (text graph)." .
+
+ct:runningHeader a rdf:Property ; rdfs:label "running header" ;
+    rdfs:comment "On a fabio:Page: its running header text (text graph)." .
+
+ct:nestedRedactions a rdf:Property ; rdfs:label "nested redactions" ;
+    rdfs:range xsd:integer ;
+    rdfs:comment "Number of redactions inside a table box." .
+
+# ============================================================== properties: tables (provisional, D10)
+
+ct:inColumn a rdf:Property ; rdfs:label "in column" ;
+    rdfs:comment "The column (first column for a merged cell) of a table cell." .
+
+ct:colSpan a rdf:Property ; rdfs:label "column span" ; rdfs:range xsd:integer ;
+    rdfs:comment "Number of columns a merged cell covers; stated when more than 1." .
+
+ct:rowSpan a rdf:Property ; rdfs:label "row span" ; rdfs:range xsd:integer ;
+    rdfs:comment "Number of rows a merged cell covers; stated when more than 1." .
+
+ct:isHeader a rdf:Property ; rdfs:label "is header" ; rdfs:range xsd:boolean ;
+    rdfs:comment "True on a header row (every non-empty cell printed bold)." .
+
+ct:isRepeatedHeader a rdf:Property ; rdfs:label "is repeated header" ; rdfs:range xsd:boolean ;
+    rdfs:comment "True on a header row reprinted at the top of a continuation page." .
+
+ct:rowGroup a rdf:Property ; rdfs:label "row group" ;
+    rdfs:comment "From a data row to the band row (ct:RowGroup) it belongs to." .
+
+ct:printedEmpty a rdf:Property ; rdfs:label "printed empty" ; rdfs:range xsd:boolean ;
+    rdfs:comment "True on a cell printed without text." .
+
+ct:tableProbe a rdf:Property ; rdfs:label "table probe" ;
+    rdfs:comment "On a table box the probe did not transcribe as a table: the kind it found." .
+
+# ============================================================== properties: anchors (text graph)
+
+ct:anchor a rdf:Property ; rdfs:label "anchor" ;
+    rdfs:range oa:SpecificResource ;
+    rdfs:comment "One per page: an oa:SpecificResource on the file with an oa:FragmentSelector (page=n) refined by an oa:TextQuoteSelector holding the printed text (D11)." .
+
+# ============================================================== properties: transcription record (structure graph)
+
+ct:aboutStudy a rdf:Property ; rdfs:label "about study" ;
+    rdfs:comment "From the transcription to the soa-tables study IRI." .
+
+ct:refersToGraph a rdf:Property ; rdfs:label "refers to graph" ;
+    rdfs:comment "From the transcription to the soa-tables graph it links into." .
+
+ct:refersToCollectionsCommit a rdf:Property ; rdfs:label "refers to collections commit" ;
+    rdfs:comment "The soa-tables-collections commit the transcription was built against (D14)." .
+
+ct:textNormalization a rdf:Property ; rdfs:label "text normalization" ;
+    rdfs:comment "How printed text was normalised before it was recorded (D14)." .
+
+ct:whitespaceCollapsed a rdfs:Resource ; rdfs:label "whitespace collapsed" ;
+    rdfs:comment "Value of ct:textNormalization: runs of whitespace replaced by one space, ends trimmed." .
+
+ct:transcriptStatus a rdf:Property ; rdfs:label "transcript status" ;
+    rdfs:comment "On a table or figure box: whether its content is transcribed, and where." .
+
+ct:TranscriptStatus a skos:ConceptScheme ; rdfs:label "Transcript status" .
+
+ct:TranscriptStatus-soa_tables a skos:Concept ; skos:inScheme ct:TranscriptStatus ;
+    skos:notation "soa_tables" ; skos:prefLabel "transcribed in soa-tables" .
+
+ct:TranscriptStatus-not_transcribed a skos:Concept ; skos:inScheme ct:TranscriptStatus ;
+    skos:notation "not_transcribed" ; skos:prefLabel "not transcribed" .

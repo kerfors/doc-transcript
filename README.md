@@ -14,7 +14,7 @@ Starting point carried over from the exploratory test (2026-12-04, cloud scratch
 Code is unchanged from the test except the own-terms namespace (D15, decided 2026-12-05):
 - Python package still `csp_transcribe/`; producer segment `csp-text-v1` (keep: it names the protocol producer).
 - Own-terms namespace `https://kerfors.github.io/doc-transcript/id/terms/` (D15). Changed in code and queries;
-  `docs/` keep the provisional `csp-transcribe/id/terms/` as the record of the test.
+  `documents/` keep the provisional `csp-transcribe/id/terms/` as the record of the test.
 - Scripts `breadth.py`, `breadth_report.py`, `tables_breadth.py`, `cid_test/verify.py` have cloud paths
   (`/home/claude/...`) for PDFs, the collections clone and outputs; set them for the Mac.
 - `usdm_producer/` is a consumer experiment (USDM 4.0.0), not part of doc-transcript's scope. Kept for reference.
@@ -27,7 +27,9 @@ Code is unchanged from the test except the own-terms namespace (D15, decided 202
 - `breadth.py`, `breadth_report.py`, `tables_breadth.py` corpus runs
 - `cid_test/` decoder for fonts without ToUnicode (NCT04323098), OCR agreement verifier, glyph sheet
 - `queries/` transcript queries; `queries_usdm/` queries across transcript, soa-tables and USDM
-- `docs/` findings (steps 1–9), vocabulary decision, handoff, start prompt
+- `documents/` findings (steps 1–9), vocabulary decision, handoff, start prompt
+- `schemas/rdf/doc-transcript-terms.ttl` own terms (ct:); `tools/terms_page.py` generates the terms page
+- `docs/` GitHub Pages site: `id/terms/` (terms page and Turtle), `404.html` (term IRIs to their row)
 - `results/` breadth summaries (45 protocols; tables on 19)
 
 ## Usage (from the test)

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>doc-transcript</title>
+<script>
+  // Term IRIs https://kerfors.github.io/doc-transcript/id/terms/{Term} go to the term's row on the terms page.
+  // The HTTP status stays 404; programs should read doc-transcript-terms.ttl.
+  const TERMS = "/doc-transcript/id/terms/";
+  const p = location.pathname;
+  if (p.startsWith(TERMS) && p.length > TERMS.length) {
+    location.replace(TERMS + "#" + encodeURIComponent(p.slice(TERMS.length)));
+  }
+</script>
+</head>
+<body>
+<p>Not found. <a href="/doc-transcript/id/terms/">doc-transcript terms</a> ·
+  <a href="https://github.com/kerfors/doc-transcript">repository</a></p>
+</body>
+</html>
