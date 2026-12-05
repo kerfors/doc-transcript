@@ -9,7 +9,7 @@ Rules (fail fast on any collision):
 - Blocks in a parent, one counter per kind: p (paragraph), l (list), t (table box), f (figure box),
   x (redaction), e (TOC entry). Width 3 for p and e, 2 otherwise.
 - Labelled item ('Label: value'): counter k.
-- List item: '{container}-m{marker}' from the printed marker ('[1000]' -> m1000, 'a.' -> ma); bullets and unmarked
+- List item: '{container}-m{marker}' from the printed marker ('[1000]' -> m1000, 'a.' -> ma, '4.1.1' -> m4.1.1); bullets and unmarked
   entries '{container}-i{nnn}'. The container is the list for top-level items and the parent item for sub-items
   (nesting from the printed indent: an item indented further than the item above it is part of that item).
   Siblings with a repeated marker use ordinals (recorded).
@@ -43,6 +43,8 @@ def marker_segment(marker: str):
     m = re.fullmatch(r'\(?([a-z0-9]+)[.)]', marker)
     if m:
         return m.group(1)
+    if re.fullmatch(r'\d+(?:\.\d+)+', marker):
+        return marker
     return None
 
 

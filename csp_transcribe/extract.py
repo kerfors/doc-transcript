@@ -21,8 +21,15 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
   without lines (a picture whose labels are inside the image). >= 80% with text on the page is a background.
 - Image page: a page with images and no content line once running header and footer are removed.
 - List item: line starting with a printed marker ('[1000]', bullet in Symbol font, 'a.' / '1)'), or an entry with a
-  hanging indent in a section titled 'References'. Consecutive items form one list.
-- Paragraph: consecutive body lines; a new paragraph starts at a vertical gap > 1.3 x the line pitch.
+  hanging indent in a section titled 'References'. Consecutive items form one list. A line in body weight (not bold)
+  starting with the next decimal label one level below the current numbered section (4.1.1, then 4.1.2, ... in 4.1)
+  is a list item with that label as marker. A line indented further than the item's first line, within 1.6 x the
+  line pitch, after a line that runs to the right margin and does not end with '.', continues the item (wrapped
+  line), unless it starts with a bullet-like sign or a capital letter.
+- Paragraph: consecutive body lines; a new paragraph starts at a vertical gap > 1.3 x the line pitch. The first line
+  of a page continues the open block of the page before when that block ends near the page foot and either its last
+  line runs to the right margin, or the new line starts in lower case (not a bullet-like sign) at the indent of that
+  last line and the last line does not end with '.'.
 - Table of contents: lines of the section titled 'Table of Contents' parsed as label, title, printed page.
 """
 import collections
@@ -46,6 +53,8 @@ HEADER_ZONE = 0.12
 REPEAT_SHARE = 0.4
 TOC_ENTRY = re.compile(r'^(?:(\d+(?:\.\d+)*)\.?\s+)?(.+?)\s*\.{3,}\s*(\d+)$')
 MARKER = re.compile(r'^(\[\d+\]|\(?[a-z]\)|[a-z]\.|\d+\)|\d+\.)\s+(.*)$')
+NUM_ITEM = re.compile(r'^(\d+(?:\.\d+)+)\s+(\D.*)$')
+BULLETISH = re.compile(r'^(?:[^\w\s(\[\u201c"\']|o)\s')
 REDACTION_LABELS = {'CCI', 'PPD'}
 MIN_IMAGE_SHARE = 0.10
 MAX_IMAGE_SHARE = 0.80
@@ -694,6 +703,12 @@ def build(pdf_path: Path) -> dict:
         elif mm and not l['all_bold']:
             marker = mm.group(1)
             text = mm.group(2)
+        elif (not l['all_bold'] and NUM_ITEM.match(text) and st['current'] is not None
+              and st['current'].get('label')
+              and NUM_ITEM.match(text).group(1) == st['current']['label'] + '.' + str(st['current'].get('_num_item', 0) + 1)):
+            marker = NUM_ITEM.match(text).group(1)
+            text = NUM_ITEM.match(text).group(2)
+            st['current']['_num_item'] = st['current'].get('_num_item', 0) + 1
         in_refs = (holder.get('title') or '').strip().lower() == 'references'
         last = st['last_line']
         same_page = last is not None and last['page'] == page_no
@@ -714,9 +729,17 @@ def build(pdf_path: Path) -> dict:
         elif para is not None and not gap_break:
             para['lines'].append(text)
             para['line_ids'].append(l['lid'])
+        elif (para is not None and para['kind'] == 'item' and same_page and l['x0'] > para['x0'] + 3
+              and last['x1'] > last['page_width'] - 72 - 45 and not last['text'].rstrip().endswith('.')
+              and not BULLETISH.match(text) and not re.match(r'^[\u201c"\']?[A-Z]', text)
+              and (l['top'] - last['top']) <= 1.6 * pitch * (l['size'] / body_size)):
+            para['lines'].append(text)
+            para['line_ids'].append(l['lid'])
         else:
             prev_full = (last is not None and last['page'] == page_no - 1
-                         and last['x1'] > last['page_width'] - 72 - 45
+                         and (last['x1'] > last['page_width'] - 72 - 45
+                              or (text[:1].islower() and not BULLETISH.match(text) and abs(l['x0'] - last['x0']) <= 3
+                                  and not last['text'].rstrip().endswith('.')))
                          and last['bottom'] > last['page_height'] - 140)
             if para is not None and prev_full and first_on_page:
                 para['lines'].append(text)
@@ -738,6 +761,7 @@ def build(pdf_path: Path) -> dict:
 
     def strip(n):
         n.pop('_parent', None)
+        n.pop('_num_item', None)
         for k in ('children', 'items'):
             for c in n.get(k, []):
                 strip(c)
