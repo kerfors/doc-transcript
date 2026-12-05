@@ -15,6 +15,9 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
 - Redaction: a one-column ruled box whose text is empty or 'CCI', not inside a larger table; or a line whose text is
   only 'CCI' in a non-body size.
 - Figure box: on a page with images, lines in a font family other than the body family.
+  Also, on a page with content lines and no such figure: embedded images that touch are joined into one picture
+  (tiles); each picture covering >= 10% and < 80% of the page and not overlapping a ruled table becomes a figure box
+  without lines (a picture whose labels are inside the image). >= 80% with text on the page is a background.
 - Image page: a page with images and no content line once running header and footer are removed.
 - List item: line starting with a printed marker ('[1000]', bullet in Symbol font, 'a.' / '1)'), or an entry with a
   hanging indent in a section titled 'References'. Consecutive items form one list.
@@ -43,6 +46,9 @@ REPEAT_SHARE = 0.4
 TOC_ENTRY = re.compile(r'^(?:(\d+(?:\.\d+)*)\.?\s+)?(.+?)\s*\.{3,}\s*(\d+)$')
 MARKER = re.compile(r'^(\[\d+\]|\(?[a-z]\)|[a-z]\.|\d+\)|\d+\.)\s+(.*)$')
 REDACTION_LABELS = {'CCI', 'PPD'}
+MIN_IMAGE_SHARE = 0.10
+MAX_IMAGE_SHARE = 0.80
+TILE_GAP = 2.0
 BULLET_CHARS = {'', '•', '', '▪', '–'}
 
 
@@ -251,6 +257,25 @@ def assign_lines(page: dict, content: list, body_fam: str, body_size: float):
                 continue
         top = r['bbox'][1]
         items.append((top, r))
+    if figure is None and content:
+        area = page['width'] * page['height']
+        pictures = []
+        for im in sorted(page['images'], key=lambda b: (b[1], b[0])):
+            for pic in pictures:
+                if (im[0] <= pic[2] + TILE_GAP and pic[0] <= im[2] + TILE_GAP
+                        and im[1] <= pic[3] + TILE_GAP and pic[1] <= im[3] + TILE_GAP):
+                    pic[:] = [min(pic[0], im[0]), min(pic[1], im[1]), max(pic[2], im[2]), max(pic[3], im[3])]
+                    break
+            else:
+                pictures.append(list(im))
+        for im in pictures:
+            share = (im[2] - im[0]) * (im[3] - im[1]) / area
+            if share < MIN_IMAGE_SHARE or share >= MAX_IMAGE_SHARE:
+                continue
+            if any(r['kind'] == 'table' and r['bbox'][0] < im[2] and r['bbox'][2] > im[0] and r['bbox'][1] < im[3]
+                   and r['bbox'][3] > im[1] for r in regions):
+                continue
+            items.append((im[1], {'kind': 'figure', 'bbox': im, 'lines': [], 'nested_redactions': 0}))
     items.sort(key=lambda x: x[0])
     return [x[1] for x in items]
 
