@@ -1,0 +1,12 @@
+# For each SoA activity row (soa-tables graph): the printed section it sits in (csp graph) and its page.
+PREFIX ct:  <https://kerfors.github.io/csp-transcribe/id/terms/>
+PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
+PREFIX dct: <http://purl.org/dc/terms/>
+SELECT ?section ?title ?page ?printedPage ?row ?activity WHERE {
+  GRAPH ?csp { ?box a ct:TableBox ; dct:hasPart ?table ; dct:isPartOf ?sec .
+               ?sec dct:identifier ?section ; dct:title ?title .
+               ?p ct:pageLabel ?printedPage }
+  GRAPH ?soa { ?r a st:SourceActivityRow ; dct:isPartOf ?table ; st:onPage ?p ; st:name ?activity }
+  BIND(STRAFTER(STR(?r), "soa-tables-v1/") AS ?row)
+  BIND(xsd:integer(STRAFTER(STR(?p), "/page/")) AS ?page)
+} ORDER BY ?page ?row

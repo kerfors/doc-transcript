@@ -1,0 +1,5 @@
+printed_word,objective_code,objective_decode,endpoint_code,endpoint_decode,note
+Primary,C85826,Primary Objective,C94496,Primary Endpoint,
+Secondary,C85827,Secondary Objective,C139173,Secondary Endpoint,
+Exploratory,C163559,Exploratory Objective,C170559,Exploratory Endpoint,
+Tertiary,C163559,Exploratory Objective,C170559,Exploratory Endpoint,reading: tertiary read as exploratory (printed 'Tertiary/Exploratory')

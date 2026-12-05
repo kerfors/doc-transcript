@@ -1,0 +1,14 @@
+# Eligibility criteria as printed: marker, section, sub-heading, page (structure graph only, no text).
+PREFIX ct:  <https://kerfors.github.io/csp-transcribe/id/terms/>
+PREFIX dct: <http://purl.org/dc/terms/>
+SELECT ?section ?sectionTitle ?subheading ?marker ?page WHERE {
+  GRAPH ?csp {
+    ?item a ct:ListItem ; ct:marker ?marker ; ct:onPage ?p ; dct:isPartOf ?list .
+    ?list dct:isPartOf ?holder .
+    { ?holder dct:identifier ?section ; dct:title ?sectionTitle }
+    UNION
+    { ?holder dct:title ?subheading ; dct:isPartOf ?sec . ?sec dct:identifier ?section ; dct:title ?sectionTitle }
+    FILTER(STRSTARTS(?section, "5."))
+  }
+  BIND(xsd:integer(STRAFTER(STR(?p), "/page/")) AS ?page)
+} ORDER BY ?marker

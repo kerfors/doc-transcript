@@ -1,0 +1,11 @@
+# Per USDM scheduled instance: encounter, epoch, number of activities, and the printed header values and X cells behind them.
+PREFIX usdm: <https://w3id.org/cdisc/usdm/v4/>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX st:   <https://kerfors.github.io/soa-tables/id/terms/>
+SELECT ?encounter ?epoch (COUNT(DISTINCT ?act) AS ?usdmActivities) (COUNT(DISTINCT ?cell) AS ?printedXcells) WHERE {
+  GRAPH ?u { ?i a usdm:ScheduledActivityInstance ; usdm:ScheduledActivityInstance-encounterId ?e ;
+             usdm:ScheduledInstance-epochId ?ep ; usdm:ScheduledActivityInstance-activityIds ?act .
+             ?e usdm:Encounter-name ?encounter . ?ep usdm:StudyEpoch-name ?epoch }
+  GRAPH ?p { ?i prov:wasDerivedFrom ?cell }
+  GRAPH ?s { ?cell a st:ConsolidatedCell ; st:value "X" }
+} GROUP BY ?encounter ?epoch ORDER BY ?encounter

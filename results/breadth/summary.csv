@@ -1,0 +1,46 @@
+protocol,pages,numbered,toc,bookmarks,page_labels,C1,C2,heading_toc_agree,soa,scopes,text_layer,lines
+CDISC_Pilot,97,65,65,0,97/97,False,True,0.97,0 of 1 soa-tables tables linked,2,ok,2669
+NCT01797120,115,2,88,121,114/115,True,True,0.0,1 of 1 soa-tables tables linked,1,ok,4055
+NCT01847274,104,126,128,128,92/104,True,False,0.98,0 of 3 soa-tables tables linked,0,ok,3131
+NCT02107703,93,109,113,109,91/93,True,True,0.98,1 of 2 soa-tables tables linked,0,ok,2941
+NCT02291289,245,242,267,0,0/245,True,False,0.0,0 of 5 soa-tables tables linked,2,ok,7310
+NCT02701985,96,165,159,0,94/96,True,True,0.96,1 of 1 soa-tables tables linked,0,ok,3173
+NCT03283098,89,124,124,124,67/89,True,False,0.98,3 of 3 soa-tables tables linked,0,ok,2767
+NCT03402841,111,86,85,0,104/111,True,False,0.93,0 of 2 soa-tables tables linked,2,ok,3390
+NCT03421379,73,98,102,100,72/73,False,True,1.0,1 of 1 soa-tables tables linked,1,ok,2223
+NCT03489291,113,158,74,0,112/113,True,True,0.47,0 of 4 soa-tables tables linked,0,ok,3577
+NCT03548935,155,93,166,0,0/155,True,True,0.0,0 of 1 soa-tables tables linked,5,rotated/reversed text,6234
+NCT03548987,115,96,124,0,0/115,False,True,0.0,0 of 1 soa-tables tables linked,3,rotated/reversed text,4702
+NCT03637764,152,133,124,141,127/152,True,False,0.86,6 of 3 soa-tables tables linked,0,ok,5198
+NCT03693430,97,0,93,0,84/97,True,False,0,0 of 1 soa-tables tables linked,0,ok,2755
+NCT03739203,94,144,143,0,91/94,True,False,0.99,0 of 2 soa-tables tables linked,0,ok,2725
+NCT03817853,116,155,154,0,112/116,True,False,0.99,1 of 1 soa-tables tables linked,0,ok,3773
+NCT03861273,152,157,154,157,152/152,True,False,0.97,1 of 2 soa-tables tables linked,0,unmapped glyphs,4816
+NCT04004988,56,79,81,81,54/56,False,True,1.0,1 of 1 soa-tables tables linked,0,ok,1447
+NCT04184622,132,140,111,152,90/132,True,True,0.0,1 of 2 soa-tables tables linked,0,ok,4134
+NCT04304508,87,135,134,135,86/87,True,True,0.99,2 of 2 soa-tables tables linked,0,unmapped glyphs,3484
+NCT04320615,87,139,138,0,86/87,True,True,0.99,3 of 3 soa-tables tables linked,0,ok,2944
+NCT04323098,423,156,130,158,0/423,True,True,0.0,6 of 6 soa-tables tables linked,2,ok,15362
+NCT04456686,40,59,56,56,38/40,True,True,0.93,1 of 1 soa-tables tables linked,0,ok,976
+NCT04476108,38,59,56,56,36/38,True,True,0.93,1 of 1 soa-tables tables linked,0,ok,954
+NCT04529096,40,61,58,58,38/40,True,True,0.93,0 of 1 soa-tables tables linked,0,ok,960
+NCT04557384,115,130,133,0,86/115,True,False,0.9,0 of 3 soa-tables tables linked,0,ok,2777
+NCT04573309,74,103,104,104,74/74,True,True,1.0,1 of 2 soa-tables tables linked,0,ok,2551
+NCT04627038,41,19,20,55,37/41,True,True,1.0,1 of 1 soa-tables tables linked,0,ok,945
+NCT04677179,161,112,62,146,158/161,True,True,0.38,0 of 4 soa-tables tables linked,1,ok,5030
+NCT04707157,44,31,17,58,42/44,True,True,0.16,0 of 1 soa-tables tables linked,0,ok,1013
+NCT04730349,220,28,0,167,120/220,True,False,0.0,14 of 3 soa-tables tables linked,2,ok,6958
+NCT04874636,36,28,14,55,34/36,True,True,0.11,0 of 1 soa-tables tables linked,0,ok,841
+NCT05020015,146,62,109,0,134/146,True,True,0.06,0 of 3 soa-tables tables linked,0,ok,12205
+NCT05051579,118,128,107,127,116/118,True,True,0.84,1 of 1 soa-tables tables linked,0,ok,3864
+NCT05080660,45,21,40,62,43/45,True,True,0.71,1 of 1 soa-tables tables linked,0,ok,925
+NCT05086289,44,19,60,62,42/44,False,True,0.79,1 of 1 soa-tables tables linked,0,ok,924
+NCT05176314,63,98,94,95,61/63,True,True,0.92,2 of 1 soa-tables tables linked,0,ok,1800
+NCT05177094,44,8,60,61,42/44,False,True,0.38,0 of 1 soa-tables tables linked,0,ok,944
+NCT05259917,67,0,110,0,65/67,True,False,0,0 of 1 soa-tables tables linked,0,ok,1996
+NCT05324124,68,99,94,100,66/68,True,False,0.94,1 of 1 soa-tables tables linked,0,ok,1961
+NCT05620563,46,29,79,0,34/46,False,False,0.79,0 of 1 soa-tables tables linked,0,ok,732
+NCT05620576,47,75,75,81,45/47,True,True,0.99,1 of 1 soa-tables tables linked,0,ok,1029
+NCT05630196,45,76,76,0,44/45,True,True,0.99,1 of 1 soa-tables tables linked,0,ok,1034
+NCT05714345,132,169,169,0,118/132,False,False,0.97,0 of 2 soa-tables tables linked,0,ok,4026
+NCT05986292,93,101,101,120,91/93,True,True,0.81,1 of 1 soa-tables tables linked,0,ok,2661

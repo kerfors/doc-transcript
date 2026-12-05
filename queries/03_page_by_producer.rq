@@ -1,0 +1,12 @@
+# What each producer states about each page of the SoA (classes of nodes placed on the page).
+PREFIX ct:  <https://kerfors.github.io/csp-transcribe/id/terms/>
+PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
+SELECT ?page ?producer ?class (COUNT(?n) AS ?n_nodes) WHERE {
+  GRAPH ?g { ?n ?onp ?p . ?n a ?c .
+             FILTER(?onp IN (ct:onPage, ct:firstPage, st:onPage, st:firstPage))
+             FILTER(STRSTARTS(STR(?c), STR(ct:)) || STRSTARTS(STR(?c), STR(st:))) }
+  BIND(xsd:integer(STRAFTER(STR(?p), "/page/")) AS ?page)
+  FILTER(?page >= 11 && ?page <= 14)
+  BIND(IF(CONTAINS(STR(?g), "soa-tables-v1"), "soa-tables", "csp-text") AS ?producer)
+  BIND(REPLACE(STR(?c), "^.*/terms/", "") AS ?class)
+} GROUP BY ?page ?producer ?class ORDER BY ?page ?producer ?class

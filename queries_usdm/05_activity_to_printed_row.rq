@@ -1,0 +1,16 @@
+# USDM Activity -> the printed SoA row it comes from (same printed name; a group header also derives from its
+# children, through their printed parent name) -> physical and printed page.
+PREFIX usdm: <https://w3id.org/cdisc/usdm/v4/>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX st:   <https://kerfors.github.io/soa-tables/id/terms/>
+PREFIX ct:   <https://kerfors.github.io/csp-transcribe/id/terms/>
+PREFIX dct:  <http://purl.org/dc/terms/>
+SELECT ?usdmActivity ?name ?printedRow ?page ?printedPage WHERE {
+  GRAPH ?u { ?a a usdm:Activity ; usdm:Activity-name ?name }
+  GRAPH ?p { ?a prov:wasDerivedFrom ?ua }
+  GRAPH ?s { ?ua a st:UnifiedActivity ; st:name ?name ; prov:wasDerivedFrom ?row . ?row st:onPage ?pg }
+  GRAPH ?c { ?pg ct:pageLabel ?printedPage }
+  BIND(STRAFTER(STR(?a), "usdm-v1/") AS ?usdmActivity)
+  BIND(STRAFTER(STR(?row), "soa-tables-v1/") AS ?printedRow)
+  BIND(xsd:integer(STRAFTER(STR(?pg), "/page/")) AS ?page)
+} ORDER BY ?printedRow

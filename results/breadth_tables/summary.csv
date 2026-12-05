@@ -1,0 +1,20 @@
+protocol,collection,boxes,tables,framed_text,no_text,T1_pass,T2_pass,T3_pass,T4_pass,all_checks_pass,bands,cell_groups,oe_section,objectives,endpoints,objective_levels,endpoint_levels,oe_not_carried
+NCT01847274,usdm_data,19,19,0,0,18,19,19,19,18,3,2,,0,0,{},{},objectives and endpoints table not transcribed
+NCT02107703,usdm_data,7,7,0,0,7,6,7,6,5,1,1,,0,0,{},{},objectives and endpoints table not transcribed
+NCT02701985,misc_studies,10,10,0,0,9,10,10,10,9,2,0,,0,0,{},{},objectives and endpoints table not transcribed
+NCT03283098,usdm_data,4,4,0,0,4,4,4,4,4,0,0,,0,0,{},{},objectives and endpoints table not transcribed
+NCT03402841,usdm_data,13,13,0,0,13,13,13,13,13,0,0,,0,0,{},{},objectives and endpoints table not transcribed
+NCT03739203,misc_studies,6,6,0,0,6,6,6,6,6,2,0,,0,0,{},{},objectives and endpoints table not transcribed
+NCT03817853,usdm_data,14,14,0,0,14,14,14,14,14,2,0,,0,0,{},{},objectives and endpoints table not transcribed
+NCT03861273,cell_gene_therapy,50,49,1,0,48,48,48,47,45,25,3,,11,15,"{'Primary Objective': 1, 'Secondary Objective': 6, 'Exploratory Objective': 4}","{'Primary Endpoint': 1, 'Secondary Endpoint': 6, 'Exploratory Endpoint': 8}",
+NCT04304508,misc_studies,20,10,10,0,9,9,10,10,9,6,5,Objectives and Endpoints,3,23,"{'Primary Objective': 2, 'Exploratory Objective': 1}","{'Primary Endpoint': 2, 'Secondary Endpoint': 12, 'Exploratory Endpoint': 9}",
+NCT04320615,usdm_data,16,16,0,0,16,16,16,16,16,2,0,,0,0,{},{},objectives and endpoints table not transcribed
+NCT04456686,cpmp,10,10,0,0,10,10,10,10,10,4,0,Objectives and Endpoints,3,5,{'Exploratory Objective': 3},{'Exploratory Endpoint': 5},
+NCT04476108,cpmp,9,9,0,0,9,9,9,9,9,4,0,Objectives and Endpoints,3,5,{'Exploratory Objective': 3},{'Exploratory Endpoint': 5},
+NCT04529096,cpmp,10,10,0,0,9,9,10,9,9,6,0,Objectives and Endpoints,3,5,{'Exploratory Objective': 3},{'Exploratory Endpoint': 5},
+NCT04557384,usdm_data,8,8,0,0,8,8,8,8,8,12,0,,0,0,{},{},objectives and endpoints table not transcribed
+NCT04573309,usdm_data,28,28,0,0,28,28,28,28,28,8,2,,3,3,"{'Primary Objective': 1, 'Secondary Objective': 1, 'Exploratory Objective': 1}","{'Primary Endpoint': 1, 'Secondary Endpoint': 1, 'Exploratory Endpoint': 1}","no level printed for the row (no band, no level word)"
+NCT05176314,usdm_data,18,18,0,0,18,18,18,17,17,17,4,Objectives and Endpoints,2,2,"{'Primary Objective': 1, 'Secondary Objective': 1}","{'Primary Endpoint': 1, 'Secondary Endpoint': 1}",
+NCT05324124,usdm_data,20,20,0,0,20,19,20,18,17,16,3,Objectives and Endpoints,2,2,"{'Primary Objective': 1, 'Secondary Objective': 1}","{'Primary Endpoint': 1, 'Secondary Endpoint': 1}",
+NCT05620576,cpmp,10,10,0,0,10,10,10,10,10,1,0,"Objectives, Endpoints, and Estimands",0,0,{},{},objectives and endpoints table not transcribed
+NCT05630196,cpmp,11,11,0,0,10,11,11,11,10,1,0,"Objectives, Endpoints, and Estimands",0,0,{},{},objectives and endpoints table not transcribed

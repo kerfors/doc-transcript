@@ -1,0 +1,44 @@
+# doc-transcript
+
+Transcripts of printed documents as RDF: structure, text and tables of clinical trial protocols, checked against
+the page, using FaBiO/DoCO. Sibling of soa-tables; shares its corpus and file identity.
+
+doc-transcript records what a document prints and where. Each file of record (identified by its SHA-256, shared
+with soa-tables) is transcribed into sections, paragraphs, lists, labelled items, tables, redactions and pages,
+using FaBiO and DoCO plus a small set of own terms. Every element has a stable IRI and an anchor to its page and
+text, so it can be cited, queried and traced back to.
+
+Nothing is interpreted. Meaning (USDM, M11, registry fields) is a separate reading that points into the
+transcript. Code transcribes where the page carries the evidence; AI only proposes, for closed sets the page does
+not settle, and its proposals are stored, reviewed and recorded as provenance. Each transcript ships with its
+check report.
+
+First document type: the clinical study protocol, read from soa-tables-collections. Structure graphs can be
+published; text graphs stay local.
+
+## Status of this package
+Starting point carried over from the exploratory test (2026-12-04, cloud scratch build, not yet a repo).
+Code is unchanged from the test; nothing renamed inside it:
+- Python package still `csp_transcribe/`; producer segment `csp-text-v1` (keep: it names the protocol producer).
+- Own-terms namespace still `https://kerfors.github.io/csp-transcribe/id/terms/` (6 places, grep
+  `csp-transcribe/id/terms`). Proposed: `https://kerfors.github.io/doc-transcript/id/terms/` — D15, to decide.
+- Scripts `breadth.py`, `breadth_report.py`, `tables_breadth.py`, `cid_test/verify.py` have cloud paths
+  (`/home/claude/...`) for PDFs, the collections clone and outputs; set them for the Mac.
+- `usdm_producer/` is a consumer experiment (USDM 4.0.0), not part of doc-transcript's scope. Kept for reference.
+- No outputs with protocol text included (rebuild with `run.py`). `results/` holds check summaries only.
+
+## Layout
+- `csp_transcribe/` extract (pdfplumber → JSON record), mint (local ids), rdf (structure + text graphs), tables
+- `run.py` one protocol: SHA check against register, extract, mint, write graphs
+- `checks.py` C1–C7 (`SKIP_C6` env var); table checks T1–T4 are in `csp_transcribe/tables.py`
+- `breadth.py`, `breadth_report.py`, `tables_breadth.py` corpus runs
+- `cid_test/` decoder for fonts without ToUnicode (NCT04323098), OCR agreement verifier, glyph sheet
+- `queries/` transcript queries; `queries_usdm/` queries across transcript, soa-tables and USDM
+- `docs/` findings (steps 1–9), vocabulary decision, handoff, start prompt
+- `results/` breadth summaries (45 protocols; tables on 19)
+
+## Usage (from the test)
+    python3 run.py PDF PID COLLECTIONS_DIR OUTDIR
+    python3 checks.py PDF PID COLLECTIONS_DIR OUTDIR
+    python3 -m csp_transcribe.tables PDF OUTDIR PID soabox1,soabox2
+Python 3.10; pdfplumber, pypdf, rdflib; tesseract and fontTools for `cid_test/`.

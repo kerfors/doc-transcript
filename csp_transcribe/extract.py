@@ -1,0 +1,723 @@
+"""Extract the printed structure of a protocol PDF from its text layer.
+
+Transcript, not interpretation: blocks as printed, with physical pages. No model involved.
+Output is a JSON document of record (a tree of blocks); identity is minted later (mint.py).
+
+Rules (layout heuristics, each recorded in the output so a reviewer can see why a block is what it is):
+- Running header: lines with top < 50. Footer: last line of a page, digits only, near the bottom -> printed page label.
+- Page 1 without a printed page label and in another font family than the body is a cover page added by the registry.
+- Numbered heading: whole line bold, matches '^\\d+(\\.\\d+)*\\.\\s'. Level = number of label parts.
+- Unnumbered heading: whole line bold, not in a table, and (ends with ':' or (no ':' , <= 8 words, no final '.')).
+  First content line of a page in the front matter and size >= 12 -> top-level section of the front matter;
+  otherwise a sub-heading inside the current section.
+- Table box: a ruled table found by pdfplumber; continued on the next page when the next page's first content is a
+  table. Lines in smaller type directly under a table are its notes.
+- Redaction: a one-column ruled box whose text is empty or 'CCI', not inside a larger table; or a line whose text is
+  only 'CCI' in a non-body size.
+- Figure box: on a page with images, lines in a font family other than the body family.
+- List item: line starting with a printed marker ('[1000]', bullet in Symbol font, 'a.' / '1)'), or an entry with a
+  hanging indent in a section titled 'References'. Consecutive items form one list.
+- Paragraph: consecutive body lines; a new paragraph starts at a vertical gap > 1.3 x the line pitch.
+- Table of contents: lines of the section titled 'Table of Contents' parsed as label, title, printed page.
+"""
+import collections
+import json
+import re
+import sys
+from pathlib import Path
+
+import pdfplumber
+
+X_TOL = 1.5
+X_TOL_SPACED = 3.0  # pages whose text layer is letter-spaced (most alphabetic tokens one letter long)
+HEADER_MAX_TOP = 50
+NUM_HEADING = re.compile(r'^(\d+(?:\.\d+)*)\.?\s+(\D.*)$')
+CAPTION = re.compile(r'^(Table|Figure)\s+[A-Za-z]{0,3}\d[0-9A-Za-z.\u2013-]*[:.]?\s+\S')
+LABEL = re.compile(r'[A-Z][A-Za-z ()/]{1,60}')
+TOC_DOTS = re.compile(r'\.{5,}\s*\d+\s*$')
+TOC_TITLES = {'table of contents', 'contents'}
+PAGE_OF = re.compile(r'Page:?\s*(\d+)\s*of\s*\d+', re.I)
+HEADER_ZONE = 0.12
+REPEAT_SHARE = 0.4
+TOC_ENTRY = re.compile(r'^(?:(\d+(?:\.\d+)*)\.?\s+)?(.+?)\s*\.{3,}\s*(\d+)$')
+MARKER = re.compile(r'^(\[\d+\]|\(?[a-z]\)|[a-z]\.|\d+\)|\d+\.)\s+(.*)$')
+REDACTION_LABELS = {'CCI', 'PPD'}
+BULLET_CHARS = {'', '•', '', '▪', '–'}
+
+
+def family(fontname: str) -> str:
+    name = fontname.split('+')[-1]
+    return re.split(r'[,\-]', name)[0].rstrip('0123456789')
+
+
+def is_bold(fontname: str) -> bool:
+    return 'Bold' in fontname
+
+
+def line_record(line: dict, page_no: int, idx: int, width: float, height: float) -> dict:
+    chars = [c for c in line['chars'] if c['text'].strip()]
+    if not chars:
+        raise ValueError(f'empty line on page {page_no}')
+    first = chars[0]
+    return {
+        'page': page_no,
+        'lid': f'{page_no}:{idx}',
+        'page_width': width,
+        'page_height': height,
+        'x1': round(line['x1'], 1),
+        'top': round(line['top'], 1),
+        'bottom': round(line['bottom'], 1),
+        'x0': round(line['x0'], 1),
+        'text': line['text'],
+        'size': round(first['size'], 1),
+        'family': family(first['fontname']),
+        'all_bold': all(is_bold(c['fontname']) for c in chars),
+        'first_symbol': family(first['fontname']) == 'Symbol' or first['text'] in BULLET_CHARS,
+        'bold_label': bold_label(line['text'], chars),
+    }
+
+
+def bold_label(text: str, chars: list):
+    """'Label' when the line starts with 'Label:' printed bold (colon included) and a value follows on the line."""
+    i = text.find(':')
+    if i <= 0:
+        return None
+    label, value = text[:i].strip(), text[i + 1:].strip()
+    if not value or not LABEL.fullmatch(label):
+        return None
+    k = len(re.sub(r'\s', '', text[:i + 1]))
+    if k > len(chars) or not all(is_bold(c['fontname']) for c in chars[:k]):
+        return None
+    return label
+
+
+def inside(line: dict, bbox) -> bool:
+    x0, top, x1, bottom = bbox
+    mid = (line['top'] + line['bottom']) / 2
+    return top - 1 <= mid <= bottom + 1 and x0 - 2 <= line['x0'] <= x1
+
+
+def read_pages(pdf_path: Path):
+    pages = []
+    with pdfplumber.open(pdf_path) as pdf:
+        for i, p in enumerate(pdf.pages, start=1):
+            tol = X_TOL
+            raw = [l for l in p.extract_text_lines(x_tolerance=tol, return_chars=True) if l['text'].strip()]
+            words = [w for l in raw for w in l['text'].split() if w.isalpha()]
+            if len(words) >= 20 and sum(1 for w in words if len(w) == 1) > 0.35 * len(words):
+                tol = X_TOL_SPACED
+                raw = [l for l in p.extract_text_lines(x_tolerance=tol, return_chars=True) if l['text'].strip()]
+            lines = [line_record(l, i, k, p.width, p.height) for k, l in enumerate(raw)]
+            tables = []
+            for t in p.find_tables():
+                cells = [c for row in t.extract() for c in row]
+                ncols = max(len(row) for row in t.extract())
+                tables.append({'bbox': [round(v, 1) for v in t.bbox], 'ncols': ncols,
+                               'text': ' '.join((c or '').strip() for c in cells).strip()})
+            pages.append({'page': i, 'width': p.width, 'height': p.height, 'lines': lines,
+                          'tables': tables, 'has_images': bool(p.images), 'x_tolerance': tol,
+                          'images': [[round(im['x0'], 1), round(im['top'], 1), round(im['x1'], 1),
+                                      round(im['bottom'], 1)] for im in p.images]})
+    return pages
+
+
+def body_family(pages) -> str:
+    counts = collections.Counter(l['family'] for p in pages for l in p['lines'])
+    return counts.most_common(1)[0][0]
+
+
+def norm_furniture(text: str) -> str:
+    return re.sub(r'\d+', '#', re.sub(r'\s+', '', text))
+
+
+def in_zone(l, p):
+    return l['top'] < HEADER_ZONE * p['height'] or l['top'] > (1 - HEADER_ZONE) * p['height']
+
+
+def furniture_patterns(pages) -> set:
+    """Running header/footer lines = lines in the top or bottom zone whose text (digits masked, spaces removed)
+    repeats on most pages."""
+    counts = collections.Counter()
+    for p in pages:
+        seen = {norm_furniture(l['text']) for l in p['lines'] if in_zone(l, p)}
+        counts.update(seen)
+    return {k for k, n in counts.items() if n >= REPEAT_SHARE * len(pages)}
+
+
+def page_number_rule(pages, patterns):
+    """The page number is the number, in one running header/footer pattern, that rises by one per page: the
+    (pattern, number position) whose value minus the physical page is the same on most pages. Returns
+    {page: printed label} or {} when no pattern qualifies."""
+    occ = collections.defaultdict(dict)
+    for p in pages:
+        for l in p['lines']:
+            if not in_zone(l, p):
+                continue
+            key = norm_furniture(l['text'])
+            if key not in patterns and not re.fullmatch(r'#', key):
+                continue
+            for k, num in enumerate(re.findall(r'\d+', re.sub(r'\s+', '', l['text']))):
+                occ[(key, k)][p['page']] = int(num)
+    best, best_n = None, 0
+    for cand, vals in occ.items():
+        offsets = collections.Counter(v - pg for pg, v in vals.items())
+        off, n = offsets.most_common(1)[0]
+        if n > best_n:
+            best, best_n = (cand, off), n
+    if best is None or best_n < max(5, 0.5 * len(pages)):
+        return {}
+    (cand, off) = best
+    return {pg: str(v) for pg, v in occ[cand].items() if v - pg == off}
+
+
+def split_furniture(page: dict, patterns: set):
+    """Remove running header and page-number footer.
+    Returns (content lines, header text, printed page label, has_header)."""
+    lines = page['lines']
+    header = [l for l in lines if in_zone(l, page) and norm_furniture(l['text']) in patterns]
+    rest = [l for l in lines if l not in header]
+    label = None
+    footer = []
+    if rest and rest[-1]['top'] > page['height'] - 80 and (
+            re.fullmatch(r'\d+', rest[-1]['text'].strip()) or PAGE_OF.search(rest[-1]['text'])):
+        footer = [rest[-1]]
+        rest = rest[:-1]
+    for l in header + footer:
+        m = PAGE_OF.search(l['text'])
+        if m:
+            label = m.group(1)
+    if label is None and footer and re.fullmatch(r'\d+', footer[0]['text'].strip()):
+        label = footer[0]['text'].strip()
+    text = ' | '.join(l['text'] for l in header + footer) or None
+    return rest, text, label, bool(header)
+
+
+def classify_regions(page: dict, content: list, body_fam: str):
+    """Assign table / redaction / figure regions on one page. Returns list of regions with their lines."""
+    tables = page['tables']
+    outer = []
+    for t in tables:
+        nested = any(o is not t and o['bbox'][0] <= t['bbox'][0] and o['bbox'][1] <= t['bbox'][1]
+                     and o['bbox'][2] >= t['bbox'][2] and o['bbox'][3] >= t['bbox'][3] for o in tables)
+        if not nested:
+            outer.append(t)
+    regions = []
+    for t in outer:
+        kind = 'redaction' if t['ncols'] == 1 and t['text'] in ('', 'CCI') else 'table'
+        regions.append({'kind': kind, 'bbox': t['bbox'], 'lines': [], 'nested_redactions': 0})
+    for t in tables:
+        if t not in outer and t['ncols'] == 1 and t['text'] in ('', 'CCI'):
+            for r in regions:
+                if r['kind'] == 'table' and inside({'top': t['bbox'][1], 'bottom': t['bbox'][3], 'x0': t['bbox'][0]},
+                                                    r['bbox']):
+                    r['nested_redactions'] += 1
+    return regions
+
+
+def assign_lines(page: dict, content: list, body_fam: str, body_size: float):
+    regions = classify_regions(page, content, body_fam)
+    items = []  # ordered by top: ('line', line) or ('region', region)
+    placed = set()
+    for r in regions:
+        for idx, l in enumerate(content):
+            if idx in placed or not inside(l, r['bbox']):
+                continue
+            if r['kind'] == 'redaction' and l['text'].strip() not in REDACTION_LABELS:
+                continue
+            r['lines'].append(l)
+            placed.add(idx)
+    figure = None
+    for idx, l in enumerate(content):
+        if idx in placed:
+            continue
+        if l['text'].strip() in REDACTION_LABELS and (l['size'] != body_size or l['family'] != body_fam):
+            items.append((l['top'], {'kind': 'redaction', 'bbox': None, 'lines': [l], 'nested_redactions': 0}))
+            continue
+        if page['has_images'] and l['family'] not in (body_fam, 'Symbol'):
+            if figure is None:
+                figure = {'kind': 'figure', 'bbox': None, 'lines': [], 'nested_redactions': 0}
+                items.append((l['top'], figure))
+            figure['lines'].append(l)
+            continue
+        items.append((l['top'], l))
+    for r in regions:
+        if figure is not None and r['kind'] == 'table':
+            overlaps_image = any(r['bbox'][0] < im[2] and r['bbox'][2] > im[0] and r['bbox'][1] < im[3]
+                                 and r['bbox'][3] > im[1] for im in page['images'])
+            if overlaps_image:
+                figure['lines'] += r['lines']
+                figure['absorbed_tables'] = figure.get('absorbed_tables', 0) + 1
+                continue
+        top = r['bbox'][1]
+        items.append((top, r))
+    items.sort(key=lambda x: x[0])
+    return [x[1] for x in items]
+
+
+def heading_kind(l: dict, body_size: float):
+    if not l['all_bold'] or l['first_symbol']:
+        return None
+    text = l['text'].strip()
+    m = NUM_HEADING.match(text)
+    if m:
+        return ('numbered', m.group(1), m.group(2))
+    words = text.split()
+    if text.endswith(':') or (':' not in text and len(words) <= 8 and not text.endswith('.')):
+        return ('unnumbered', None, text.rstrip(':').strip() if text.endswith(':') else text)
+    return None
+
+
+def successor(last: tuple, key: tuple) -> bool:
+    """key is the next heading number after last: next sibling at some level, or first child."""
+    if key == last + (1,):
+        return True
+    return any(key == last[:i] + (last[i] + 1,) for i in range(len(last)))
+
+
+def build(pdf_path: Path) -> dict:
+    pages = read_pages(pdf_path)
+    body_fam = body_family(pages)
+    body_size = collections.Counter(l['size'] for p in pages for l in p['lines']
+                                    if l['family'] == body_fam).most_common(1)[0][0]
+    pitch = 14.0 * body_size / 12.0
+
+    doc = {'source_file': pdf_path.name, 'body_font': [body_fam, body_size], 'pages': [], 'cover': None,
+           'front': [], 'body': [], 'appended': [], 'review': [], 'content_line_ids': [], 'line_text': {}, 'rules': __doc__}
+    patterns = furniture_patterns(pages)
+    rule_labels = page_number_rule(pages, patterns)
+    doc['page_number_rule'] = 'running header/footer number rising by one per page' if rule_labels else 'fallback'
+    labelled = []
+    per_page = {}
+    has_header = {}
+    for p in pages:
+        content, header, label, hh = split_furniture(p, patterns)
+        if rule_labels:
+            label = rule_labels.get(p['page'])
+        has_header[p['page']] = hh
+        doc['pages'].append({'page': p['page'], 'printed_label': label, 'header': header,
+                             'orientation': 'landscape' if p['width'] > p['height'] else 'portrait'})
+        per_page[p['page']] = content
+        if label is not None:
+            labelled.append(p['page'])
+    last_labelled = max(labelled) if labelled else len(pages)
+
+    stream = []
+    for p in pages:
+        content = per_page[p['page']]
+        doc['content_line_ids'] += [l['lid'] for l in content]
+        for l in content:
+            doc['line_text'][l['lid']] = l['text']
+            if re.search(r'[\x00-\x08\x0b-\x1f]', l['text']):
+                doc['review'].append({'page': p['page'], 'line': l['lid'],
+                                      'issue': 'unmapped glyphs in the text layer (likely a formula set over text)'})
+        label = doc['pages'][p['page'] - 1]['printed_label']
+        if p['page'] == 1 and label is None and content and (
+                all(l['family'] != body_fam for l in content)
+                or (not has_header[1] and sum(has_header.values()) >= REPEAT_SHARE * len(pages))):
+            doc['cover'] = {'page': 1, 'kind': 'cover', 'family': content[0]['family'],
+                            'lines': [l['text'] for l in content], 'line_ids': [l['lid'] for l in content]}
+            continue
+        if label is None and p['page'] > last_labelled:
+            page_node = {'kind': 'appended_page', 'page': p['page'], 'children': [],
+                         'family': content[0]['family'] if content else None}
+            for l in content:
+                t = l['text'].strip()
+                if t in REDACTION_LABELS:
+                    page_node['children'].append({'kind': 'redaction', 'page': p['page'], 'label': t,
+                                                  'raw_lines': [t], 'line_ids': [l['lid']]})
+                else:
+                    page_node['children'].append({'kind': 'paragraph', 'lines': [t], 'pages': [p['page']],
+                                                  'line_ids': [l['lid']]})
+            doc['appended'].append(page_node)
+            continue
+        first = True
+        for item in assign_lines(p, content, body_fam, body_size):
+            stream.append((p['page'], item, first))
+            first = False
+
+    root_front = {'kind': 'container', 'children': doc['front']}
+    root_body = {'kind': 'container', 'children': doc['body']}
+    st = {'in_body': False, 'stack': [], 'current': None, 'front_top': None, 'sub': None, 'para': None,
+          'lst': None, 'last_line': None, 'toc': None, 'box': None, 'heading': None, 'caption': None,
+          'toc_wrap': None}
+    st['scopes'] = [{'owner': root_body, 'last': None, 'stack': []}]
+    st['stack'] = st['scopes'][0]['stack']
+
+    def target():
+        if st['sub'] is not None:
+            return st['sub']
+        if st['current'] is not None:
+            return st['current']
+        return root_body if st['in_body'] else root_front
+
+    def touch(page_no):
+        for n in (st['sub'], st['current']):
+            if n is not None:
+                n['last_page'] = max(n['last_page'], page_no)
+        for sc in st['scopes']:
+            for _, s_ in sc['stack']:
+                s_['last_page'] = max(s_['last_page'], page_no)
+
+    def close_text():
+        st['para'] = None
+        st['lst'] = None
+
+    def fold_label_line():
+        """A sub-heading printed as 'Label:' holding exactly one paragraph is one labelled item (value under the label)."""
+        sub = st['sub']
+        if sub is None or not sub.get('colon'):
+            return
+        kids = sub['children']
+        if len(kids) == 1 and kids[0]['kind'] == 'paragraph':
+            parent = sub['_parent']
+            item = {'kind': 'labelled', 'label': sub['title'], 'lines': kids[0]['lines'], 'pages': sorted(
+                    set([sub['first_page']] + kids[0]['pages'])), 'line_ids': sub['line_ids'] + kids[0]['line_ids'],
+                    'layout': 'value under label line'}
+            parent['children'][parent['children'].index(sub)] = item
+            st['sub'] = None
+            if st['para'] is kids[0]:
+                st['para'] = item
+
+    def flush_toc_wrap():
+        """A TOC line that was not completed by a dot-leader line stays a paragraph of the TOC (never dropped)."""
+        w = st['para']
+        if w is not None and w.get('kind') == 'toc_wrap':
+            target()['children'].append({'kind': 'paragraph', 'lines': [w['raw']], 'pages': [w['page']],
+                                         'line_ids': w['line_ids']})
+            st['para'] = None
+
+    def take_caption(node):
+        cap = st['caption']
+        if cap is not None:
+            node['caption'] = cap['text']
+            node['caption_page'] = cap['page']
+            node['caption_lid'] = cap['lid']
+            node['line_ids'] = [cap['lid']] + node['line_ids']
+            st['caption'] = None
+
+    def flush_caption():
+        # a caption line not followed by a box stays a paragraph
+        cap = st['caption']
+        if cap is not None:
+            target()['children'].append({'kind': 'paragraph', 'lines': [cap['text']], 'pages': [cap['page']],
+                                         'line_ids': [cap['lid']]})
+            st['caption'] = None
+
+    def is_line(x):
+        return isinstance(x, dict) and 'lid' in x
+
+    for idx, (page_no, item, first_on_page) in enumerate(stream):
+        nxt = stream[idx + 1] if idx + 1 < len(stream) else None
+        if isinstance(item, dict) and item.get('kind') in ('table', 'redaction', 'figure'):
+            fold_label_line()
+            close_text()
+            st['heading'] = None
+            touch(page_no)
+            lids = [l['lid'] for l in item['lines']]
+            box = st['box']
+            if item['kind'] == 'table':
+                if (box is not None and box['kind'] == 'table' and first_on_page
+                        and box['last_page'] == page_no - 1 and box['_parent'] is target()):
+                    box['last_page'] = page_no
+                    box['pages'].append(page_no)
+                    box['bboxes'].append([page_no] + list(item['bbox']))
+                    box['raw_lines'] += [l['text'] for l in item['lines']]
+                    box['line_ids'] += lids
+                    box['nested_redactions'] += item['nested_redactions']
+                    continue
+                node = {'kind': 'table', 'first_page': page_no, 'last_page': page_no, 'pages': [page_no],
+                        'bboxes': [[page_no] + list(item['bbox'])],
+                        'raw_lines': [l['text'] for l in item['lines']], 'line_ids': lids, 'notes': [],
+                        'nested_redactions': item['nested_redactions'], '_parent': target()}
+                take_caption(node)
+                target()['children'].append(node)
+                st['box'] = node
+            elif item['kind'] == 'figure':
+                node = {'kind': 'figure', 'page': page_no, 'raw_lines': [l['text'] for l in item['lines']],
+                        'line_ids': lids, 'absorbed_tables': item.get('absorbed_tables', 0), 'notes': [],
+                        '_parent': target()}
+                take_caption(node)
+                target()['children'].append(node)
+                st['box'] = node
+            else:
+                label = item['lines'][0]['text'].strip() if item['lines'] else None
+                node = {'kind': 'redaction', 'page': page_no, 'label': label,
+                        'raw_lines': [l['text'] for l in item['lines']], 'line_ids': lids}
+                target()['children'].append(node)
+            st['last_line'] = None
+            continue
+
+        l = item
+        text = l['text'].strip()
+        in_toc = st['toc'] is not None and st['current'] is st['toc']
+        if not in_toc and l['all_bold'] and CAPTION.match(text):
+            flush_caption()
+            close_text()
+            st['caption'] = {'text': text, 'lid': l['lid'], 'page': page_no}
+            st['heading'] = None
+            st['last_line'] = l
+            continue
+        flush_caption()
+        # TOC evidence wherever it is printed: a dot-leader line is a TOC entry; a line directly followed by one on
+        # the same page (and not itself one) is the first half of a wrapped entry
+        if not in_toc:
+            if TOC_DOTS.search(text) and TOC_ENTRY.match(text):
+                fold_label_line()
+                close_text()
+                m = TOC_ENTRY.match(text)
+                entry = {'kind': 'toc_entry', 'label': m.group(1), 'title': m.group(2).strip(),
+                         'printed_page': m.group(3), 'page': page_no, 'line_ids': [l['lid']]}
+                w = st['toc_wrap']
+                if w is not None:
+                    entry['title'] = (w['text'] + ' ' + entry['title']).strip()
+                    entry['label'] = w['label'] or entry['label']
+                    entry['line_ids'] = w['line_ids'] + entry['line_ids']
+                    st['toc_wrap'] = None
+                target()['children'].append(entry)
+                st['heading'] = None
+                st['last_line'] = l
+                continue
+            if (text.rstrip(':').strip().lower() not in TOC_TITLES
+                    and nxt is not None and is_line(nxt[1]) and nxt[0] == page_no and TOC_DOTS.search(nxt[1]['text'].strip())
+                    and TOC_ENTRY.match(nxt[1]['text'].strip())):
+                mm = re.match(r'^(?:(\d+(?:\.\d+)*)\.?\s+)?(\D.*)$', text) or re.match(r'^()(.+)$', text)
+                st['toc_wrap'] = {'label': mm.group(1) or None, 'text': mm.group(2), 'line_ids': [l['lid']]}
+                st['last_line'] = l
+                continue
+        h = heading_kind(l, body_size)
+        if h and in_toc:
+            nxt_dots = (nxt is not None and is_line(nxt[1]) and nxt[0] == page_no
+                        and TOC_DOTS.search(nxt[1]['text'].strip()) is not None)
+            # a numbered heading with no dot leader on its line or the next one ends the TOC, whatever its size;
+            # other heading-like lines inside the TOC stay TOC text unless printed larger than body text
+            if h[0] == 'numbered' and not TOC_DOTS.search(text) and not nxt_dots:
+                flush_toc_wrap()
+            elif l['size'] <= body_size:
+                h = None
+        # wrapped heading title: bold line, same size, directly under a heading line
+        hd = st['heading']
+        if (hd is not None and l['all_bold'] and abs(l['size'] - hd['heading_size']) < 0.2
+                and st['last_line'] is not None and st['last_line']['page'] == page_no
+                and l['top'] - st['last_line']['top'] < 1.3 * pitch * l['size'] / body_size
+                and not NUM_HEADING.match(text) and not in_toc):
+            hd['title'] = (hd['title'] + ' ' + text).strip()
+            hd['line_ids'].append(l['lid'])
+            st['last_line'] = l
+            continue
+        if h and h[0] == 'unnumbered' and h[2].strip().lower() in TOC_TITLES and not in_toc:
+            fold_label_line()
+            close_text()
+            node = {'kind': 'section', 'label': None, 'title': h[2], 'level': 1, 'first_page': page_no,
+                    'last_page': page_no, 'children': [], 'heading_size': l['size'], 'line_ids': [l['lid']]}
+            root_front['children'].append(node)
+            st['toc'] = node
+            st['current'] = node
+            st['sub'] = None
+            st['heading'] = node
+            st['last_line'] = l
+            continue
+        if h:
+            fold_label_line()
+            close_text()
+            st['box'] = None
+            kind, label, title = h
+            node = None
+            if kind == 'numbered':
+                st['in_body'] = True
+                st['front_top'] = None
+                level = label.count('.') + 1
+                node = {'kind': 'section', 'label': label, 'title': title, 'level': level,
+                        'first_page': page_no, 'last_page': page_no, 'children': [], 'heading_size': l['size'],
+                        'line_ids': [l['lid']]}
+                key = tuple(int(x) for x in label.split('.'))
+                scopes = st['scopes']
+                chosen = next((sc for sc in reversed(scopes) if sc['last'] is None or successor(sc['last'], key)), None)
+                if chosen is None:
+                    inner = scopes[-1]
+                    if key > inner['last']:
+                        chosen = inner
+                    else:
+                        owner = st['current'] if st['current'] is not None else root_body
+                        chosen = {'owner': owner, 'last': None, 'stack': [], 'start': True}
+                        scopes.append(chosen)
+                        doc['review'].append({'page': page_no, 'issue': f'numbering restarts at {label} inside '
+                                              f"{owner.get('label') or owner.get('title') or 'body'!r}: own scope"})
+                while scopes[-1] is not chosen:
+                    scopes.pop()
+                stack = chosen['stack']
+                while stack and stack[-1][0] >= level:
+                    stack.pop()
+                parent = stack[-1][1] if stack else chosen['owner']
+                if (stack and stack[-1][0] != level - 1) or (not stack and level != 1):
+                    doc['review'].append({'page': page_no, 'issue': f'heading {label} skips a level'})
+                if chosen is not scopes[0]:
+                    node['scoped'] = True
+                    if chosen.get('start') and not stack:
+                        node['scope_start'] = True
+                chosen['last'] = key
+                st['stack'] = stack
+                parent['children'].append(node)
+                stack.append((level, node))
+                st['current'] = node
+                st['sub'] = None
+            elif not st['in_body'] and first_on_page and l['size'] >= body_size:
+                node = {'kind': 'section', 'label': None, 'title': title, 'level': 1,
+                        'first_page': page_no, 'last_page': page_no, 'children': [], 'heading_size': l['size'],
+                        'line_ids': [l['lid']]}
+                root_front['children'].append(node)
+                st['front_top'] = node
+                st['current'] = node
+                st['sub'] = None
+                if title.lower() == 'table of contents':
+                    st['toc'] = node
+            elif st['current'] is not None:
+                fold_label_line()
+                node = {'kind': 'subsection', 'label': None, 'title': title, 'first_page': page_no,
+                        'last_page': page_no, 'children': [], 'heading_size': l['size'], 'family': l['family'],
+                        'line_ids': [l['lid']], 'colon': l['text'].strip().endswith(':'),
+                        '_parent': st['current']}
+                st['current']['children'].append(node)
+                st['sub'] = node
+            if node is not None:
+                st['heading'] = node
+                st['last_line'] = l
+                continue
+        st['heading'] = None
+
+        # a sub-heading set in a non-body family ends where the body family resumes
+        if (st['sub'] is not None and st['sub'].get('family') not in (None, body_fam)
+                and l['family'] == body_fam):
+            st['sub'] = None
+            close_text()
+        holder = target()
+        touch(page_no)
+
+        # sub- or superscript printed as its own small line inside a paragraph: inline, not a block
+        para0, last0 = st['para'], st['last_line']
+        if (para0 is not None and 'lines' in para0 and last0 is not None and last0['page'] == page_no
+                and l['size'] < 0.75 * body_size
+                and len(text.split()) <= 2 and abs(l['top'] - last0['top']) < pitch and st['box'] is None):
+            para0['lines'][-1] = para0['lines'][-1] + text
+            para0['line_ids'].append(l['lid'])
+            continue
+        box = st['box']
+        if box is not None and l['size'] < body_size and box['_parent'] is holder:
+            box['notes'].append(text)
+            box.setdefault('note_pages', []).append(page_no)
+            box.setdefault('note_lids', []).append(l['lid'])
+            box['line_ids'].append(l['lid'])
+            st['last_line'] = l
+            continue
+        st['box'] = None
+
+        if in_toc:
+            m = TOC_ENTRY.match(text)
+            para = st['para']
+            if m:
+                entry = {'kind': 'toc_entry', 'label': m.group(1), 'title': m.group(2).strip(),
+                         'printed_page': m.group(3), 'page': page_no, 'line_ids': [l['lid']]}
+                if para is not None and para.get('kind') == 'toc_wrap':
+                    entry['title'] = (para['text'] + ' ' + entry['title']).strip()
+                    entry['label'] = para['label'] or entry['label']
+                    entry['line_ids'] = para['line_ids'] + entry['line_ids']
+                    st['para'] = None
+                holder['children'].append(entry)
+            else:
+                flush_toc_wrap()
+                mm = re.match(r'^(?:(\d+(?:\.\d+)*)\.?\s+)?(\D.*)$', text) or re.match(r'^()(.+)$', text)
+                st['para'] = {'kind': 'toc_wrap', 'label': mm.group(1), 'text': mm.group(2),
+                              'line_ids': [l['lid']], 'raw': text, 'page': page_no}
+            st['last_line'] = l
+            continue
+
+        if l['bold_label'] and not l['first_symbol']:
+            if st['sub'] is not None and st['sub'].get('colon'):
+                fold_label_line()
+                st['sub'] = None
+                holder = target()
+            value = text[text.find(':') + 1:].strip()
+            para = {'kind': 'labelled', 'label': l['bold_label'], 'lines': [value], 'pages': [page_no],
+                    'line_ids': [l['lid']], 'layout': 'label: value'}
+            holder['children'].append(para)
+            st['para'] = para
+            st['lst'] = None
+            st['last_line'] = l
+            continue
+        marker = None
+        mm = MARKER.match(text)
+        if l['first_symbol']:
+            marker = 'bullet'
+            text = text[1:].strip()
+        elif mm and not l['all_bold']:
+            marker = mm.group(1)
+            text = mm.group(2)
+        in_refs = (holder.get('title') or '').strip().lower() == 'references'
+        last = st['last_line']
+        same_page = last is not None and last['page'] == page_no
+        gap_break = not same_page or (l['top'] - last['top']) > 1.4 * pitch * (l['size'] / body_size)
+        para, lst = st['para'], st['lst']
+
+        if marker is not None or (in_refs and (gap_break or l['x0'] < last['x0'] - 5)):
+            if lst is None or lst['_parent'] is not holder:
+                lst = {'kind': 'list', 'items': [], 'first_page': page_no, 'last_page': page_no,
+                       '_parent': holder, 'reference_list': in_refs}
+                holder['children'].append(lst)
+                st['lst'] = lst
+            para = {'kind': 'item', 'marker': marker, 'lines': [text], 'pages': [page_no], 'line_ids': [l['lid']],
+                    'x0': l['x0']}
+            lst['items'].append(para)
+            lst['last_page'] = page_no
+            st['para'] = para
+        elif para is not None and not gap_break:
+            para['lines'].append(text)
+            para['line_ids'].append(l['lid'])
+        else:
+            prev_full = (last is not None and last['page'] == page_no - 1
+                         and last['x1'] > last['page_width'] - 72 - 45
+                         and last['bottom'] > last['page_height'] - 140)
+            if para is not None and prev_full and first_on_page:
+                para['lines'].append(text)
+                para['line_ids'].append(l['lid'])
+                if page_no not in para['pages']:
+                    para['pages'].append(page_no)
+                if para['kind'] == 'item' and lst is not None:
+                    lst['last_page'] = page_no
+                st['last_line'] = l
+                continue
+            st['lst'] = None
+            para = {'kind': 'paragraph', 'lines': [text], 'pages': [page_no], 'line_ids': [l['lid']]}
+            holder['children'].append(para)
+            st['para'] = para
+        st['last_line'] = l
+
+    fold_label_line()
+    flush_toc_wrap()
+
+    def strip(n):
+        n.pop('_parent', None)
+        for k in ('children', 'items'):
+            for c in n.get(k, []):
+                strip(c)
+    for n in doc['front'] + doc['body']:
+        strip(n)
+    return doc
+
+
+def join_lines(lines):
+    out = ''
+    for s in lines:
+        s = s.strip()
+        if not out:
+            out = s
+        elif out.endswith('-'):
+            out += s
+        else:
+            out += ' ' + s
+    return out
+
+
+if __name__ == '__main__':
+    pdf_path, out = Path(sys.argv[1]), Path(sys.argv[2])
+    doc = build(pdf_path)
+    out.write_text(json.dumps(doc, indent=1, ensure_ascii=False))
+    print('written', out)

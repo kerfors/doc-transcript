@@ -1,0 +1,20 @@
+printed_label,target,note
+ISA Number,protocol_number,Lilly CPMP ISA
+Protocol Number,protocol_number,
+ISA Title,official_title,Lilly CPMP ISA
+Protocol Title,official_title,
+Acronym,acronym,
+Short Title,brief_title,reading: short title as USDM Brief Study Title
+Amendment Number,amendment_number,
+Study Phase,phase,
+Sponsor Name,sponsor_name,
+Legal Registered Address,sponsor_address,
+Sponsor Name and Legal Registered Address,sponsor_name_and_address,name and address printed together
+Approval Date,approval_date,
+Master Protocol Title,master,describes the master study
+Master Protocol Number,master,describes the master study
+Master Protocol IND,master,describes the master study
+Compound,compound,
+Compound Number,compound,
+IND,regulatory_identifier,
+EudraCT,regulatory_identifier,
