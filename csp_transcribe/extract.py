@@ -26,6 +26,9 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
   is a list item with that label as marker. A line indented further than the item's first line, within 1.6 x the
   line pitch, after a line that runs to the right margin and does not end with '.', continues the item (wrapped
   line), unless it starts with a bullet-like sign or a capital letter.
+- Item paragraph: an unmarked line that would start a new paragraph while a list is open, printed further right
+  than the marker line of an open item (more than 3 pt), is a paragraph inside the deepest such item (a note or
+  explanatory text printed under a criterion). The list stays open, so the next item continues it. Not in References.
 - Paragraph: consecutive body lines; a new paragraph starts at a vertical gap > 1.3 x the line pitch. The first line
   of a page continues the open block of the page before when that block ends near the page foot and either its last
   line runs to the right margin, or the new line starts in lower case (not a bullet-like sign) at the indent of that
@@ -305,6 +308,20 @@ def heading_kind(l: dict, body_size: float):
     words = text.split()
     if text.endswith(':') or (':' not in text and len(words) <= 8 and not text.endswith('.')):
         return ('unnumbered', None, text.rstrip(':').strip() if text.endswith(':') else text)
+    return None
+
+
+def item_owner(lst: dict, l: dict):
+    """The open item an unmarked line is printed under: the deepest item on the open-item chain (nesting by printed
+    indent, as in mint.nest_items) whose marker line starts more than 3 pt left of the line. None if there is none."""
+    stack = []
+    for it in lst['items']:
+        while stack and it['x0'] <= stack[-1]['x0'] + 3:
+            stack.pop()
+        stack.append(it)
+    for it in reversed(stack):
+        if l['x0'] > it['x0'] + 3:
+            return it
     return None
 
 
@@ -746,8 +763,17 @@ def build(pdf_path: Path) -> dict:
                 para['line_ids'].append(l['lid'])
                 if page_no not in para['pages']:
                     para['pages'].append(page_no)
-                if para['kind'] == 'item' and lst is not None:
+                if lst is not None:
                     lst['last_page'] = page_no
+                st['last_line'] = l
+                continue
+            owner = (item_owner(lst, l) if lst is not None and lst['_parent'] is holder and not in_refs
+                     and para is not None else None)
+            if owner is not None:
+                para = {'kind': 'paragraph', 'lines': [text], 'pages': [page_no], 'line_ids': [l['lid']]}
+                owner.setdefault('children', []).append(para)
+                lst['last_page'] = page_no
+                st['para'] = para
                 st['last_line'] = l
                 continue
             st['lst'] = None

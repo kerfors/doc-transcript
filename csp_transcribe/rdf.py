@@ -186,10 +186,24 @@ def build_graphs(doc: dict, sha256: str, study_iri: str, soa: dict, producer_com
                 siblings = {}
                 for it in ch['items']:
                     siblings.setdefault(it['parent_id'], []).append(it)
+                for it in ch['items']:
+                    if it.get('children'):
+                        # paragraphs printed under the item take their place among its sub-items, in reading order
+                        its = siblings.get(it['id'], []) + it['children']
+                        siblings[it['id']] = sorted(its, key=lambda x: tuple(map(int, x['line_ids'][0].split(':'))))
                 for parent_id, its in siblings.items():
                     container = n if parent_id is None else el(parent_id)
                     for ipos, it in enumerate(its, start=1):
                         ii = el(it['id'])
+                        if it['kind'] == 'paragraph':
+                            typed(ii, CT.Paragraph, DOCO.Paragraph)
+                            part(ii, container, ipos)
+                            if section_iri is not None:
+                                g.add((ii, CT.withinSection, section_iri))
+                            pages_of(ii, it['pages'])
+                            tg.add((ii, CT.text, Literal(join_lines(it['lines']))))
+                            anchor(ii, it['line_ids'])
+                            continue
                         typed(ii, CT.ListItem)
                         part(ii, container, ipos)
                         if section_iri is not None:
