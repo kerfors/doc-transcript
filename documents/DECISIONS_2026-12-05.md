@@ -15,7 +15,10 @@ folder stay as the record of the test; where they list these items as open, this
 | 8 | The soa-tables resolver (`docs/404.html`) and SPARQL page load the structure graph where published. | soa-tables f5f4a5a, b4f6144 |
 | 9 | Example queries stay in `doc-transcript/queries/`; the soa-tables SPARQL page reads them from the sibling checkout. Queries name the study with `VALUES ?key { "NCT…" }` (the page's Study selector). | soa-tables c5b1561, doc-transcript abf4278 |
 | 10 | `usdm_producer/`, `queries_usdm/` and `tables_breadth.py` removed: outside doc-transcript's scope (in history up to 68e913e). | doc-transcript 25f2d16 |
+| 11 | Fixes for the 13 failing protocols: C4 links box and table by normalised title (equal or containment, no 'Table N' prefix), with a page-only fallback when one table covers the box; C4 accepts a table split over several boxes; a page with images and no content line gets the added type `ct:ImagePage` (subClassOf fabio:Page) and counts in C2. Clean 19: 16 pass C1–C4 and C6; published 16 (10 new, 6 republished). | doc-transcript d4a3581, collections d57f2cb |
+| 12 | Study schema: an embedded picture (touching tiles joined, >= 10% and < 80% of the page, not on a ruled table) becomes a figure box; the schema is boxed in 17 of 19. Each transcription records the doc-transcript commit that built it (`ct:producerCommit`); `run.py` refuses a dirty tree. Element IRIs are minted by position and may change between producer commits (15 renumbered in 7 protocols at this republish). Republished 16. | doc-transcript d7f3227, 3c5c901, collections 7fd4184, `results/breadth/results_clean19_pub.csv` |
 
-Still open: FRBR register (registry vs sponsor manifestation); home of the table classes (D10); the 13 clean-19
-protocols failing C4 and/or C2; SPARQL page default study (no structure graph); query 04 gives 8 rows in rdflib and 6 in
+Still open: FRBR register (registry vs sponsor manifestation); home of the table classes (D10); 3 clean-19
+protocols failing C4 (NCT04557384 and NCT03739203 t02: SoA as scanned images; NCT05324124: box ends one page early);
+schema not boxed in NCT02107703 and NCT03739203; image pages not linked to their section; SPARQL page default study (no structure graph); query 04 gives 8 rows in rdflib and 6 in
 Oxigraph on NCT04456686.

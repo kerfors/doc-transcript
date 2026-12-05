@@ -22,10 +22,12 @@ Code is unchanged from the test except the own-terms namespace (D15, decided 202
 - No outputs with protocol text included (rebuild with `run.py`). `results/` holds check summaries only.
 - Published (decided 2026-12-05): structure graph and `checks.json` (line ids only) of each protocol passing C1–C4,
   in soa-tables-collections beside the soa-tables facts (`collections/{c}/protocols/{pid}/doc-transcript/`); loaded
-  by the soa-tables resolver and the SPARQL page. Currently 6 protocols. Text graphs are not published.
+  by the soa-tables resolver and the SPARQL page. Currently 16 protocols. Text graphs are not published.
   Decisions of 2026-12-05: `documents/DECISIONS_2026-12-05.md`.
 - Breadth run on the 19 clean protocols (2026-12-05, `results/breadth/clean19.txt`, soa-tables-collections f3c5a20):
   `results/breadth/results_clean19.csv`, identical to `results.csv` for these rows, plus C6 (19/19 pass).
+  Rebuilt after the fixes of 2026-12-05 with doc-transcript 3c5c901 (soa-tables-collections d57f2cb):
+  `results/breadth/results_clean19_pub.csv`, 16 pass C1–C4; these are the published graphs.
 
 ## Layout
 - `csp_transcribe/` extract (pdfplumber → JSON record), mint (local ids), rdf (structure + text graphs), tables
