@@ -58,7 +58,7 @@ ct:AppendedPage a rdfs:Class ; rdfs:label "Appended page" ;
 
 ct:ImagePage a rdfs:Class ; rdfs:label "Image page" ;
     rdfs:subClassOf fabio:Page ;
-    rdfs:comment "Added type on a fabio:Page that has images and no text line other than the running header and footer, e.g. a scanned page or a figure page without caption. Its content is not transcribed." .
+    rdfs:comment "Added type on a fabio:Page that has images and no text line other than the running header and footer, e.g. a scanned page or a figure page without caption. Its content is not transcribed. Linked by ct:withinSection to the deepest section that has text on an earlier and on a later page; no link when no section encloses it." .
 
 ct:Section a rdfs:Class ; rdfs:label "Section" ;
     rdfs:subClassOf doco:Section ;
@@ -132,7 +132,7 @@ ct:position a rdf:Property ; rdfs:label "position" ;
     rdfs:comment "Reading order from 1 within the direct container (dct:isPartOf); 0 for a box caption and the cover page (D3)." .
 
 ct:withinSection a rdf:Property ; rdfs:label "within section" ;
-    rdfs:comment "The nearest enclosing section, stated on every element so rules need no path query (D2)." .
+    rdfs:comment "The nearest enclosing section, stated on every element so rules need no path query (D2). Also stated on a ct:ImagePage that a section encloses." .
 
 ct:onPage a rdf:Property ; rdfs:label "on page" ;
     rdfs:comment "The page (fabio:Page) of an element printed on one page (D4)." .

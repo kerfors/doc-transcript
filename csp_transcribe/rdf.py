@@ -8,7 +8,8 @@
 File and Page IRIs are the soa-tables ones ({B}sha256/{hex}, {M}/page/{n}); own terms (ct:) live under
 https://kerfors.github.io/doc-transcript/id/terms/ (D15), declared in schemas/rdf/doc-transcript-terms.ttl.
 Every node has one ct: class; standard types come in addition. ListLead, RowGroup and FramedText are added
-ct: types on a Paragraph, TableRow or TableBox; ImagePage is an added ct: type on a fabio:Page.
+ct: types on a Paragraph, TableRow or TableBox; ImagePage is an added ct: type on a fabio:Page, linked by
+ct:withinSection to the section it lies within when that section has text before and after it.
 """
 import json
 import sys
@@ -141,6 +142,7 @@ def build_graphs(doc: dict, sha256: str, study_iri: str, soa: dict, producer_com
     part(body, file_iri, 2)
 
     soa_links = []
+    sections = []
 
     def emit(children, parent_iri, section_title=None, section_iri=None):
         for pos, ch in enumerate(children, start=1):
@@ -155,6 +157,7 @@ def build_graphs(doc: dict, sha256: str, study_iri: str, soa: dict, producer_com
                     std.append(DOCO.TableOfContents)
                 typed(n, CT.Section, *std)
                 pages_of(n, [ch['first_page'], ch['last_page']])
+                sections.append((ch['first_page'], ch['last_page'], n))
                 g.add((n, DCTERMS.title, Literal(ch['title'])))
                 if ch.get('label'):
                     g.add((n, DCTERMS.identifier, Literal(ch['label'])))
@@ -258,6 +261,12 @@ def build_graphs(doc: dict, sha256: str, study_iri: str, soa: dict, producer_com
         part(a, file_iri, pos)
         g.add((a, CT.onPage, page(ap['page'])))
         emit(ap['children'], a)
+    # an image page lies within the deepest section with text on an earlier and on a later page
+    for p in doc['pages']:
+        if p['image_only']:
+            within = [n for f, l, n in sections if f < p['page'] < l]
+            if within:
+                g.add((page(p['page']), CT.withinSection, within[-1]))
     return ds, soa_links
 
 
