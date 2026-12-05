@@ -1,3 +1,4 @@
 # protocol PDFs and transcript outputs contain protocol text: keep local
 pdfs/
 out/
+.DS_Store

@@ -188,7 +188,7 @@ results['C7b verbatim, anchors (lines joined per page)'] = (not misses,
 summary = {
     'results': {k: {'pass': bool(ok), 'detail': d} for k, (ok, d) in results.items()},
     'c5_diffs': [[lab, iss] for lab, iss in diffs],
-    'c7_line_misses': [[lid, t] for lid, t in line_miss],
+    'c7_line_misses': [lid for lid, _ in line_miss],
     'review': doc['review'],
     'counts': {'pages': npages, 'numbered_sections': len(labels), 'scoped_sections': len(scoped), 'toc_entries': len(toc), 'bookmarks': len(bookmarks),
                'content_lines': len(doc['content_line_ids']), 'printed_page_labels': sum(1 for p in doc['pages'] if p['printed_label']),
