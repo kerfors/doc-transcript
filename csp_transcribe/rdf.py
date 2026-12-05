@@ -52,7 +52,7 @@ DOCO = Namespace('http://purl.org/spar/doco/')
 PRODUCER = 'csp-text-v1'
 
 
-def build_graphs(doc: dict, sha256: str, study_iri: str, soa: dict) -> Dataset:
+def build_graphs(doc: dict, sha256: str, study_iri: str, soa: dict, producer_commit: str) -> Dataset:
     M = f'{B}sha256/{sha256}'
     T = f'{M}/{PRODUCER}'
     ds = Dataset()
@@ -89,6 +89,7 @@ def build_graphs(doc: dict, sha256: str, study_iri: str, soa: dict) -> Dataset:
     g.add((tr, CT.aboutStudy, URIRef(study_iri)))
     g.add((tr, CT.refersToGraph, URIRef(soa['graph'])))
     g.add((tr, CT.refersToCollectionsCommit, Literal(soa['collections_commit'])))
+    g.add((tr, CT.producerCommit, Literal(producer_commit)))
     g.add((tr, CT.textNormalization, CT.whitespaceCollapsed))
     g.add((file_iri, RDF.type, FABIO.DigitalManifestation))
     for p in doc['pages']:

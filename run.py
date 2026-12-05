@@ -23,6 +23,10 @@ if len(row) != 1 or row[0]['sha256'] != sha:
     raise SystemExit(f'register mismatch for {pid}: file sha256 {sha}')
 row = row[0]
 commit = subprocess.check_output(['git', '-C', str(collections), 'rev-parse', 'HEAD'], text=True).strip()
+here = Path(__file__).resolve().parent
+if subprocess.check_output(['git', '-C', str(here), 'status', '--porcelain', '--untracked-files=no'], text=True).strip():
+    raise SystemExit('doc-transcript has uncommitted changes: commit first, so the graph can name its producer commit')
+producer = subprocess.check_output(['git', '-C', str(here), 'rev-parse', 'HEAD'], text=True).strip()
 trig = collections / f"collections/{row['collection']}/protocols/{pid}/soa-tables/rdf/{pid}_facts.trig"
 
 doc = extract.build(pdf)
@@ -32,7 +36,7 @@ doc['sha256'] = sha
 (out / f'{pid}_csp.json').write_text(json.dumps(doc, indent=1, ensure_ascii=False))
 
 soa = rdf.soa_tables_info(trig, commit)
-ds, links = rdf.build_graphs(doc, sha, row['study_iri'], soa)
+ds, links = rdf.build_graphs(doc, sha, row['study_iri'], soa, producer)
 for g in ds.graphs():
     if not len(g):
         continue

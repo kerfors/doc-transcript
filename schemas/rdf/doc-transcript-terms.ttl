@@ -225,6 +225,9 @@ ct:refersToGraph a rdf:Property ; rdfs:label "refers to graph" ;
 ct:refersToCollectionsCommit a rdf:Property ; rdfs:label "refers to collections commit" ;
     rdfs:comment "The soa-tables-collections commit the transcription was built against (D14)." .
 
+ct:producerCommit a rdf:Property ; rdfs:label "producer commit" ;
+    rdfs:comment "The doc-transcript commit whose code built the transcription. Element IRIs are minted by position and can change between producer commits." .
+
 ct:textNormalization a rdf:Property ; rdfs:label "text normalization" ;
     rdfs:comment "How printed text was normalised before it was recorded (D14)." .
 
