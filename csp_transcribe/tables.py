@@ -14,6 +14,7 @@ text graph. Written to {pid}_csp_tables.trig / {pid}_csp_tables_text.trig with t
 """
 import json
 import re
+import statistics
 import sys
 from pathlib import Path
 
@@ -182,6 +183,7 @@ def transcribe(pdf_path, doc):
             t1_assigned += sum(1 for k, n in seen.items() if n == 1)
             if any(n > 1 for n in seen.values()):
                 t2_bad.append((pg, 'char in two cells'))
+            most = statistics.mode([len(v) for v in page_rows.values()]) if page_rows else 0
             for i in sorted(page_rows):
                 cl = sorted(page_rows[i], key=lambda x: x['col'])
                 nonempty = [c for c in cl if c['text']]
@@ -189,6 +191,11 @@ def transcribe(pdf_path, doc):
                 # may split the band into several grid cells (evidence: text in one cell only)
                 band = (len(nonempty) == 1 and nonempty[0]['bold'] and ncols > 1
                         and (len(cl) > 1 or cl[0]['colspan'] == ncols))
+                # band also when not bold: one printed text (alone, or the same text in each non-empty cell), one
+                # line, no items, in a row split into more grid cells than most rows on the page (ruling fragments)
+                band = band or (len({c['text'] for c in nonempty}) == 1 and len(nonempty) < len(cl)
+                                and '\n' not in nonempty[0]['text'] and len(nonempty[0]['text']) <= 40
+                                and not any(c['items'] for c in nonempty) and len(cl) > most)
                 header = (not band) and bool(nonempty) and all(c['bold'] for c in nonempty)
                 sig = tuple(c['text'] for c in cl)
                 repeated = header and prev_header is not None and sig == prev_header and i == 0 and pg != box['bboxes'][0][0]
@@ -196,6 +203,18 @@ def transcribe(pdf_path, doc):
                     prev_header = sig
                 rows_all.append({'page': pg, 'row_on_page': i, 'cells': cl, 'header': header, 'band': band,
                                  'repeated_header': repeated, 'ncols': ncols})
+        # continued row: the first data row on a continuation page with its first cell printed empty and text in
+        # another cell continues the last data row of the page before (ct:continuesRow; texts are not merged)
+        pages_seen = {rows_all[0]['page']} if rows_all else set()
+        for r in rows_all:
+            r['continues'] = False
+            if r['page'] in pages_seen or r['header'] or r['repeated_header'] or r['band']:
+                if r['page'] not in pages_seen and r['band']:
+                    pages_seen.add(r['page'])
+                continue
+            pages_seen.add(r['page'])
+            first = [c for c in r['cells'] if c['col'] == 0]
+            r['continues'] = (not first or not first[0]['text']) and any(c['text'] for c in r['cells'] if c['col'] != 0)
         n_lines = len(box['raw_lines'])
         if len(rows_all) == 1 and sum(1 for c in rows_all[0]['cells'] if c['text']) == 1 and \
                 len([c for c in rows_all[0]['cells'] if c['text']][0]['text'].splitlines()) <= 1:
@@ -239,6 +258,7 @@ def emit(pid, sha, recs, out_dir, ds=None):
             g.add((ci, RDF.type, CT.TableColumn)); g.add((ci, DCTERMS.isPartOf, bx))
             g.add((ci, CT.position, Literal(j + 1, datatype=XSD.integer)))
         band = None
+        last_data = None
         for k, row in enumerate(rec['rows'], start=1):
             ri = el(f"{rec['box']}-r{k:03d}")
             g.add((ri, RDF.type, CT.TableRow)); g.add((ri, DCTERMS.isPartOf, bx))
@@ -253,6 +273,10 @@ def emit(pid, sha, recs, out_dir, ds=None):
                 band = ri
             elif band is not None and not row['header']:
                 g.add((ri, CT.rowGroup, band))
+            if row.get('continues') and last_data is not None:
+                g.add((ri, CT.continuesRow, last_data))
+            if not (row['header'] or row['repeated_header'] or row['band']):
+                last_data = ri
             for c in row['cells']:
                 cid = el(f"{rec['box']}-r{k:03d}-c{c['col'] + 1:02d}")
                 g.add((cid, RDF.type, CT.TableCell)); g.add((cid, DCTERMS.isPartOf, ri))
