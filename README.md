@@ -15,18 +15,19 @@ Code is unchanged from the test except the own-terms namespace (D15, decided 202
 - Python package still `csp_transcribe/`; producer segment `csp-text-v1` (keep: it names the protocol producer).
 - Own-terms namespace `https://kerfors.github.io/doc-transcript/id/terms/` (D15). Changed in code and queries;
   `documents/` keep the provisional `csp-transcribe/id/terms/` as the record of the test.
-- Scripts `breadth.py`, `breadth_report.py`, `tables_breadth.py`, `cid_test/verify.py` have cloud paths
+- Scripts `breadth.py`, `breadth_report.py`, `cid_test/verify.py` have cloud paths
   (`/home/claude/...`) for PDFs, the collections clone and outputs; set them for the Mac.
-- `usdm_producer/` is a consumer experiment (USDM 4.0.0), not part of doc-transcript's scope. Kept for reference.
+- The USDM consumer experiment (`usdm_producer/`, `queries_usdm/`, `tables_breadth.py`) was removed 2026-12-05 as out
+  of scope; it is in git history (68e913e). `results/breadth_tables/` keeps the summary of that table breadth run.
 - No outputs with protocol text included (rebuild with `run.py`). `results/` holds check summaries only.
 
 ## Layout
 - `csp_transcribe/` extract (pdfplumber → JSON record), mint (local ids), rdf (structure + text graphs), tables
 - `run.py` one protocol: SHA check against register, extract, mint, write graphs
 - `checks.py` C1–C7 (`SKIP_C6` env var); table checks T1–T4 are in `csp_transcribe/tables.py`
-- `breadth.py`, `breadth_report.py`, `tables_breadth.py` corpus runs
+- `breadth.py`, `breadth_report.py` corpus runs
 - `cid_test/` decoder for fonts without ToUnicode (NCT04323098), OCR agreement verifier, glyph sheet
-- `queries/` transcript queries; `queries_usdm/` queries across transcript, soa-tables and USDM
+- `queries/` transcript queries
 - `documents/` findings (steps 1–9), vocabulary decision, handoff, start prompt
 - `schemas/rdf/doc-transcript-terms.ttl` own terms (ct:); `tools/terms_page.py` generates the terms page
 - `docs/` GitHub Pages site: `id/terms/` (terms page and Turtle), `404.html` (term IRIs to their row)

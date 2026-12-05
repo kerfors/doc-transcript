@@ -1,8 +1,0 @@
-# Per USDM class: instances, and how many have a provenance link into the transcript.
-PREFIX usdm: <https://w3id.org/cdisc/usdm/v4/>
-PREFIX prov: <http://www.w3.org/ns/prov#>
-SELECT ?class (COUNT(DISTINCT ?i) AS ?instances) (COUNT(DISTINCT ?traced) AS ?withProvenance) WHERE {
-  GRAPH ?u { ?i a ?c . FILTER(STRSTARTS(STR(?c), STR(usdm:))) }
-  OPTIONAL { GRAPH ?p { ?i prov:wasDerivedFrom ?src } BIND(?i AS ?traced) }
-  BIND(STRAFTER(STR(?c), "/v4/") AS ?class)
-} GROUP BY ?class ORDER BY DESC(?instances)
