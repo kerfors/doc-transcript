@@ -490,6 +490,7 @@ def build(pdf_path: Path) -> dict:
                 s_['last_page'] = max(s_['last_page'], page_no)
 
     def close_text():
+        flush_toc_wrap()
         st['para'] = None
         st['lst'] = None
 
