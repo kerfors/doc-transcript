@@ -11,7 +11,8 @@ You get:
    printed marker or label if any, its page, flags, and its text.
    Table flags: "header" (row is the table header), "repeated_header" (header printed again after a page break),
    RowGroup (a band row that heads the rows below it, for example "Primary"), "continues_row=ID" (row is the
-   continuation of row ID after a page break), "colspan=N", "rowspan=N", "printed_empty" (cell printed empty),
+   continuation of row ID after a page break), "joins_row=ID" (row is a further line of the same printed row as
+   row ID, joined by a reviewed override), "colspan=N", "rowspan=N", "printed_empty" (cell printed empty),
    "status=..." on a TableBox (transcribed, not_transcribed, soa_tables). Cell ids end in -rNNN-cMM (row, column).
    A TableCell may hold ListItems or CellGroups for bullets printed inside the cell.
 2. PAGE TEXT: the raw text of each page in the span from a second extractor (pypdf), page by page.
@@ -30,7 +31,7 @@ Fault kinds (use exactly these names):
   the first column only) is not a RowGroup, or a data row is wrongly made a RowGroup, or rows are attached to the
   wrong band.
 - table_row_split: one printed row is split into several transcript rows (at a page break without
-  continues_row, or at a wrapped line), or several printed rows are merged into one.
+  continues_row, or at a wrapped line without joins_row), or several printed rows are merged into one.
 - table_cell_content: text is in the wrong cell, column or row; an objective is paired with endpoints of another
   objective; text of two cells merged; bullets inside a cell lost or merged; cell text cut off.
 - image_page_content: content printed on a page that has no text layer (image-only page) is absent.

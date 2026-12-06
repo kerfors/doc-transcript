@@ -99,7 +99,7 @@ dirty = subprocess.check_output(['git', '-C', str(HERE), 'status', '--porcelain'
 
 def tree(sec):
     rows = {}
-    q = P + """SELECT ?e ?parent ?pos ?t ?marker ?label ?title ?p ?f ?l ?txt ?header ?rheader ?colspan ?rowspan ?cont ?empty ?status
+    q = P + """SELECT ?e ?parent ?pos ?t ?marker ?label ?title ?p ?f ?l ?txt ?header ?rheader ?colspan ?rowspan ?cont ?join ?empty ?status
       WHERE {
       GRAPH ?g { { ?e dct:isPartOf+ ?sec ; dct:isPartOf ?parent } UNION { ?e a ct:ImagePage ; ct:withinSection ?sec .
                  BIND(?sec AS ?parent) } UNION { BIND(?sec AS ?e) }
@@ -107,7 +107,8 @@ def tree(sec):
         OPTIONAL { ?e ct:position ?pos } OPTIONAL { ?e ct:marker ?marker } OPTIONAL { ?e ct:label ?label }
         OPTIONAL { ?e dct:title ?title } OPTIONAL { ?e ct:onPage ?p } OPTIONAL { ?e ct:firstPage ?f ; ct:lastPage ?l }
         OPTIONAL { ?e ct:isHeader ?header } OPTIONAL { ?e ct:isRepeatedHeader ?rheader } OPTIONAL { ?e ct:colSpan ?colspan }
-        OPTIONAL { ?e ct:rowSpan ?rowspan } OPTIONAL { ?e ct:continuesRow ?cont } OPTIONAL { ?e ct:printedEmpty ?empty }
+        OPTIONAL { ?e ct:rowSpan ?rowspan } OPTIONAL { ?e ct:continuesRow ?cont } OPTIONAL { ?e ct:joinsRow ?join }
+        OPTIONAL { ?e ct:printedEmpty ?empty }
         OPTIONAL { ?e ct:transcriptStatus ?status } }
       OPTIONAL { GRAPH ?gt { ?e ct:text ?txt } } }""".replace('?sec', f'<{sec}>') % CT
     for r in store.query(q):
@@ -120,6 +121,8 @@ def tree(sec):
                 row[k] = r[k].value
         if r['cont'] is not None:
             row['cont'] = local(r['cont'].value)
+        if r['join'] is not None:
+            row['join'] = local(r['join'].value)
         if r['status'] is not None:
             row['status'] = r['status'].value.rsplit('TranscriptStatus-', 1)[1]
         if r['p'] is not None:
@@ -145,7 +148,8 @@ def render(rows, sec):
         for k, name in (('header', 'header'), ('rheader', 'repeated_header'), ('empty', 'printed_empty')):
             if k in r:
                 bits.append(name)
-        for k, name in (('colspan', 'colspan'), ('rowspan', 'rowspan'), ('cont', 'continues_row'), ('status', 'status')):
+        for k, name in (('colspan', 'colspan'), ('rowspan', 'rowspan'), ('cont', 'continues_row'), ('join', 'joins_row'),
+                        ('status', 'status')):
             if k in r:
                 bits.append(f'{name}={r[k]}')
         text = r.get('title') or r.get('txt') or ''
