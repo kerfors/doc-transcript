@@ -88,6 +88,24 @@ def is_bold(fontname: str) -> bool:
     return 'Bold' in fontname
 
 
+def marker_style(marker: str):
+    """Style key and value of a '1.', '1)', 'a.', 'a)' or '(a)' marker; None for other markers."""
+    m = re.fullmatch(r'(\()?(\d+|[a-z])([.)])', marker or '')
+    if m is None:
+        return None
+    v = m.group(2)
+    return ('1' if v.isdigit() else 'a', m.group(1) or '', m.group(3)), (int(v) if v.isdigit() else ord(v))
+
+
+def marker_can_open(marker: str, lst) -> bool:
+    """False for a '1.', '1)', 'a.', 'a)' or '(a)' marker that can neither start a sequence (1, a or i)
+    nor continue one: the open list has no item with a marker of the same style."""
+    ms = marker_style(marker)
+    if ms is None or ms[1] in (1, ord('a'), ord('i')):
+        return True
+    return any((marker_style(it['marker']) or (None,))[0] == ms[0] for it in (lst['items'] if lst is not None else []))
+
+
 def printed_chars(page) -> None:
     """Correct the page's characters in place, once, before any lines are formed (see 'Printed characters')."""
     if getattr(page, 'printed_chars_done', False):
@@ -785,6 +803,24 @@ def build(pdf_path: Path) -> dict:
         same_page = last is not None and last['page'] == page_no
         gap_break = not same_page or (l['top'] - last['top']) > 1.4 * pitch * (l['size'] / body_size)
         para, lst = st['para'], st['lst']
+        # a wrapped line that begins like a marker ('2011) and ...', '13) is available ...') continues the open
+        # paragraph or item when the marker can neither start a sequence nor continue one in the open list;
+        # across a page break only for a number of 100 or more (a year, a study number)
+        page_turn = (last is not None and last['page'] == page_no - 1 and first_on_page
+                     and (marker_style(marker or '') or (None, 0))[1] >= 100)
+        if (mm and marker == mm.group(1) and para is not None and (not gap_break or page_turn)
+                and not marker_can_open(marker, lst if lst is not None and lst['_parent'] is holder else None)):
+            marker = None
+            text = mm.group(0)
+            if page_turn:
+                para['lines'].append(text)
+                para['line_ids'].append(l['lid'])
+                if page_no not in para['pages']:
+                    para['pages'].append(page_no)
+                if lst is not None:
+                    lst['last_page'] = page_no
+                st['last_line'] = l
+                continue
 
         if marker is not None or (in_refs and (gap_break or l['x0'] < last['x0'] - 5)):
             if lst is None or lst['_parent'] is not holder:
