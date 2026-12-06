@@ -1,7 +1,10 @@
 """AI checker: a model reads each selected section of the transcript against page images and pypdf page text,
 and returns suspected faults. Review step only: never writes to the structure or text graph.
 
-    python3 ai_check.py PDF PID GRAPH_DIR OUT_DIR SECTION_TITLE_REGEX
+    python3 ai_check.py PDF PID GRAPH_DIR OUT_DIR SECTION_TITLE_REGEX [PROMPT_FILE]
+
+SECTION_TITLE_REGEX may be @FILE instead: a file with one section IRI per line (sections chosen by a script).
+PROMPT_FILE defaults to prompts/ai_check_v2.md.
 
 GRAPH_DIR holds {pid}_csp_structure.trig, {pid}_csp_text.trig and {pid}_csp.json from run.py.
 Writes OUT_DIR/{pid}_ai_review.json. Output contains protocol text: keep it out of public repositories.
@@ -25,13 +28,14 @@ from pydantic import BaseModel
 
 MODEL = 'claude-opus-5-5'
 EFFORT = 'high'
-PROMPT = Path(__file__).resolve().parent / 'prompts' / 'ai_check_v2.md'
+PROMPT = Path(sys.argv[6]).resolve() if len(sys.argv) > 6 else Path(__file__).resolve().parent / 'prompts' / 'ai_check_v2.md'
 DPI = 100
 CT = 'https://kerfors.github.io/doc-transcript/id/terms/'
 P = f'PREFIX ct: <{CT}> PREFIX dct: <http://purl.org/dc/terms/> '
 
 Kind = Literal['image_page_content', 'numbered_paragraphs', 'nesting', 'footnote_in_flow',
-               'non_section_content', 'redaction', 'lost_glyphs', 'superscript_flattened', 'other']
+               'non_section_content', 'redaction', 'lost_glyphs', 'superscript_flattened', 'other',
+               'table_content_missing', 'table_header', 'table_band', 'table_row_split', 'table_cell_content']
 
 
 class Finding(BaseModel):
@@ -74,8 +78,11 @@ sha = hashlib.sha256(pdf.read_bytes()).hexdigest()
 if sha not in meta['tr'].value:
     raise SystemExit(f'PDF sha256 {sha} is not the file of the transcript {meta["tr"].value}')
 
-sections = [r['sec'].value for r in store.query(P + f"""SELECT ?sec WHERE {{ GRAPH ?g {{ ?sec a ct:Section ;
-    dct:title ?t . FILTER(REGEX(?t, {json.dumps(title_re)}, "i")) }} }} ORDER BY ?sec""")]
+if title_re.startswith('@'):
+    sections = Path(title_re[1:]).read_text().split()
+else:
+    sections = [r['sec'].value for r in store.query(P + f"""SELECT ?sec WHERE {{ GRAPH ?g {{ ?sec a ct:Section ;
+        dct:title ?t . FILTER(REGEX(?t, {json.dumps(title_re)}, "i")) }} }} ORDER BY ?sec""")]
 if not sections:
     raise SystemExit(f'no section title matches {title_re}')
 
@@ -84,28 +91,37 @@ pdftext = {i + 1: (pg.extract_text() or '') for i, pg in enumerate(reader.pages)
 client = anthropic.Anthropic(api_key=os.environ['DOC_TRANSCRIPT_API_KEY'], base_url='https://api.anthropic.com')
 system = PROMPT.read_text()
 prompt_sha = hashlib.sha256(PROMPT.read_bytes()).hexdigest()
-checker_commit = subprocess.check_output(['git', '-C', str(PROMPT.parent.parent), 'rev-parse', 'HEAD'], text=True).strip()
-dirty = subprocess.check_output(['git', '-C', str(PROMPT.parent.parent), 'status', '--porcelain', '--untracked-files=no'],
+HERE = Path(__file__).resolve().parent
+checker_commit = subprocess.check_output(['git', '-C', str(HERE), 'rev-parse', 'HEAD'], text=True).strip()
+dirty = subprocess.check_output(['git', '-C', str(HERE), 'status', '--porcelain', '--untracked-files=no'],
                                 text=True).strip()
 
 
 def tree(sec):
     rows = {}
-    q = P + """SELECT ?e ?parent ?pos ?t ?marker ?label ?title ?p ?f ?l ?txt WHERE {
+    q = P + """SELECT ?e ?parent ?pos ?t ?marker ?label ?title ?p ?f ?l ?txt ?header ?rheader ?colspan ?rowspan ?cont ?empty ?status
+      WHERE {
       GRAPH ?g { { ?e dct:isPartOf+ ?sec ; dct:isPartOf ?parent } UNION { ?e a ct:ImagePage ; ct:withinSection ?sec .
                  BIND(?sec AS ?parent) } UNION { BIND(?sec AS ?e) }
         ?e a ?t . FILTER(STRSTARTS(STR(?t), "%s"))
         OPTIONAL { ?e ct:position ?pos } OPTIONAL { ?e ct:marker ?marker } OPTIONAL { ?e ct:label ?label }
-        OPTIONAL { ?e dct:title ?title } OPTIONAL { ?e ct:onPage ?p } OPTIONAL { ?e ct:firstPage ?f ; ct:lastPage ?l } }
+        OPTIONAL { ?e dct:title ?title } OPTIONAL { ?e ct:onPage ?p } OPTIONAL { ?e ct:firstPage ?f ; ct:lastPage ?l }
+        OPTIONAL { ?e ct:isHeader ?header } OPTIONAL { ?e ct:isRepeatedHeader ?rheader } OPTIONAL { ?e ct:colSpan ?colspan }
+        OPTIONAL { ?e ct:rowSpan ?rowspan } OPTIONAL { ?e ct:continuesRow ?cont } OPTIONAL { ?e ct:printedEmpty ?empty }
+        OPTIONAL { ?e ct:transcriptStatus ?status } }
       OPTIONAL { GRAPH ?gt { ?e ct:text ?txt } } }""".replace('?sec', f'<{sec}>') % CT
     for r in store.query(q):
         e = r['e'].value
         row = rows.setdefault(e, {'id': local(e), 'classes': set(), 'pages': set()})
         row['classes'].add(r['t'].value[len(CT):])
         row['parent'] = local(r['parent'].value) if r['parent'] and e != sec else None
-        for k in ('pos', 'marker', 'label', 'title', 'txt'):
+        for k in ('pos', 'marker', 'label', 'title', 'txt', 'header', 'rheader', 'colspan', 'rowspan', 'empty'):
             if r[k] is not None:
                 row[k] = r[k].value
+        if r['cont'] is not None:
+            row['cont'] = local(r['cont'].value)
+        if r['status'] is not None:
+            row['status'] = r['status'].value.rsplit('TranscriptStatus-', 1)[1]
         if r['p'] is not None:
             row['pages'].add(page_no(r['p']))
         if r['f'] is not None:
@@ -126,10 +142,17 @@ def render(rows, sec):
         for k in ('marker', 'label'):
             if k in r:
                 bits.append(f'{k}={r[k]!r}')
+        for k, name in (('header', 'header'), ('rheader', 'repeated_header'), ('empty', 'printed_empty')):
+            if k in r:
+                bits.append(name)
+        for k, name in (('colspan', 'colspan'), ('rowspan', 'rowspan'), ('cont', 'continues_row'), ('status', 'status')):
+            if k in r:
+                bits.append(f'{name}={r[k]}')
         text = r.get('title') or r.get('txt') or ''
         lines.append('  ' * depth + ' '.join(bits) + (f' | {text}' if text else ''))
-        for c in sorted(kids.get(r['id'], []), key=lambda c: int(c.get('pos', 0))):
-            walk(c, depth + 1)
+        for c in sorted(kids.get(r['id'], []), key=lambda c: (int(c.get('pos', 0)), c['id'])):
+            if c['classes'] != {'TableColumn'}:
+                walk(c, depth + 1)
 
     walk(rows[sec], 0)
     return '\n'.join(lines)
@@ -192,7 +215,7 @@ for sec in sections:
     print(pid, local(sec), f'pages {pages[0]}-{pages[-1]}', f"accepted {len(rec['accepted'])} rejected {len(rec['rejected'])}")
 
 result = {'pid': pid, 'run_at': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
-          'model': MODEL, 'effort': EFFORT, 'prompt_file': str(PROMPT.relative_to(PROMPT.parent.parent)),
+          'model': MODEL, 'effort': EFFORT, 'prompt_file': str(PROMPT.relative_to(HERE)) if PROMPT.is_relative_to(HERE) else str(PROMPT),
           'prompt_sha256': prompt_sha, 'checker_commit': checker_commit, 'checker_tree_dirty': bool(dirty),
           'image_dpi': DPI, 'section_title_regex': title_re, 'transcription': meta['tr'].value,
           'producer_commit': meta['pc'].value, 'collections_commit': meta['cc'].value, 'pdf_sha256': sha,
