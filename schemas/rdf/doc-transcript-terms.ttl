@@ -256,3 +256,124 @@ ct:TranscriptStatus-not_transcribed a skos:Concept ; skos:inScheme ct:Transcript
 ct:TranscriptStatus-transcribed a skos:Concept ; skos:inScheme ct:TranscriptStatus ;
     skos:notation "transcribed" ; skos:prefLabel "transcribed cell by cell" ;
     skos:definition "Rows and cells in the transcript (csp_transcribe/tables.py); checks T1-T4 in the check report (C8)." .
+
+# ============================================================== overrides (AI-proposed, reviewed; separate graph {M}/overrides)
+
+ct:Override a rdfs:Class ; rdfs:label "Override" ;
+    rdfs:subClassOf oa:Annotation , prov:Entity ;
+    rdfs:comment "One reviewed correction to a transcription, one named operation (ct:operation). Kept in the graph {M}/overrides; the transcript graphs are never changed. Targets (oa:hasTarget) are anchored by page and a hash of the printed quote, not by element IRI. IRI {M}/overrides/{h}, h from the operation and its targets, so it does not change with producer commits." .
+
+ct:QuoteHashSelector a rdfs:Class ; rdfs:label "Quote hash selector" ;
+    rdfs:comment "Refines a page selector of an override target: ct:quoteSha256 and ct:quoteLength of the start of the element's printed text (letters and digits only, lower case), and ct:occurrence when several elements on the page match. Carries no text; the exact quote (oa:TextQuoteSelector) is only in the private graph {M}/overrides/text." .
+
+ct:AIProposal a rdfs:Class ; rdfs:label "AI proposal" ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:comment "One model request that proposed overrides: model (prov:wasAssociatedWith), effort, prompt file and hash, proposer commit, request id, and the transcription and producer commit it read." .
+
+ct:Alignment a rdfs:Class ; rdfs:label "Alignment" ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:comment "One run of the aligner (a program) against the transcription built at one producer commit. Produces one ct:binding per target and one status per override." .
+
+ct:Review a rdfs:Class ; rdfs:label "Review" ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:comment "The reviewer's decision on one override (prov:wasAssociatedWith the reviewer as prov:Person)." .
+
+ct:operation a rdf:Property ; rdfs:label "operation" ;
+    rdfs:comment "From an override to its operation (ct:OverrideOperation)." .
+
+ct:role a rdf:Property ; rdfs:label "role" ;
+    rdfs:comment "From an override target to its role in the operation (ct:TargetRole)." .
+
+ct:expectedClass a rdf:Property ; rdfs:label "expected class" ;
+    rdfs:comment "From an override target to the ct: class the bound element must have." .
+
+ct:quoteSha256 a rdf:Property ; rdfs:label "quote SHA-256" ;
+    rdfs:comment "SHA-256 (hex) of the start of the element's printed text, letters and digits only, lower case." .
+
+ct:quoteLength a rdf:Property ; rdfs:label "quote length" ; rdfs:range xsd:integer ;
+    rdfs:comment "Number of letters and digits hashed in ct:quoteSha256; 0 for a row with no text." .
+
+ct:occurrence a rdf:Property ; rdfs:label "occurrence" ; rdfs:range xsd:integer ;
+    rdfs:comment "The n-th matching element on the page in document order (table box, row position, column), when the quote matches more than one." .
+
+ct:binding a rdf:Property ; rdfs:label "binding" ;
+    rdfs:comment "From an override target to its binding at one producer commit: ct:producerCommit, ct:alignment, and ct:element when aligned." .
+
+ct:element a rdf:Property ; rdfs:label "element" ;
+    rdfs:comment "From a binding to the transcript element IRI the target resolved to at that producer commit." .
+
+ct:alignment a rdf:Property ; rdfs:label "alignment" ;
+    rdfs:comment "Outcome of a binding (ct:AlignmentOutcome)." .
+
+ct:alignmentResult a rdf:Property ; rdfs:label "alignment result" ;
+    rdfs:comment "From an override to its status at one alignment (ct:overrideStatus)." .
+
+ct:overrideStatus a rdf:Property ; rdfs:label "override status" ;
+    rdfs:comment "Status of an override at one alignment (ct:AlignmentOutcome): aligned, gap, invalid or superseded." .
+
+ct:reviewStatus a rdf:Property ; rdfs:label "review status" ;
+    rdfs:comment "From an override to the reviewer's decision (ct:ReviewStatus). Only accepted overrides are applied." .
+
+ct:review a rdf:Property ; rdfs:label "review" ;
+    rdfs:comment "From an override to its ct:Review activity." .
+
+ct:joinsRow a rdf:Property ; rdfs:label "joins row" ;
+    rdfs:comment "Reviewed view only: from a table row to the row before it, when both are lines of one printed row." .
+
+ct:labelPrintedInCell a rdf:Property ; rdfs:label "label printed in cell" ;
+    rdfs:comment "Reviewed view only: from a band row made by an override to the cell or cell group where its label is printed. The cell text is not cut." .
+
+ct:bandLabel a rdf:Property ; rdfs:label "band label" ;
+    rdfs:comment "Private graph {M}/overrides/text: the printed band label of a band override." .
+
+ct:aiReason a rdf:Property ; rdfs:label "AI reason" ;
+    rdfs:comment "Private graph {M}/overrides/text: the model's reason for the proposal." .
+
+ct:effort a rdf:Property ; rdfs:label "effort" ;
+    rdfs:comment "Model effort setting of an AI proposal." .
+
+ct:promptFile a rdf:Property ; rdfs:label "prompt file" ;
+    rdfs:comment "Path of the prompt file in doc-transcript used by an AI proposal." .
+
+ct:promptSha256 a rdf:Property ; rdfs:label "prompt SHA-256" ;
+    rdfs:comment "SHA-256 of the prompt file used by an AI proposal." .
+
+ct:proposerCommit a rdf:Property ; rdfs:label "proposer commit" ;
+    rdfs:comment "The doc-transcript commit of the proposal script." .
+
+ct:requestId a rdf:Property ; rdfs:label "request id" ;
+    rdfs:comment "The API request id of an AI proposal." .
+
+ct:writerCommit a rdf:Property ; rdfs:label "writer commit" ;
+    rdfs:comment "On the override graph: the doc-transcript commit of the writer that built it." .
+
+ct:OverrideOperation a skos:ConceptScheme ; rdfs:label "Override operation" .
+
+ct:Op-markRowGroup a skos:Concept ; skos:inScheme ct:OverrideOperation ; skos:prefLabel "mark row group" ;
+    skos:definition "Targets: band (a table row), members (rows). View: band gets ct:RowGroup and loses ct:isHeader; each member gets ct:rowGroup to it." .
+
+ct:Op-bandFromCell a skos:Concept ; skos:inScheme ct:OverrideOperation ; skos:prefLabel "band from cell" ;
+    skos:definition "Targets: band (a cell or cell group whose printed text starts with the band label), members (rows). View: a new band row (ct:RowGroup) before the first member, ct:labelPrintedInCell to the cell; each member gets ct:rowGroup to it." .
+
+ct:Op-joinRows a skos:Concept ; skos:inScheme ct:OverrideOperation ; skos:prefLabel "join rows" ;
+    skos:definition "Targets: first, next (rows). View: next gets ct:joinsRow to first; when first is a RowGroup, next loses ct:isHeader." .
+
+ct:TargetRole a skos:ConceptScheme ; rdfs:label "Override target role" .
+ct:Role-band a skos:Concept ; skos:inScheme ct:TargetRole ; skos:prefLabel "band" .
+ct:Role-member a skos:Concept ; skos:inScheme ct:TargetRole ; skos:prefLabel "member" .
+ct:Role-first a skos:Concept ; skos:inScheme ct:TargetRole ; skos:prefLabel "first" .
+ct:Role-next a skos:Concept ; skos:inScheme ct:TargetRole ; skos:prefLabel "next" .
+
+ct:ReviewStatus a skos:ConceptScheme ; rdfs:label "Review status" .
+ct:ReviewStatus-accepted a skos:Concept ; skos:inScheme ct:ReviewStatus ; skos:prefLabel "accepted" .
+ct:ReviewStatus-rejected a skos:Concept ; skos:inScheme ct:ReviewStatus ; skos:prefLabel "rejected" .
+
+ct:AlignmentOutcome a skos:ConceptScheme ; rdfs:label "Alignment outcome" .
+ct:AlignmentOutcome-aligned a skos:Concept ; skos:inScheme ct:AlignmentOutcome ; skos:prefLabel "aligned" ;
+    skos:definition "Target: exactly one element matches. Override: every target aligned and the operation valid." .
+ct:AlignmentOutcome-gap a skos:Concept ; skos:inScheme ct:AlignmentOutcome ; skos:prefLabel "gap" ;
+    skos:definition "No element, or more than one, matches; the override is not applied and goes back to review (orphaned after a producer commit)." .
+ct:AlignmentOutcome-invalid a skos:Concept ; skos:inScheme ct:AlignmentOutcome ; skos:prefLabel "invalid" ;
+    skos:definition "Targets bound, but the operation does not fit them (e.g. rows in different table boxes)." .
+ct:AlignmentOutcome-superseded a skos:Concept ; skos:inScheme ct:AlignmentOutcome ; skos:prefLabel "superseded" ;
+    skos:definition "The transcript already has what the override asks for (a rule took it over)." .
