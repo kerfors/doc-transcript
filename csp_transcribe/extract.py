@@ -23,7 +23,11 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
   otherwise a sub-heading inside the current section.
 - Table box: a ruled table found by pdfplumber; continued on the next page when the next page's first content is a
   table, or is a scanned page (one picture >= 80% of the page) whose text layer is in another family than the body
-  (its OCR layer). Lines in smaller type directly under a table are its notes.
+  (its OCR layer). Lines in smaller type directly under a table are its notes. A note line continues the note before
+  (wrapped line) on the same page within 1.6 x the line pitch, unless it starts a new note (a label such as
+  'Abbreviations:' or 'Note:', a footnote sign, or a footnote letter or number followed by a capital), when it starts
+  in lower case, when the line before ends with ';' or ',' (a wrapped abbreviation list), or when the line before
+  runs to the right edge of the table (of the text area for a figure) and does not end with '.'.
 - Redaction: a one-column ruled box whose text is empty or 'CCI', not inside a larger table; or a line whose text is
   only 'CCI' in a non-body size.
 - Figure box: on a page with images, lines in a font family other than the body family, except numbered headings.
@@ -927,10 +931,22 @@ def build(pdf_path: Path) -> dict:
             continue
         box = st['box']
         if box is not None and l['size'] < body_size and box['_parent'] is holder:
-            box['notes'].append(text)
-            box.setdefault('note_pages', []).append(page_no)
+            prev = box.get('_note_last')
+            right = box['bboxes'][-1][3] if box['kind'] == 'table' else l['page_width'] - 72 - 45
+            wraps = (prev is not None and prev['page'] == page_no and not NOTE_START.match(text)
+                     and (l['top'] - prev['top']) <= 1.6 * pitch * (l['size'] / body_size)
+                     and (text[:1].islower() or prev['text'].rstrip().endswith((';', ','))
+                          or (prev['x1'] >= right - 20 and not prev['text'].rstrip().endswith('.'))))
+            if wraps:
+                box['notes'][-1] = join_lines([box['notes'][-1], text])
+                box['note_groups'][-1].append(l['lid'])
+            else:
+                box['notes'].append(text)
+                box.setdefault('note_pages', []).append(page_no)
+                box.setdefault('note_groups', []).append([l['lid']])
             box.setdefault('note_lids', []).append(l['lid'])
             box['line_ids'].append(l['lid'])
+            box['_note_last'] = l
             st['last_line'] = l
             continue
         st['box'] = None
@@ -1078,6 +1094,7 @@ def build(pdf_path: Path) -> dict:
 
     def strip(n):
         n.pop('_parent', None)
+        n.pop('_note_last', None)
         n.pop('_num_item', None)
         n.pop('_connector', None)
         for k in ('children', 'items'):
@@ -1086,6 +1103,12 @@ def build(pdf_path: Path) -> dict:
     for n in doc['front'] + doc['body']:
         strip(n)
     return doc
+
+
+# a box note line that starts a new note: a label ('Abbreviations:', 'Note:', 'Source:', 'Key:'), a footnote sign,
+# or a footnote letter or number followed by a capital ('a Screening ...', '1 Participants ...', 'b) ...')
+NOTE_START = re.compile(r'^(?:(?i:abbreviations?|notes?|sources?|key|legend)\s*:|[*\u2020\u2021\u00a7\u00b6#\u01c2]|'
+                        r'[a-z]\s+[A-Z0-9\u201c"(]|[a-z]\)|\([a-z]\)|\d{1,2}\s+[A-Z])')
 
 
 def join_lines(lines):
