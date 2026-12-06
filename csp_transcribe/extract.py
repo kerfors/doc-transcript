@@ -26,7 +26,9 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
   starting with the next decimal label one level below the current numbered section (4.1.1, then 4.1.2, ... in 4.1)
   is a list item with that label as marker. A line indented further than the item's first line, within 1.6 x the
   line pitch, after a line that runs to the right margin and does not end with '.', continues the item (wrapped
-  line), unless it starts with a bullet-like sign or a capital letter.
+  line), unless it starts with a bullet-like sign or a capital letter. A roman numeral of two or more letters
+  ('ii)', '(iii)', 'iv.') is a marker when the open list has an item with the numeral before it in the same form
+  ('i)' before 'ii)', 'iii)' before 'iv)'); otherwise the line is text.
 - Item paragraph: an unmarked line that would start a new paragraph while a list is open, printed further right
   than the marker line of an open item (more than 3 pt), is a paragraph inside the deepest such item (a note or
   explanatory text printed under a criterion). The list stays open, so the next item continues it. Not in References.
@@ -66,6 +68,9 @@ HEADER_ZONE = 0.12
 REPEAT_SHARE = 0.4
 TOC_ENTRY = re.compile(r'^(?:(\d+(?:\.\d+)*)\.?\s+)?(.+?)\s*\.{3,}\s*(\d+)$')
 MARKER = re.compile(r'^(\[\d+\]|\(?[a-z]\)|[a-z]\.|\d+\)|\d+\.)\s+(.*)$')
+ROMAN_MARKER = re.compile(r'^(\(?(x{0,3}(?:ix|iv|v?i{0,3}))\)|(x{0,3}(?:ix|iv|v?i{0,3}))\.)\s+(.*)$')
+ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv', 'xvi', 'xvii',
+         'xviii', 'xix', 'xx']
 NUM_ITEM = re.compile(r'^(\d+(?:\.\d+)+)\s+(\D.*)$')
 BULLETISH = re.compile(r'^(?:[^\w\s(\[\u201c"\']|o)\s')
 REDACTION_LABELS = {'CCI', 'PPD'}
@@ -95,6 +100,21 @@ def marker_style(marker: str):
         return None
     v = m.group(2)
     return ('1' if v.isdigit() else 'a', m.group(1) or '', m.group(3)), (int(v) if v.isdigit() else ord(v))
+
+
+def roman_marker(text: str, lst):
+    """Marker and rest of a line starting with a roman numeral of two or more letters ('ii)', '(iii)', 'iv.') when the
+    open list has an item with the numeral before it in the same form; else None."""
+    m = ROMAN_MARKER.match(text)
+    if m is None or lst is None:
+        return None
+    num = m.group(2) or m.group(3)
+    if len(num) < 2 or num not in ROMAN:
+        return None
+    prev = m.group(1).replace(num, ROMAN[ROMAN.index(num) - 1], 1)
+    if any(it['marker'] == prev for it in lst['items']):
+        return m.group(1), m.group(4)
+    return None
 
 
 def marker_can_open(marker: str, lst) -> bool:
@@ -793,6 +813,9 @@ def build(pdf_path: Path) -> dict:
         elif mm and not l['all_bold']:
             marker = mm.group(1)
             text = mm.group(2)
+        elif (not l['all_bold'] and st['lst'] is not None and st['lst']['_parent'] is holder
+              and roman_marker(text, st['lst'])):
+            marker, text = roman_marker(text, st['lst'])
         elif (not l['all_bold'] and NUM_ITEM.match(text) and st['current'] is not None
               and st['current'].get('label')
               and NUM_ITEM.match(text).group(1) == st['current']['label'] + '.' + str(st['current'].get('_num_item', 0) + 1)):
