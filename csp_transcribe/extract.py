@@ -15,6 +15,8 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
   whose title line is merged with its first entry).
 - Page 1 without a printed page label and in another font family than the body is a cover page added by the registry.
 - Numbered heading: whole line bold, matches '^\\d+(\\.\\d+)*\\.\\s'. Level = number of label parts.
+  On a letter-spaced page covered by one image (OCR text layer, no bold) a numbered line whose label and title
+  match a TOC entry.
 - Unnumbered heading: whole line bold, not in a table, and (ends with ':' or (no ':' , <= 8 words, no final '.')),
   and not a connector line (only 'or', 'and', 'and/or' or 'nor', any case, optional ':').
   First content line of a page in the front matter and size >= 12 -> top-level section of the front matter;
@@ -74,6 +76,8 @@ from pypdf._codecs.symbol import _symbol_encoding
 
 X_TOL = 1.5
 X_TOL_SPACED = 3.0  # pages whose text layer is letter-spaced (most alphabetic tokens one letter long)
+X_TOL_RATIO_OCR = 0.35  # the same on a page covered by one image (an OCR text layer over a raster page): tolerance
+# as a share of the character size; invisible OCR fonts (CALS_InvisibleTTFont) need about 4 pt at 12 pt
 HEADER_MAX_TOP = 50
 NUM_HEADING = re.compile(r'^(\d+(?:\.\d+)*)\.?\s+(\D.*)$')
 CAPTION = re.compile(r'^(Table|Figure)\s+[A-Za-z]{0,3}\d[0-9A-Za-z.\u2013-]*[:.]?\s+\S')
@@ -251,13 +255,18 @@ def read_pages(pdf_path: Path):
     with pdfplumber.open(pdf_path) as pdf:
         for i, p in enumerate(pdf.pages, start=1):
             printed_chars(p)
-            tol = X_TOL
-            raw = [l for l in p.extract_text_lines(x_tolerance=tol, return_chars=True) if l['text'].strip()]
+            tol = {'x_tolerance': X_TOL}
+            raw = [l for l in p.extract_text_lines(return_chars=True, **tol) if l['text'].strip()]
             words = [w for l in raw for w in l['text'].split() if w.isalpha()]
             if len(words) >= 20 and sum(1 for w in words if len(w) == 1) > 0.35 * len(words):
-                tol = X_TOL_SPACED
-                raw = [l for l in p.extract_text_lines(x_tolerance=tol, return_chars=True) if l['text'].strip()]
+                area = p.width * p.height
+                raster = any((im['x1'] - im['x0']) * (im['bottom'] - im['top']) >= MAX_IMAGE_SHARE * area for im in p.images)
+                tol = {'x_tolerance_ratio': X_TOL_RATIO_OCR} if raster else {'x_tolerance': X_TOL_SPACED}
+                raw = [l for l in p.extract_text_lines(return_chars=True, **tol) if l['text'].strip()]
             lines = [line_record(l, i, k, p.width, p.height) for k, l in enumerate(raw)]
+            if 'x_tolerance_ratio' in tol:
+                for x in lines:
+                    x['ocr_page'] = True
             tables = []
             for t in p.find_tables():
                 cells = [c for row in t.extract() for c in row]
@@ -265,7 +274,7 @@ def read_pages(pdf_path: Path):
                 tables.append({'bbox': [round(v, 1) for v in t.bbox], 'ncols': ncols,
                                'text': ' '.join((c or '').strip() for c in cells).strip()})
             pages.append({'page': i, 'width': p.width, 'height': p.height, 'lines': lines,
-                          'tables': tables, 'has_images': bool(p.images), 'x_tolerance': tol,
+                          'tables': tables, 'has_images': bool(p.images), **tol,
                           'images': [[round(im['x0'], 1), round(im['top'], 1), round(im['x1'], 1),
                                       round(im['bottom'], 1)] for im in p.images]})
     return pages
@@ -496,6 +505,22 @@ def heading_kind(l: dict, body_size: float):
     if text.endswith(':') or (':' not in text and len(words) <= 8 and not text.endswith('.')):
         return ('unnumbered', None, text.rstrip(':').strip() if text.endswith(':') else text)
     return None
+
+
+def toc_key(label: str, title: str) -> str:
+    return label.rstrip('.') + ' ' + re.sub(r'[^0-9a-z]', '', title.lower())
+
+
+def toc_keys(*roots) -> set:
+    """Label + title of every TOC entry found so far under the given containers."""
+    keys = set()
+    stack = list(roots)
+    while stack:
+        n = stack.pop()
+        if n.get('kind') == 'toc_entry' and n.get('label'):
+            keys.add(toc_key(n['label'], n['title']))
+        stack.extend(n.get('children', []))
+    return keys
 
 
 def last_list(holder: dict):
@@ -779,6 +804,12 @@ def build(pdf_path: Path) -> dict:
                 st['last_line'] = l
                 continue
         h = heading_kind(l, body_size)
+        # a letter-spaced OCR text layer over a raster page carries no bold: a numbered line there is a heading when
+        # its label and title match a TOC entry
+        if h is None and l.get('ocr_page') and not in_toc and not l['first_symbol']:
+            m = NUM_HEADING.match(text)
+            if m and toc_key(m.group(1), m.group(2)) in toc_keys(root_front, root_body):
+                h = ('numbered', m.group(1), m.group(2))
         if h and in_toc:
             nxt_dots = (nxt is not None and is_line(nxt[1]) and nxt[0] == page_no
                         and TOC_DOTS.search(nxt[1]['text'].strip()) is not None)
