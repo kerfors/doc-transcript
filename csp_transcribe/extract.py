@@ -5,6 +5,12 @@ Output is a JSON document of record (a tree of blocks); identity is minted later
 
 Rules (layout heuristics, each recorded in the output so a reviewer can see why a block is what it is):
 - Running header: lines with top < 50. Footer: last line of a page, digits only, near the bottom -> printed page label.
+- Running header/footer pattern (top/bottom 12% of the page, digits masked): repeats on 40% of all pages, or on 10+
+  pages and 80% of the pages from its first to its last page (documents that join several protocol versions, each
+  with its own header or footer). A line just outside the zone, within 15 pt of a header/footer line, is part of the
+  header/footer when its pattern sits there on 40% of all pages. The first or last line of a page, outside the zone
+  but in the top/bottom 20%, is header/footer when its pattern is a header/footer pattern and sits there on 10+ pages
+  (a protocol version in a joined document that prints its header lower on the page).
 - Page 1 without a printed page label and in another font family than the body is a cover page added by the registry.
 - Numbered heading: whole line bold, matches '^\\d+(\\.\\d+)*\\.\\s'. Level = number of label parts.
 - Unnumbered heading: whole line bold, not in a table, and (ends with ':' or (no ':' , <= 8 words, no final '.')).
@@ -69,6 +75,10 @@ TOC_TITLES = {'table of contents', 'contents'}
 PAGE_OF = re.compile(r'Page:?\s*(\d+)\s*of\s*\d+', re.I)
 HEADER_ZONE = 0.12
 REPEAT_SHARE = 0.4
+RUN_MIN_PAGES = 10
+RUN_SHARE = 0.8
+EDGE_GAP = 15
+SHIFT_ZONE = 0.2
 TOC_ENTRY = re.compile(r'^(?:(\d+(?:\.\d+)*)\.?\s+)?(.+?)\s*\.{3,}\s*(\d+)$')
 MARKER = re.compile(r'^(\[(?:\d+|\d{1,2}[a-z]|[A-Za-z]|[ivx]+)\]|\(?[a-z]\)|[a-z]\.|[A-Z]\.|\d{1,2}[a-z]\)|\d+\)|\d{1,2}[a-z]\.|\d+\.|[IE] ?\d{2}\.)\s+(.*)$')
 ROMAN_MARKER = re.compile(r'^(\(?(x{0,3}(?:ix|iv|v?i{0,3}))\)|(x{0,3}(?:ix|iv|v?i{0,3}))\.)\s+(.*)$')
@@ -266,11 +276,44 @@ def in_zone(l, p):
 
 def furniture_patterns(pages) -> set:
     """Running header/footer lines = lines in the top or bottom zone whose text (digits masked, spaces removed)
-    repeats on most pages."""
-    counts = collections.Counter()
+    repeats on most pages, or on most pages of a run of 10+ pages (one protocol version in a joined document)."""
+    occ = collections.defaultdict(list)
     for p in pages:
         seen = {norm_furniture(l['text']) for l in p['lines'] if in_zone(l, p)}
-        counts.update(seen)
+        for k in seen:
+            occ[k].append(p['page'])
+    return {k for k, pgs in occ.items() if len(pgs) >= REPEAT_SHARE * len(pages)
+            or (len(pgs) >= RUN_MIN_PAGES and len(pgs) >= RUN_SHARE * (pgs[-1] - pgs[0] + 1))}
+
+
+def edge_lines(page: dict, patterns: set) -> list:
+    """Lines just outside the zone that touch the running header (below it) or footer (above it): within EDGE_GAP
+    of a header/footer line, chained."""
+    lines = sorted(page['lines'], key=lambda l: l['top'])
+    furn = [l for l in lines if in_zone(l, page) and norm_furniture(l['text']) in patterns]
+    edge = []
+    top = [l['top'] for l in furn if l['top'] < page['height'] / 2]
+    if top:
+        last = max(top)
+        for l in lines:
+            if not in_zone(l, page) and 0 < l['top'] - last <= EDGE_GAP:
+                edge.append(l)
+                last = l['top']
+    bottom = [l['top'] for l in furn if l['top'] > page['height'] / 2]
+    if bottom:
+        first = min(bottom)
+        for l in reversed(lines):
+            if not in_zone(l, page) and 0 < first - l['top'] <= EDGE_GAP:
+                edge.append(l)
+                first = l['top']
+    return edge
+
+
+def edge_patterns(pages, patterns: set) -> set:
+    """Patterns of edge lines that repeat on 40% of all pages."""
+    counts = collections.Counter()
+    for p in pages:
+        counts.update({norm_furniture(l['text']) for l in edge_lines(p, patterns)})
     return {k for k, n in counts.items() if n >= REPEAT_SHARE * len(pages)}
 
 
@@ -300,11 +343,33 @@ def page_number_rule(pages, patterns):
     return {pg: str(v) for pg, v in occ[cand].items() if v - pg == off}
 
 
-def split_furniture(page: dict, patterns: set):
+def shifted_line(page: dict, patterns: set) -> list:
+    """First or last line of the page, outside the zone but in the top/bottom SHIFT_ZONE, with a header/footer
+    pattern."""
+    lines = sorted(page['lines'], key=lambda l: l['top'])
+    if not lines:
+        return []
+    ends = lines[:1] if len(lines) == 1 else [lines[0], lines[-1]]
+    return [l for l in ends
+            if not in_zone(l, page) and norm_furniture(l['text']) in patterns
+            and (l['top'] < SHIFT_ZONE * page['height'] or l['top'] > (1 - SHIFT_ZONE) * page['height'])]
+
+
+def shifted_patterns(pages, patterns: set) -> set:
+    """Patterns of shifted lines that sit there on RUN_MIN_PAGES or more pages."""
+    counts = collections.Counter()
+    for p in pages:
+        counts.update({norm_furniture(l['text']) for l in shifted_line(p, patterns)})
+    return {k for k, n in counts.items() if n >= RUN_MIN_PAGES}
+
+
+def split_furniture(page: dict, patterns: set, edge_pats: set, shift_pats: set):
     """Remove running header and page-number footer.
     Returns (content lines, header text, printed page label, has_header)."""
     lines = page['lines']
-    header = [l for l in lines if in_zone(l, page) and norm_furniture(l['text']) in patterns]
+    edge = [l for l in edge_lines(page, patterns) if norm_furniture(l['text']) in edge_pats]
+    edge += [l for l in shifted_line(page, patterns) if norm_furniture(l['text']) in shift_pats]
+    header = [l for l in lines if (in_zone(l, page) and norm_furniture(l['text']) in patterns) or l in edge]
     rest = [l for l in lines if l not in header]
     label = None
     footer = []
@@ -457,13 +522,15 @@ def build(pdf_path: Path) -> dict:
     doc = {'source_file': pdf_path.name, 'body_font': [body_fam, body_size], 'pages': [], 'cover': None,
            'front': [], 'body': [], 'appended': [], 'review': [], 'content_line_ids': [], 'line_text': {}, 'rules': __doc__}
     patterns = furniture_patterns(pages)
+    edge_pats = edge_patterns(pages, patterns)
+    shift_pats = shifted_patterns(pages, patterns)
     rule_labels = page_number_rule(pages, patterns)
     doc['page_number_rule'] = 'running header/footer number rising by one per page' if rule_labels else 'fallback'
     labelled = []
     per_page = {}
     has_header = {}
     for p in pages:
-        content, header, label, hh = split_furniture(p, patterns)
+        content, header, label, hh = split_furniture(p, patterns, edge_pats, shift_pats)
         if rule_labels:
             label = rule_labels.get(p['page'])
         has_header[p['page']] = hh
