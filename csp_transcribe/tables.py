@@ -4,6 +4,8 @@ Code only, from the ruling lines (pdfplumber table finder), per table box of the
 - grid per page: rows and columns as ruled; a cell spanning columns or rows is one cell with colSpan / rowSpan;
 - header row: every non-empty cell printed bold; a header row reprinted at the top of a continuation page is kept
   and marked repeated (not a new data row);
+- continued row (ct:continuesRow): the first data row on a continuation page continues the last data row before it
+  when its first cell is printed empty, or starts with a lower-case word, a dash or sub-bullet, or a roman sub-item;
 - band row (RowGroup): one cell spanning all columns, text printed (e.g. "Primary"); following rows belong to it;
 - one-cell boxes holding one line are recorded as framed text, not as tables.
 Checks per table: T1 every character inside the ruled area lands in exactly one cell; T2 grid consistent (cells
@@ -28,6 +30,9 @@ from csp_transcribe import extract
 CT = Namespace('https://kerfors.github.io/doc-transcript/id/terms/')
 OA = Namespace('http://www.w3.org/ns/oa#')
 B = 'https://kerfors.github.io/soa-tables/id/'
+# first cell of a continuation page's first data row that starts inside the row before: lower-case word (two or
+# more letters, so 'fT3' is not one), dash or sub-bullet, or a roman sub-item marker
+CONT_START = re.compile(r'^(?:[a-z]{2,}\b(?![A-Z0-9])|[\u2212\u2013\-\u25aa\u25e6o]\s|[ivx]{1,5}\.\s)')
 
 
 def vnorm(t):
@@ -217,7 +222,11 @@ def transcribe(pdf_path, doc):
                 continue
             pages_seen.add(r['page'])
             first = [c for c in r['cells'] if c['col'] == 0]
-            r['continues'] = (not first or not first[0]['text']) and any(c['text'] for c in r['cells'] if c['col'] != 0)
+            first_text = first[0]['text'] if first else ''
+            # also when the first cell starts mid-sentence or inside a list: lower-case word, dash/sub-bullet or roman
+            # sub-item marker (a new printed row starts with a capital, a bullet or a label)
+            r['continues'] = ((not first_text and any(c['text'] for c in r['cells'] if c['col'] != 0))
+                              or bool(CONT_START.match(first_text)))
         n_lines = len(box['raw_lines'])
         if len(rows_all) == 1 and sum(1 for c in rows_all[0]['cells'] if c['text']) == 1 and \
                 len([c for c in rows_all[0]['cells'] if c['text']][0]['text'].splitlines()) <= 1:
