@@ -15,7 +15,8 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
   whose title line is merged with its first entry).
 - Page 1 without a printed page label and in another font family than the body is a cover page added by the registry.
 - Numbered heading: whole line bold, matches '^\\d+(\\.\\d+)*\\.\\s'. Level = number of label parts.
-- Unnumbered heading: whole line bold, not in a table, and (ends with ':' or (no ':' , <= 8 words, no final '.')).
+- Unnumbered heading: whole line bold, not in a table, and (ends with ':' or (no ':' , <= 8 words, no final '.')),
+  and not a connector line (only 'or', 'and', 'and/or' or 'nor', any case, optional ':').
   First content line of a page in the front matter and size >= 12 -> top-level section of the front matter;
   otherwise a sub-heading inside the current section.
 - Table box: a ruled table found by pdfplumber; continued on the next page when the next page's first content is a
@@ -43,6 +44,11 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
 - Item paragraph: an unmarked line that would start a new paragraph while a list is open, printed further right
   than the marker line of an open item (more than 3 pt), is a paragraph inside the deepest such item (a note or
   explanatory text printed under a criterion). The list stays open, so the next item continues it. Not in References.
+- Connector line ('or', 'AND', 'and/or', 'nor'), bold or after a vertical gap, while a list is open: a paragraph of
+  its own between the alternatives it joins, that is inside the parent of the item it follows at its own indent
+  (among that parent's sub-items in reading order); after a top-level item, inside that item. The list stays open;
+  the next line does not join the connector paragraph. In body weight without a gap it continues the line before
+  (a wrapped last word).
 - Paragraph: consecutive body lines; a new paragraph starts at a vertical gap > 1.3 x the line pitch. The first line
   of a page continues the open block of the page before when that block ends near the page foot and either its last
   line runs to the right margin, or the new line starts in lower case (not a bullet-like sign) at the indent of that
@@ -87,6 +93,8 @@ ROMAN_MARKER = re.compile(r'^(\(?(x{0,3}(?:ix|iv|v?i{0,3}))\)|(x{0,3}(?:ix|iv|v?
 ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv', 'xvi', 'xvii',
          'xviii', 'xix', 'xx']
 NUM_ITEM = re.compile(r'^(\d+(?:\.\d+)+)\s+(\D.*)$')
+CONNECTOR = re.compile(r'^(?:or|and|and/or|nor)\s*:?$', re.I)
+LETTERED = re.compile(r'(\[?)(\d+)[a-z]([.)\]])')  # as in mint.nest_items
 BULLETISH = re.compile(r'^(?:[^\w\s(\[\u201c"\']|o)\s')
 REDACTION_LABELS = {'CCI', 'PPD'}
 MIN_IMAGE_SHARE = 0.10
@@ -479,6 +487,8 @@ def heading_kind(l: dict, body_size: float):
     if not l['all_bold'] or l['first_symbol']:
         return None
     text = l['text'].strip()
+    if CONNECTOR.match(text):
+        return None
     m = NUM_HEADING.match(text)
     if m:
         return ('numbered', m.group(1), m.group(2))
@@ -505,6 +515,31 @@ def item_owner(lst: dict, l: dict):
         if l['x0'] > it['x0'] + 3:
             return it
     return None
+
+
+def connector_owner(lst: dict, l: dict) -> dict:
+    """The item a connector line goes in. The connector joins alternatives printed as sibling items, so it goes in the
+    parent of the item it follows at its own indent (the deepest open item whose marker starts at most 3 pt right of
+    the line), where it takes its place among the sub-items in reading order. Parent as in mint.nest_items: the item
+    with the same number for a labelled sub-criterion ('8.' for '8a.'), else the open item printed more than 3 pt to
+    the left. With no parent (a top-level item), the item it follows; with no such item, the last item."""
+    stack = []
+    for it in lst['items']:
+        while stack and it['x0'] <= stack[-1]['x0'] + 3:
+            stack.pop()
+        stack.append(it)
+    sib = next((it for it in reversed(stack) if it['x0'] <= l['x0'] + 3), None)
+    if sib is None:
+        return lst['items'][-1]
+    m = LETTERED.fullmatch(sib['marker'] or '')
+    if m:
+        base = m.group(1) + m.group(2) + m.group(3)
+        k = lst['items'].index(sib)
+        parent = next((it for it in reversed(lst['items'][:k]) if it['marker'] == base), None)
+        if parent is not None:
+            return parent
+    parent = next((it for it in reversed(stack[:stack.index(sib)]) if it['x0'] + 3 < sib['x0']), None)
+    return parent if parent is not None else sib
 
 
 def successor(last: tuple, key: tuple) -> bool:
@@ -945,6 +980,18 @@ def build(pdf_path: Path) -> dict:
                 st['last_line'] = l
                 continue
 
+        # a connector line ('or', 'AND', 'and/or') set apart (gap or bold) between criteria stays in the open list as
+        # its own paragraph (see connector_owner); it neither ends the list nor joins a line
+        if (marker is None and not in_refs and CONNECTOR.match(text) and (gap_break or l['all_bold'])
+                and lst is not None and lst['_parent'] is holder and lst['items']):
+            owner = connector_owner(lst, l)
+            para = {'kind': 'paragraph', 'lines': [text], 'pages': [page_no], 'line_ids': [l['lid']],
+                    '_connector': True}
+            owner.setdefault('children', []).append(para)
+            lst['last_page'] = page_no
+            st['para'] = para
+            st['last_line'] = l
+            continue
         if marker is not None or (in_refs and (gap_break or l['x0'] < last['x0'] - 5)):
             if lst is None or lst['_parent'] is not holder:
                 lst = {'kind': 'list', 'items': [], 'first_page': page_no, 'last_page': page_no,
@@ -956,7 +1003,7 @@ def build(pdf_path: Path) -> dict:
             lst['items'].append(para)
             lst['last_page'] = page_no
             st['para'] = para
-        elif para is not None and not gap_break:
+        elif para is not None and not gap_break and not para.get('_connector'):
             para['lines'].append(text)
             para['line_ids'].append(l['lid'])
         elif (para is not None and para['kind'] == 'item' and same_page and l['x0'] > para['x0'] + 3
@@ -1001,6 +1048,7 @@ def build(pdf_path: Path) -> dict:
     def strip(n):
         n.pop('_parent', None)
         n.pop('_num_item', None)
+        n.pop('_connector', None)
         for k in ('children', 'items'):
             for c in n.get(k, []):
                 strip(c)
