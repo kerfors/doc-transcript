@@ -23,13 +23,15 @@ import pypdf
 from rdflib import Dataset, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, RDF, XSD
 
+from csp_transcribe import extract
+
 CT = Namespace('https://kerfors.github.io/doc-transcript/id/terms/')
 OA = Namespace('http://www.w3.org/ns/oa#')
 B = 'https://kerfors.github.io/soa-tables/id/'
 
 
 def vnorm(t):
-    return re.sub(r'[\s-]', '', t)
+    return re.sub(r'[\s-]', '', t.translate(extract.SYMBOL_PUA))
 
 
 def is_bold(fontname):
@@ -138,6 +140,7 @@ def transcribe(pdf_path, doc):
         prev_header = None
         for pg, *bbox in box['bboxes']:
             page = pdf.pages[pg - 1]
+            extract.printed_chars(page)
             tol = 1.5
             t = find_table(page, bbox)
             if t is None:
