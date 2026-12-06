@@ -11,6 +11,8 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
   header/footer when its pattern sits there on 40% of all pages. The first or last line of a page, outside the zone
   but in the top/bottom 20%, is header/footer when its pattern is a header/footer pattern and sits there on 10+ pages
   (a protocol version in a joined document that prints its header lower on the page).
+- A dot-leader TOC entry in the front matter, with no TOC section open, ends the open front-matter section (a TOC
+  whose title line is merged with its first entry).
 - Page 1 without a printed page label and in another font family than the body is a cover page added by the registry.
 - Numbered heading: whole line bold, matches '^\\d+(\\.\\d+)*\\.\\s'. Level = number of label parts.
 - Unnumbered heading: whole line bold, not in a table, and (ends with ':' or (no ':' , <= 8 words, no final '.')).
@@ -716,6 +718,11 @@ def build(pdf_path: Path) -> dict:
             if TOC_DOTS.search(text) and TOC_ENTRY.match(text):
                 fold_label_line()
                 close_text()
+                if not st['in_body'] and st['toc'] is None and st['front_top'] is not None:
+                    # a TOC without a title line of its own ends the open front-matter section
+                    st['front_top'] = None
+                    st['current'] = None
+                    st['sub'] = None
                 m = TOC_ENTRY.match(text)
                 entry = {'kind': 'toc_entry', 'label': m.group(1), 'title': m.group(2).strip(),
                          'printed_page': m.group(3), 'page': page_no, 'line_ids': [l['lid']]}
