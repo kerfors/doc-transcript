@@ -251,7 +251,7 @@ def build_graphs(doc: dict, sha256: str, study_iri: str, soa: dict, producer_com
                     part(ni, n, npos)
                     if note_pages:
                         pages_of(ni, [note_pages[npos - 1]])
-                        anchor(ni, [ch['note_lids'][npos - 1]])
+                        anchor(ni, ch['note_groups'][npos - 1])
                     tg.add((ni, CT.text, Literal(note)))
             elif k == 'redaction':
                 typed(n, CT.Redaction)

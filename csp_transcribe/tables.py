@@ -318,6 +318,13 @@ def emit(pid, sha, recs, out_dir, ds=None):
                 tg.add((URIRef(f'{a}/fragment'), OA.refinedBy, URIRef(f'{a}/quote')))
                 tg.add((URIRef(f'{a}/quote'), RDF.type, OA.TextQuoteSelector))
                 tg.add((URIRef(f'{a}/quote'), OA.exact, Literal(re.sub(r'\s+', ' ', c['text']).strip())))
+    # box notes are printed under the rows: their positions follow the last row (rows and notes share the box)
+    for rec in recs:
+        if rec['kind'] != 'table' or not rec['rows']:
+            continue
+        bx = el(rec['box'])
+        for ni in [n for n in g.subjects(DCTERMS.isPartOf, bx) if (n, RDF.type, CT.BoxNote) in g]:
+            g.set((ni, CT.position, Literal(len(rec['rows']) + int(g.value(ni, CT.position)), datatype=XSD.integer)))
     if out_dir is None:
         return len(g), len(tg)
     for name, graph in (('tables', g), ('tables_text', tg)):
