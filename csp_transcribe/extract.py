@@ -21,14 +21,17 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
   without lines (a picture whose labels are inside the image). >= 80% with text on the page is a background.
 - Image page: a page with images and no content line once running header and footer are removed.
 - List item: line starting with a printed marker ('[1000]', bullet in Symbol font (a bullet-like sign, a minus or an
-  unmapped private-use code; not '≥', '<' or a Greek letter), 'a.' / '1)'), or an entry with a
+  unmapped private-use code; not '≥', '<' or a Greek letter), 'a.' / '1)' / 'A.'; a labelled sub-criterion '[1a]',
+  '8a.', '8a)', when the last list in the section has an item numbered 8 or 7 in the same form; a bracketed letter or
+  roman numeral '[A]', '[a]', '[ii]'; a criterion label 'I 01.' / 'E 01.'), or an entry with a
   hanging indent in a section titled 'References'. Consecutive items form one list. A line in body weight (not bold)
   starting with the next decimal label one level below the current numbered section (4.1.1, then 4.1.2, ... in 4.1)
   is a list item with that label as marker. A line indented further than the item's first line, within 1.6 x the
   line pitch, after a line that runs to the right margin and does not end with '.', continues the item (wrapped
   line), unless it starts with a bullet-like sign or a capital letter. A roman numeral of two or more letters
   ('ii)', '(iii)', 'iv.') is a marker when the open list has an item with the numeral before it in the same form
-  ('i)' before 'ii)', 'iii)' before 'iv)'); otherwise the line is text.
+  ('i)' before 'ii)', 'iii)' before 'iv)'); otherwise the line is text. A capital letter marker other than 'A.'
+  needs an item with a capital letter marker of the same style in the last list of the section.
 - Item paragraph: an unmarked line that would start a new paragraph while a list is open, printed further right
   than the marker line of an open item (more than 3 pt), is a paragraph inside the deepest such item (a note or
   explanatory text printed under a criterion). The list stays open, so the next item continues it. Not in References.
@@ -67,7 +70,7 @@ PAGE_OF = re.compile(r'Page:?\s*(\d+)\s*of\s*\d+', re.I)
 HEADER_ZONE = 0.12
 REPEAT_SHARE = 0.4
 TOC_ENTRY = re.compile(r'^(?:(\d+(?:\.\d+)*)\.?\s+)?(.+?)\s*\.{3,}\s*(\d+)$')
-MARKER = re.compile(r'^(\[\d+\]|\(?[a-z]\)|[a-z]\.|\d+\)|\d+\.)\s+(.*)$')
+MARKER = re.compile(r'^(\[(?:\d+|\d{1,2}[a-z]|[A-Za-z]|[ivx]+)\]|\(?[a-z]\)|[a-z]\.|[A-Z]\.|\d{1,2}[a-z]\)|\d+\)|\d{1,2}[a-z]\.|\d+\.|[IE] ?\d{2}\.)\s+(.*)$')
 ROMAN_MARKER = re.compile(r'^(\(?(x{0,3}(?:ix|iv|v?i{0,3}))\)|(x{0,3}(?:ix|iv|v?i{0,3}))\.)\s+(.*)$')
 ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii', 'xiii', 'xiv', 'xv', 'xvi', 'xvii',
          'xviii', 'xix', 'xx']
@@ -94,12 +97,12 @@ def is_bold(fontname: str) -> bool:
 
 
 def marker_style(marker: str):
-    """Style key and value of a '1.', '1)', 'a.', 'a)' or '(a)' marker; None for other markers."""
-    m = re.fullmatch(r'(\()?(\d+|[a-z])([.)])', marker or '')
+    """Style key and value of a '1.', '1)', 'a.', 'a)', '(a)' or 'A.' marker; None for other markers."""
+    m = re.fullmatch(r'(\()?(\d+|[a-z]|[A-Z])([.)])', marker or '')
     if m is None:
         return None
     v = m.group(2)
-    return ('1' if v.isdigit() else 'a', m.group(1) or '', m.group(3)), (int(v) if v.isdigit() else ord(v))
+    return ('1' if v.isdigit() else 'a' if v.islower() else 'A', m.group(1) or '', m.group(3)), (int(v) if v.isdigit() else ord(v))
 
 
 def roman_marker(text: str, lst):
@@ -117,11 +120,26 @@ def roman_marker(text: str, lst):
     return None
 
 
+def marker_in_context(marker: str, lst) -> bool:
+    """False for a labelled sub-criterion ('8a.', '8a)', '[16b]') unless the list has an item numbered N or N - 1 in
+    the same form ('8.', '7.', '[15]', '[15a]'), and for a capital letter marker ('B.') that can neither start nor
+    continue a sequence (marker_can_open)."""
+    m = re.fullmatch(r'(\[?)(\d+)[a-z]([.)\]])', marker)
+    if m:
+        form = re.compile(re.escape(m.group(1)) + r'(\d+)[a-z]?' + re.escape(m.group(3)))
+        nums = {int(f.group(1)) for f in (form.fullmatch(it['marker'] or '') for it in (lst['items'] if lst else []))
+                if f}
+        return int(m.group(2)) in nums or int(m.group(2)) - 1 in nums
+    if re.fullmatch(r'[A-Z][.)]', marker):
+        return marker_can_open(marker, lst)
+    return True
+
+
 def marker_can_open(marker: str, lst) -> bool:
-    """False for a '1.', '1)', 'a.', 'a)' or '(a)' marker that can neither start a sequence (1, a or i)
+    """False for a '1.', '1)', 'a.', 'a)', '(a)' or 'A.' marker that can neither start a sequence (1, a, i or A)
     nor continue one: the open list has no item with a marker of the same style."""
     ms = marker_style(marker)
-    if ms is None or ms[1] in (1, ord('a'), ord('i')):
+    if ms is None or ms[1] in (1, ord('a'), ord('i'), ord('A')):
         return True
     return any((marker_style(it['marker']) or (None,))[0] == ms[0] for it in (lst['items'] if lst is not None else []))
 
@@ -401,6 +419,11 @@ def heading_kind(l: dict, body_size: float):
     if text.endswith(':') or (':' not in text and len(words) <= 8 and not text.endswith('.')):
         return ('unnumbered', None, text.rstrip(':').strip() if text.endswith(':') else text)
     return None
+
+
+def last_list(holder: dict):
+    """The last list printed directly in holder, or None."""
+    return next((c for c in reversed(holder['children']) if c['kind'] == 'list'), None)
 
 
 def item_owner(lst: dict, l: dict):
@@ -807,6 +830,8 @@ def build(pdf_path: Path) -> dict:
             continue
         marker = None
         mm = MARKER.match(text)
+        if mm and not marker_in_context(mm.group(1), last_list(holder)):
+            mm = None
         if l['first_symbol']:
             marker = 'bullet'
             text = text[1:].strip()
