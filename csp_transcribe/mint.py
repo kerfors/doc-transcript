@@ -9,9 +9,11 @@ Rules (fail fast on any collision):
 - Blocks in a parent, one counter per kind: p (paragraph), l (list), t (table box), f (figure box),
   x (redaction), e (TOC entry). Width 3 for p and e, 2 otherwise.
 - Labelled item ('Label: value'): counter k.
-- List item: '{container}-m{marker}' from the printed marker ('[1000]' -> m1000, 'a.' -> ma, '4.1.1' -> m4.1.1); bullets and unmarked
+- List item: '{container}-m{marker}' from the printed marker ('[1000]' -> m1000, 'a.' -> ma, '4.1.1' -> m4.1.1,
+  '[1a]' -> m1a, '8a.' -> m8a, 'I 01.' -> mI01); bullets and unmarked
   entries '{container}-i{nnn}'. The container is the list for top-level items and the parent item for sub-items
-  (nesting from the printed indent: an item indented further than the item above it is part of that item).
+  (nesting from the printed indent: an item indented further than the item above it is part of that item; a labelled
+  sub-criterion '8a.' / '[1a]' is part of the open item '8.' / '[1]' at any indent).
   Siblings with a repeated marker use ordinals (recorded).
 - Paragraph inside a list item (indented note under the item): '{item}-p{nnn}'.
 - Table or figure note: '{box}-n{nn}'.
@@ -38,10 +40,13 @@ class Minter:
 
 
 def marker_segment(marker: str):
-    m = re.fullmatch(r'\[(\d+)\]', marker)
+    m = re.fullmatch(r'\[(\d+[a-z]?|[A-Za-z]|[ivx]+)\]', marker)
     if m:
         return m.group(1)
-    m = re.fullmatch(r'\(?([a-z0-9]+)[.)]', marker)
+    m = re.fullmatch(r'([IE]) ?(\d{2})\.', marker)
+    if m:
+        return m.group(1) + m.group(2)
+    m = re.fullmatch(r'\(?([A-Za-z0-9]+)[.)]', marker)
     if m:
         return m.group(1)
     if re.fullmatch(r'\d+(?:\.\d+)+', marker):
@@ -83,12 +88,23 @@ def mint_children(node: dict, parent_id: str, minter: Minter, scope: str = None)
                 child['caption_id'] = minter.take(f"{child['id']}-cap")
 
 
+LETTERED = re.compile(r'(\[?)(\d+)[a-z]([.)\]])')
+
+
 def nest_items(lst: dict):
-    """Parent of each item: the nearest item above it with a smaller printed indent (3 pt tolerance)."""
+    """Parent of each item: the nearest item above it with a smaller printed indent (3 pt tolerance). A labelled
+    sub-criterion ('8a.', '[1a]') is part of the open item with its number in the same form ('8.', '[1]') at any
+    indent."""
     stack = []
     for it in lst['items']:
-        while stack and it['x0'] <= stack[-1]['x0'] + 3:
-            stack.pop()
+        m = LETTERED.fullmatch(it['marker'] or '')
+        base = m.group(1) + m.group(2) + m.group(3) if m else None
+        if base is not None and any(s['marker'] == base for s in stack):
+            while stack[-1]['marker'] != base:
+                stack.pop()
+        else:
+            while stack and it['x0'] <= stack[-1]['x0'] + 3:
+                stack.pop()
         it['parent'] = stack[-1] if stack else None
         stack.append(it)
 
