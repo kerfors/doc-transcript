@@ -1,4 +1,4 @@
-"""Lab appendix pilot, step 1: carry over the Towards CDISC lab panels and align them with the transcript.
+"""Lab appendix pilot, step 1: carry over the soa2usdm lab panels and align them with the transcript.
 
 Reads, per protocol:
   - soa2usdm-collections context/{pid}_protocol_context.json   panels[] (AI reading, page + quote)
