@@ -9,7 +9,9 @@ Writes, per protocol:
   {pid}_activity_review.csv          one line per Activity with details, plus one line per section for the details
                                      with no Activity
   {pid}_activity_review.json         the same lines with the details, quotes and checks behind them, for the review
-                                     page (activity_review_page.py)
+                                     page (activity_review_page.py) and for other pages that show Activity details
+                                     (published beside the graph; schema activity-details-view 1.0, join on the
+                                     Activity IRI in rows[].iri)
 DECISIONS_JSON is the protocol's review decisions sidecar ({pid}_activity_review_decisions.json, drafted on the review
 page): op accept or reject on an Activity line (target xact_id, optionally one entry_id for one link) or on a
 no-Activity section line (target no_activity_section). A decided link gets ct:ReviewStatus-accepted or -rejected and a
@@ -322,7 +324,8 @@ def main():
         w.writeheader()
         w.writerows(rows)
     used = {eid for r in jrows for eid in ([l["entry_id"] for l in r.get("links", [])] + r.get("entry_ids", []))}
-    review = {"protocol_id": pid, "file_iri": file_iri, "graph": base, "producer_commit": producer,
+    review = {"schema_name": "activity-details-view", "schema_version": "1.0",
+              "protocol_id": pid, "file_iri": file_iri, "graph": base, "producer_commit": producer,
               "decisions_file": f"{pid}_activity_review_decisions.json", "decisions": dec["decisions"], "rows": jrows,
               "entries": {e["entry_id"]: {
                   "kind": e["kind"], "label": e["label"], "pages": e["pages"], "attrs": e["attrs"],
