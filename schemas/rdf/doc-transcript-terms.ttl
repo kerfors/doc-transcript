@@ -276,7 +276,7 @@ ct:Alignment a rdfs:Class ; rdfs:label "Alignment" ;
 
 ct:Review a rdfs:Class ; rdfs:label "Review" ;
     rdfs:subClassOf prov:Activity ;
-    rdfs:comment "The reviewer's decision on one override (prov:wasAssociatedWith the reviewer as prov:Person)." .
+    rdfs:comment "The reviewer's decision on one override (prov:wasAssociatedWith the reviewer as prov:Person), or on one Activity link or no-Activity detail of an activity details graph (an entry of the protocol's decisions sidecar: ct:reviewOp, ct:reason, prov:endedAtTime)." .
 
 ct:operation a rdf:Property ; rdfs:label "operation" ;
     rdfs:comment "From an override to its operation (ct:OverrideOperation)." .
@@ -312,10 +312,10 @@ ct:overrideStatus a rdf:Property ; rdfs:label "override status" ;
     rdfs:comment "Status of an override at one alignment (ct:AlignmentOutcome): aligned, gap, invalid or superseded." .
 
 ct:reviewStatus a rdf:Property ; rdfs:label "review status" ;
-    rdfs:comment "From an override to the reviewer's decision (ct:ReviewStatus). Only accepted overrides are applied." .
+    rdfs:comment "From an override to the reviewer's decision (ct:ReviewStatus). Only accepted overrides are applied. In an activity details graph: from an Activity link (or a detail placed at no Activity) to its status: auto-accepted by the program, to review, or the reviewer's decision." .
 
 ct:review a rdf:Property ; rdfs:label "review" ;
-    rdfs:comment "From an override to its ct:Review activity." .
+    rdfs:comment "From an override, an Activity link or a detail to its ct:Review activity." .
 
 ct:joinsRow a rdf:Property ; rdfs:label "joins row" ;
     rdfs:comment "Reviewed view only: from a table row to the row before it, when both are lines of one printed row." .
@@ -327,7 +327,7 @@ ct:bandLabel a rdf:Property ; rdfs:label "band label" ;
     rdfs:comment "Private graph {M}/overrides/text: the printed band label of a band override." .
 
 ct:aiReason a rdf:Property ; rdfs:label "AI reason" ;
-    rdfs:comment "Private graph {M}/overrides/text: the model's reason for the proposal." .
+    rdfs:comment "Private graph {M}/overrides/text: the model's reason for the proposal. In an activity details graph (published): the link model's reason for its links, or for placing the detail at no Activity." .
 
 ct:effort a rdf:Property ; rdfs:label "effort" ;
     rdfs:comment "Model effort setting of an AI proposal." .
@@ -367,6 +367,10 @@ ct:Role-next a skos:Concept ; skos:inScheme ct:TargetRole ; skos:prefLabel "next
 ct:ReviewStatus a skos:ConceptScheme ; rdfs:label "Review status" .
 ct:ReviewStatus-accepted a skos:Concept ; skos:inScheme ct:ReviewStatus ; skos:prefLabel "accepted" .
 ct:ReviewStatus-rejected a skos:Concept ; skos:inScheme ct:ReviewStatus ; skos:prefLabel "rejected" .
+ct:ReviewStatus-autoAccepted a skos:Concept ; skos:inScheme ct:ReviewStatus ; skos:prefLabel "auto-accepted" ;
+    skos:definition "Activity details: every link to the Activity made or confirmed by program and every linked detail passes the evidence check; not seen by a reviewer." .
+ct:ReviewStatus-toReview a skos:Concept ; skos:inScheme ct:ReviewStatus ; skos:prefLabel "to review" ;
+    skos:definition "Activity details: not auto-accepted and not yet decided by a reviewer." .
 
 ct:AlignmentOutcome a skos:ConceptScheme ; rdfs:label "Alignment outcome" .
 ct:AlignmentOutcome-aligned a skos:Concept ; skos:inScheme ct:AlignmentOutcome ; skos:prefLabel "aligned" ;
@@ -377,3 +381,104 @@ ct:AlignmentOutcome-invalid a skos:Concept ; skos:inScheme ct:AlignmentOutcome ;
     skos:definition "Targets bound, but the operation does not fit them (e.g. rows in different table boxes)." .
 ct:AlignmentOutcome-superseded a skos:Concept ; skos:inScheme ct:AlignmentOutcome ; skos:prefLabel "superseded" ;
     skos:definition "The transcript already has what the override asks for (a rule took it over)." .
+
+# ============================================================== activity details (graph {M}/activity-details-v1, published)
+#
+# Details of the protocol (lab panels, measurements, instruments, cross references, ...) read by the Towards CDISC
+# protocol context, linked to the soa-tables Activity IRIs, each anchored to the quotes it rests on (activity_align.py,
+# activity_link.py, image_quote_check.py, activity_write.py). Labels, items, attributes and quotes are published
+# (decided 2026-12-07); the full transcript text is not.
+
+ct:ActivityDetails a rdfs:Class ; rdfs:label "Activity details" ;
+    rdfs:comment "The graph {M}/activity-details-v1 of one file: its details, their links to Activities and the run that made them (prov:wasGeneratedBy)." .
+
+ct:ActivityDetailReading a rdfs:Class ; rdfs:label "Activity detail reading" ;
+    rdfs:subClassOf oa:Annotation ;
+    rdfs:comment "One entry of the protocol context (oa:describing): label, items, attributes as read, the pages and sections it is printed in, its quotes (oa:hasTarget, ct:QuoteHashSelector) and its links to Activities. IRI {M}/activity-details-v1/{kind}-{nn}." .
+
+ct:ActivityLink a rdfs:Class ; rdfs:label "Activity link" ;
+    rdfs:comment "From a detail to one soa-tables Activity (ct:activity): how it was made (ct:linkBy), its scope (whole detail or some items), the program check that confirmed an AI proposal, and its review status. IRI {detail}/activity/{u-tNN-rNN}." .
+
+ct:DetailItem a rdfs:Class ; rdfs:label "Detail item" ;
+    rdfs:comment "One item of a detail as read (an analyte of a panel, a component of a measurement): ct:text, ct:position, ct:evidenceStatus. IRI {detail}/item/{n}." .
+
+ct:aboutFile a rdf:Property ; rdfs:label "about file" ;
+    rdfs:comment "From an activity details graph to the file of record it reads." .
+ct:detailKind a rdf:Property ; rdfs:label "detail kind" ; rdfs:comment "The entry kind of the protocol context (ct:DetailKind)." .
+ct:contextPointer a rdf:Property ; rdfs:label "context pointer" ;
+    rdfs:comment "JSON pointer of the entry in the protocol context file (e.g. /panels/3)." .
+ct:attributesJson a rdf:Property ; rdfs:label "attributes JSON" ;
+    rdfs:comment "The entry's other attributes as read (specimen, lab, purpose, ...), as one JSON object." .
+ct:hasItem a rdf:Property ; rdfs:label "has item" ; rdfs:comment "From a detail to one of its items (ct:DetailItem)." .
+ct:inSection a rdf:Property ; rdfs:label "in section" ;
+    rdfs:comment "From a detail to the transcript section it is printed in (structure graph IRI)." .
+ct:inTocEntry a rdf:Property ; rdfs:label "in TOC entry" ;
+    rdfs:comment "From a detail on an image-only page to the table of contents entry in force on that page." .
+ct:forActivityLink a rdf:Property ; rdfs:label "for activity link" ; rdfs:comment "From a detail to one of its ct:ActivityLink nodes." .
+ct:activity a rdf:Property ; rdfs:label "activity" ; rdfs:comment "From an Activity link to the soa-tables Activity IRI ({M}/soa-tables-v1/u-tNN-rNN)." .
+ct:linkBy a rdf:Property ; rdfs:label "link by" ; rdfs:comment "How the link was made (ct:LinkBy)." .
+ct:scope a rdf:Property ; rdfs:label "scope" ; rdfs:comment "Whether the link holds for the whole detail or for some of its items (ct:Scope); the items are given with ct:item." .
+ct:item a rdf:Property ; rdfs:label "item" ; rdfs:comment "From an Activity link of scope items to a linked ct:DetailItem." .
+ct:programCheck a rdf:Property ; rdfs:label "program check" ;
+    rdfs:comment "On an AI-proposed Activity link: the program check that confirmed it (words of the detail in the Activity name, Activity name in the detail, label initials, panel under a generic laboratory Activity)." .
+ct:noScheduledActivity a rdf:Property ; rdfs:label "no scheduled activity" ;
+    rdfs:comment "On a detail the link model placed at no SoA Activity: why (ct:NoActivity)." .
+ct:evidenceStatus a rdf:Property ; rdfs:label "evidence status" ;
+    rdfs:comment "Where a quote or item of a detail was found (ct:EvidenceStatus)." .
+ct:foundIn a rdf:Property ; rdfs:label "found in" ;
+    rdfs:comment "From a quote or item of a detail to the transcript element it was found in, at the producer commit of the transcription read." .
+ct:sha256 a rdf:Property ; rdfs:label "sha256" ; rdfs:comment "SHA-256 of an input file read by the run." .
+ct:alignRuleVersion a rdf:Property ; rdfs:label "align rule version" ; rdfs:comment "Version of activity_align.py's rules." .
+ct:linkModel a rdf:Property ; rdfs:label "link model" ; rdfs:comment "The model that proposed links for details without a program link." .
+ct:linkPromptSha256 a rdf:Property ; rdfs:label "link prompt SHA-256" .
+ct:linkRequestId a rdf:Property ; rdfs:label "link request id" .
+ct:imageCheckModel a rdf:Property ; rdfs:label "image check model" ;
+    rdfs:comment "The model that confirmed quotes and items on image-only pages (verdict only; its reading is not data)." .
+ct:imageCheckPromptSha256 a rdf:Property ; rdfs:label "image check prompt SHA-256" .
+ct:imageCheckRequestId a rdf:Property ; rdfs:label "image check request id" .
+ct:reviewOp a rdf:Property ; rdfs:label "review op" ; rdfs:comment "The reviewer's decision in a ct:Review of activity details (ct:ReviewOp)." .
+ct:reason a rdf:Property ; rdfs:label "reason" ; rdfs:comment "The reviewer's reason, as written in the decisions sidecar." .
+
+ct:DetailKind a skos:ConceptScheme ; rdfs:label "Detail kind" .
+ct:DetailKind-panels a skos:Concept ; skos:inScheme ct:DetailKind ; skos:prefLabel "laboratory panel" .
+ct:DetailKind-measurements a skos:Concept ; skos:inScheme ct:DetailKind ; skos:prefLabel "measurement" .
+ct:DetailKind-instruments a skos:Concept ; skos:inScheme ct:DetailKind ; skos:prefLabel "instrument (questionnaire, scale)" .
+ct:DetailKind-lab_and_purpose a skos:Concept ; skos:inScheme ct:DetailKind ; skos:prefLabel "laboratory and purpose" .
+ct:DetailKind-cross_references a skos:Concept ; skos:inScheme ct:DetailKind ; skos:prefLabel "cross reference from an SoA note" .
+ct:DetailKind-immunogenicity a skos:Concept ; skos:inScheme ct:DetailKind ; skos:prefLabel "immunogenicity measure" .
+ct:DetailKind-endpoint_assays a skos:Concept ; skos:inScheme ct:DetailKind ; skos:prefLabel "endpoint assay" .
+ct:DetailKind-genetic_testing a skos:Concept ; skos:inScheme ct:DetailKind ; skos:prefLabel "genetic testing" .
+
+ct:LinkBy a skos:ConceptScheme ; rdfs:label "Link by" .
+ct:LinkBy-nameMatch a skos:Concept ; skos:inScheme ct:LinkBy ; skos:prefLabel "name match" ;
+    skos:definition "The entry names its SoA activity; the name equals an Activity name or name variation (letters and digits, lower case)." .
+ct:LinkBy-soaNote a skos:Concept ; skos:inScheme ct:LinkBy ; skos:prefLabel "SoA note" ;
+    skos:definition "A cross reference whose SoA note text matches a consolidated note; linked to the Activities the note refers to." .
+ct:LinkBy-nameRule a skos:Concept ; skos:inScheme ct:LinkBy ; skos:prefLabel "name rule 1.0.0" ;
+    skos:definition "A panel linked to SoA rows by the Towards CDISC panel name rule 1.0.0 (panel context members)." .
+ct:LinkBy-aiProposal a skos:Concept ; skos:inScheme ct:LinkBy ; skos:prefLabel "AI proposal" ;
+    skos:definition "Proposed by the link model for an entry without a program link; confirmed by program check (ct:programCheck) or by review." .
+
+ct:Scope a skos:ConceptScheme ; rdfs:label "Link scope" .
+ct:Scope-whole a skos:Concept ; skos:inScheme ct:Scope ; skos:prefLabel "whole detail" .
+ct:Scope-items a skos:Concept ; skos:inScheme ct:Scope ; skos:prefLabel "some items" .
+
+ct:NoActivity a skos:ConceptScheme ; rdfs:label "No activity reason" .
+ct:NoActivity-conditional a skos:Concept ; skos:inScheme ct:NoActivity ; skos:prefLabel "conditional (done only if a condition occurs)" .
+ct:NoActivity-not_scheduled_in_the_SoA a skos:Concept ; skos:inScheme ct:NoActivity ; skos:prefLabel "not scheduled in the SoA" .
+ct:NoActivity-eligibility_only a skos:Concept ; skos:inScheme ct:NoActivity ; skos:prefLabel "eligibility only" .
+ct:NoActivity-unsure a skos:Concept ; skos:inScheme ct:NoActivity ; skos:prefLabel "unsure" .
+
+ct:EvidenceStatus a skos:ConceptScheme ; rdfs:label "Evidence status" .
+ct:EvidenceStatus-found a skos:Concept ; skos:inScheme ct:EvidenceStatus ; skos:prefLabel "found in the transcript" .
+ct:EvidenceStatus-foundInSoaTables a skos:Concept ; skos:inScheme ct:EvidenceStatus ; skos:prefLabel "found in soa-tables" ;
+    skos:definition "On an SoA page, not in the transcript (the SoA box is left to soa-tables), found in the soa-tables extraction of that page." .
+ct:EvidenceStatus-foundOnPageImage a skos:Concept ; skos:inScheme ct:EvidenceStatus ; skos:prefLabel "confirmed on the page image" ;
+    skos:definition "On an image-only page: the image check model answered that the text is printed there verbatim." .
+ct:EvidenceStatus-foundOnOtherPage a skos:Concept ; skos:inScheme ct:EvidenceStatus ; skos:prefLabel "found on the page before or after" .
+ct:EvidenceStatus-imagePage a skos:Concept ; skos:inScheme ct:EvidenceStatus ; skos:prefLabel "on an image-only page, not confirmed" .
+ct:EvidenceStatus-notFound a skos:Concept ; skos:inScheme ct:EvidenceStatus ; skos:prefLabel "not found" .
+
+ct:ReviewOp a skos:ConceptScheme ; rdfs:label "Review op" .
+ct:ReviewOp-accept a skos:Concept ; skos:inScheme ct:ReviewOp ; skos:prefLabel "accept" .
+ct:ReviewOp-reject a skos:Concept ; skos:inScheme ct:ReviewOp ; skos:prefLabel "reject" .

@@ -25,6 +25,9 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <table>
 <tr><th>Term</th><th>Label</th><th>Relation</th><th>Definition</th></tr>
 <tr id="AIProposal"><td><code>ct:AIProposal</code></td><td>AI proposal</td><td>subClassOf <a href="http://www.w3.org/ns/prov#Activity">prov:Activity</a></td><td>One model request that proposed overrides: model (prov:wasAssociatedWith), effort, prompt file and hash, proposer commit, request id, and the transcription and producer commit it read.</td></tr>
+<tr id="ActivityDetailReading"><td><code>ct:ActivityDetailReading</code></td><td>Activity detail reading</td><td>subClassOf <a href="http://www.w3.org/ns/oa#Annotation">oa:Annotation</a></td><td>One entry of the protocol context (oa:describing): label, items, attributes as read, the pages and sections it is printed in, its quotes (oa:hasTarget, ct:QuoteHashSelector) and its links to Activities. IRI {M}/activity-details-v1/{kind}-{nn}.</td></tr>
+<tr id="ActivityDetails"><td><code>ct:ActivityDetails</code></td><td>Activity details</td><td></td><td>The graph {M}/activity-details-v1 of one file: its details, their links to Activities and the run that made them (prov:wasGeneratedBy).</td></tr>
+<tr id="ActivityLink"><td><code>ct:ActivityLink</code></td><td>Activity link</td><td></td><td>From a detail to one soa-tables Activity (ct:activity): how it was made (ct:linkBy), its scope (whole detail or some items), the program check that confirmed an AI proposal, and its review status. IRI {detail}/activity/{u-tNN-rNN}.</td></tr>
 <tr id="Alignment"><td><code>ct:Alignment</code></td><td>Alignment</td><td>subClassOf <a href="http://www.w3.org/ns/prov#Activity">prov:Activity</a></td><td>One run of the aligner (a program) against the transcription built at one producer commit. Produces one ct:binding per target and one status per override.</td></tr>
 <tr id="AppendedPage"><td><code>ct:AppendedPage</code></td><td>Appended page</td><td></td><td>A page appended to the document by the registry or system, e.g. an e-signature page. Part of the file from position 3.</td></tr>
 <tr id="BodyMatter"><td><code>ct:BodyMatter</code></td><td>Body matter</td><td>subClassOf <a href="http://purl.org/spar/doco/BodyMatter">doco:BodyMatter</a></td><td>Content from the first numbered section. Part of the file at position 2.</td></tr>
@@ -32,6 +35,7 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="BoxNote"><td><code>ct:BoxNote</code></td><td>Box note</td><td>subClassOf <a href="http://purl.org/spar/doco/Footnote">doco:Footnote</a></td><td>A note printed under a table or figure box. Text in ct:text (text graph).</td></tr>
 <tr id="CellGroup"><td><code>ct:CellGroup</code></td><td>Cell group</td><td></td><td>A group of items inside one cell, headed by a bold sub-label (ct:label).</td></tr>
 <tr id="CoverPage"><td><code>ct:CoverPage</code></td><td>Cover page</td><td></td><td>Registry cover page printed before the protocol (page 1 without the running header). Part of the file at position 0; its text as ct:rawText in the text graph.</td></tr>
+<tr id="DetailItem"><td><code>ct:DetailItem</code></td><td>Detail item</td><td></td><td>One item of a detail as read (an analyte of a panel, a component of a measurement): ct:text, ct:position, ct:evidenceStatus. IRI {detail}/item/{n}.</td></tr>
 <tr id="FigureBox"><td><code>ct:FigureBox</code></td><td>Figure box</td><td>subClassOf <a href="http://purl.org/spar/doco/FigureBox">doco:FigureBox</a></td><td>A figure with its caption and notes; content not transcribed (ct:rawText in the text graph).</td></tr>
 <tr id="FramedText"><td><code>ct:FramedText</code></td><td>Framed text</td><td>subClassOf <a href="#TableBox">ct:TableBox</a></td><td>Added type on a ruled box with one row and one single-line cell: a framed heading, not a table.</td></tr>
 <tr id="FrontMatter"><td><code>ct:FrontMatter</code></td><td>Front matter</td><td>subClassOf <a href="http://purl.org/spar/doco/FrontMatter">doco:FrontMatter</a></td><td>Content before the first numbered section (title page, TOC, synopsis as printed). Part of the file at position 1.</td></tr>
@@ -44,7 +48,7 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="Paragraph"><td><code>ct:Paragraph</code></td><td>Paragraph</td><td>subClassOf <a href="http://purl.org/spar/doco/Paragraph">doco:Paragraph</a></td><td>A block of running text. Text in ct:text (text graph).</td></tr>
 <tr id="QuoteHashSelector"><td><code>ct:QuoteHashSelector</code></td><td>Quote hash selector</td><td></td><td>Refines a page selector of an override target: ct:quoteSha256 and ct:quoteLength of the start of the element&#x27;s printed text (letters and digits only, lower case), and ct:occurrence when several elements on the page match. Carries no text; the exact quote (oa:TextQuoteSelector) is only in the private graph {M}/overrides/text.</td></tr>
 <tr id="Redaction"><td><code>ct:Redaction</code></td><td>Redaction</td><td></td><td>A redacted area as printed, with its printed label (e.g. &#x27;CCI&#x27;) if any.</td></tr>
-<tr id="Review"><td><code>ct:Review</code></td><td>Review</td><td>subClassOf <a href="http://www.w3.org/ns/prov#Activity">prov:Activity</a></td><td>The reviewer&#x27;s decision on one override (prov:wasAssociatedWith the reviewer as prov:Person).</td></tr>
+<tr id="Review"><td><code>ct:Review</code></td><td>Review</td><td>subClassOf <a href="http://www.w3.org/ns/prov#Activity">prov:Activity</a></td><td>The reviewer&#x27;s decision on one override (prov:wasAssociatedWith the reviewer as prov:Person), or on one Activity link or no-Activity detail of an activity details graph (an entry of the protocol&#x27;s decisions sidecar: ct:reviewOp, ct:reason, prov:endedAtTime).</td></tr>
 <tr id="RowGroup"><td><code>ct:RowGroup</code></td><td>Row group</td><td>subClassOf <a href="#TableRow">ct:TableRow</a></td><td>Added type on a band row: one cell spanning all columns with text (e.g. &#x27;Primary&#x27;). Following rows point to it with ct:rowGroup.</td></tr>
 <tr id="Section"><td><code>ct:Section</code></td><td>Section</td><td>subClassOf <a href="http://purl.org/spar/doco/Section">doco:Section</a></td><td>A printed heading and what follows it up to the next heading of the same or higher level. Number in dct:identifier, heading in dct:title. The section titled &#x27;Table of Contents&#x27; is also typed doco:TableOfContents.</td></tr>
 <tr id="SoaTablesExtent"><td><code>ct:SoaTablesExtent</code></td><td>Box placed from soa-tables</td><td>subClassOf <a href="#TableBox">ct:TableBox</a></td><td>Added type on a table box on image pages (ct:ImagePage), where the layout gives no box: its pages are the image pages in the page range of the soa-tables table it links to (dct:hasPart) that no other box covers. Part of the section that encloses those pages, else of the front or body matter; no ct:position, as the page content is not read. No raw text.</td></tr>
@@ -58,29 +62,50 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <h2>Properties</h2>
 <table>
 <tr><th>Term</th><th>Label</th><th>Relation</th><th>Definition</th></tr>
+<tr id="aboutFile"><td><code>ct:aboutFile</code></td><td>about file</td><td></td><td>From an activity details graph to the file of record it reads.</td></tr>
 <tr id="aboutStudy"><td><code>ct:aboutStudy</code></td><td>about study</td><td></td><td>From the transcription to the soa-tables study IRI.</td></tr>
-<tr id="aiReason"><td><code>ct:aiReason</code></td><td>AI reason</td><td></td><td>Private graph {M}/overrides/text: the model&#x27;s reason for the proposal.</td></tr>
+<tr id="activity"><td><code>ct:activity</code></td><td>activity</td><td></td><td>From an Activity link to the soa-tables Activity IRI ({M}/soa-tables-v1/u-tNN-rNN).</td></tr>
+<tr id="aiReason"><td><code>ct:aiReason</code></td><td>AI reason</td><td></td><td>Private graph {M}/overrides/text: the model&#x27;s reason for the proposal. In an activity details graph (published): the link model&#x27;s reason for its links, or for placing the detail at no Activity.</td></tr>
+<tr id="alignRuleVersion"><td><code>ct:alignRuleVersion</code></td><td>align rule version</td><td></td><td>Version of activity_align.py&#x27;s rules.</td></tr>
 <tr id="alignment"><td><code>ct:alignment</code></td><td>alignment</td><td></td><td>Outcome of a binding (ct:AlignmentOutcome).</td></tr>
 <tr id="alignmentResult"><td><code>ct:alignmentResult</code></td><td>alignment result</td><td></td><td>From an override to its status at one alignment (ct:overrideStatus).</td></tr>
 <tr id="anchor"><td><code>ct:anchor</code></td><td>anchor</td><td>range <a href="http://www.w3.org/ns/oa#SpecificResource">oa:SpecificResource</a></td><td>One per page: an oa:SpecificResource on the file with an oa:FragmentSelector (page=n) refined by an oa:TextQuoteSelector holding the printed text (D11).</td></tr>
+<tr id="attributesJson"><td><code>ct:attributesJson</code></td><td>attributes JSON</td><td></td><td>The entry&#x27;s other attributes as read (specimen, lab, purpose, ...), as one JSON object.</td></tr>
 <tr id="bandLabel"><td><code>ct:bandLabel</code></td><td>band label</td><td></td><td>Private graph {M}/overrides/text: the printed band label of a band override.</td></tr>
 <tr id="binding"><td><code>ct:binding</code></td><td>binding</td><td></td><td>From an override target to its binding at one producer commit: ct:producerCommit, ct:alignment, and ct:element when aligned.</td></tr>
 <tr id="colSpan"><td><code>ct:colSpan</code></td><td>column span</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>Number of columns a merged cell covers; stated when more than 1.</td></tr>
+<tr id="contextPointer"><td><code>ct:contextPointer</code></td><td>context pointer</td><td></td><td>JSON pointer of the entry in the protocol context file (e.g. /panels/3).</td></tr>
 <tr id="continuesRow"><td><code>ct:continuesRow</code></td><td>continues row</td><td></td><td>From the first data row on a continuation page, printed with an empty first cell, to the last data row of the page before: the printed row is split by the page break. Cell texts are not merged.</td></tr>
+<tr id="detailKind"><td><code>ct:detailKind</code></td><td>detail kind</td><td></td><td>The entry kind of the protocol context (ct:DetailKind).</td></tr>
 <tr id="effort"><td><code>ct:effort</code></td><td>effort</td><td></td><td>Model effort setting of an AI proposal.</td></tr>
 <tr id="element"><td><code>ct:element</code></td><td>element</td><td></td><td>From a binding to the transcript element IRI the target resolved to at that producer commit.</td></tr>
+<tr id="evidenceStatus"><td><code>ct:evidenceStatus</code></td><td>evidence status</td><td></td><td>Where a quote or item of a detail was found (ct:EvidenceStatus).</td></tr>
 <tr id="expectedClass"><td><code>ct:expectedClass</code></td><td>expected class</td><td></td><td>From an override target to the ct: class the bound element must have.</td></tr>
 <tr id="firstPage"><td><code>ct:firstPage</code></td><td>first page</td><td></td><td>The first page of an element printed on more than one page (D4).</td></tr>
+<tr id="forActivityLink"><td><code>ct:forActivityLink</code></td><td>for activity link</td><td></td><td>From a detail to one of its ct:ActivityLink nodes.</td></tr>
+<tr id="foundIn"><td><code>ct:foundIn</code></td><td>found in</td><td></td><td>From a quote or item of a detail to the transcript element it was found in, at the producer commit of the transcription read.</td></tr>
+<tr id="hasItem"><td><code>ct:hasItem</code></td><td>has item</td><td></td><td>From a detail to one of its items (ct:DetailItem).</td></tr>
+<tr id="imageCheckModel"><td><code>ct:imageCheckModel</code></td><td>image check model</td><td></td><td>The model that confirmed quotes and items on image-only pages (verdict only; its reading is not data).</td></tr>
+<tr id="imageCheckPromptSha256"><td><code>ct:imageCheckPromptSha256</code></td><td>image check prompt SHA-256</td><td></td><td></td></tr>
+<tr id="imageCheckRequestId"><td><code>ct:imageCheckRequestId</code></td><td>image check request id</td><td></td><td></td></tr>
 <tr id="inColumn"><td><code>ct:inColumn</code></td><td>in column</td><td></td><td>The column (first column for a merged cell) of a table cell.</td></tr>
+<tr id="inSection"><td><code>ct:inSection</code></td><td>in section</td><td></td><td>From a detail to the transcript section it is printed in (structure graph IRI).</td></tr>
+<tr id="inTocEntry"><td><code>ct:inTocEntry</code></td><td>in TOC entry</td><td></td><td>From a detail on an image-only page to the table of contents entry in force on that page.</td></tr>
 <tr id="isHeader"><td><code>ct:isHeader</code></td><td>is header</td><td>range <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a></td><td>True on a header row (every non-empty cell printed bold).</td></tr>
 <tr id="isRepeatedHeader"><td><code>ct:isRepeatedHeader</code></td><td>is repeated header</td><td>range <a href="http://www.w3.org/2001/XMLSchema#boolean">xsd:boolean</a></td><td>True on a header row reprinted at the top of a continuation page.</td></tr>
+<tr id="item"><td><code>ct:item</code></td><td>item</td><td></td><td>From an Activity link of scope items to a linked ct:DetailItem.</td></tr>
 <tr id="joinsRow"><td><code>ct:joinsRow</code></td><td>joins row</td><td></td><td>Reviewed view only: from a table row to the row before it, when both are lines of one printed row.</td></tr>
 <tr id="label"><td><code>ct:label</code></td><td>label</td><td></td><td>Printed label of a labelled item or a cell group (structure graph).</td></tr>
 <tr id="labelPrintedInCell"><td><code>ct:labelPrintedInCell</code></td><td>label printed in cell</td><td></td><td>Reviewed view only: from a band row made by an override to the cell or cell group where its label is printed. The cell text is not cut.</td></tr>
 <tr id="lastPage"><td><code>ct:lastPage</code></td><td>last page</td><td></td><td>The last page of an element printed on more than one page (D4).</td></tr>
 <tr id="leadText"><td><code>ct:leadText</code></td><td>lead text</td><td></td><td>Text before the first item group in a table cell (text graph).</td></tr>
+<tr id="linkBy"><td><code>ct:linkBy</code></td><td>link by</td><td></td><td>How the link was made (ct:LinkBy).</td></tr>
+<tr id="linkModel"><td><code>ct:linkModel</code></td><td>link model</td><td></td><td>The model that proposed links for details without a program link.</td></tr>
+<tr id="linkPromptSha256"><td><code>ct:linkPromptSha256</code></td><td>link prompt SHA-256</td><td></td><td></td></tr>
+<tr id="linkRequestId"><td><code>ct:linkRequestId</code></td><td>link request id</td><td></td><td></td></tr>
 <tr id="marker"><td><code>ct:marker</code></td><td>marker</td><td></td><td>Printed marker of a list item (&#x27;1.&#x27;, &#x27;a)&#x27;); not stated for bullets (structure graph).</td></tr>
 <tr id="nestedRedactions"><td><code>ct:nestedRedactions</code></td><td>nested redactions</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>Number of redactions inside a table box.</td></tr>
+<tr id="noScheduledActivity"><td><code>ct:noScheduledActivity</code></td><td>no scheduled activity</td><td></td><td>On a detail the link model placed at no SoA Activity: why (ct:NoActivity).</td></tr>
 <tr id="occurrence"><td><code>ct:occurrence</code></td><td>occurrence</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>The n-th matching element on the page in document order (table box, row position, column), when the quote matches more than one.</td></tr>
 <tr id="onPage"><td><code>ct:onPage</code></td><td>on page</td><td></td><td>The page (fabio:Page) of an element printed on one page (D4).</td></tr>
 <tr id="operation"><td><code>ct:operation</code></td><td>operation</td><td></td><td>From an override to its operation (ct:OverrideOperation).</td></tr>
@@ -92,22 +117,27 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="printedPageLabel"><td><code>ct:printedPageLabel</code></td><td>printed page label</td><td></td><td>Page number as printed in a TOC entry (structure graph).</td></tr>
 <tr id="printedTitle"><td><code>ct:printedTitle</code></td><td>printed title</td><td></td><td>Heading as printed in a TOC entry (structure graph).</td></tr>
 <tr id="producerCommit"><td><code>ct:producerCommit</code></td><td>producer commit</td><td></td><td>The doc-transcript commit whose code built the transcription. Element IRIs are minted by position and can change between producer commits.</td></tr>
+<tr id="programCheck"><td><code>ct:programCheck</code></td><td>program check</td><td></td><td>On an AI-proposed Activity link: the program check that confirmed it (words of the detail in the Activity name, Activity name in the detail, label initials, panel under a generic laboratory Activity).</td></tr>
 <tr id="promptFile"><td><code>ct:promptFile</code></td><td>prompt file</td><td></td><td>Path of the prompt file in doc-transcript used by an AI proposal.</td></tr>
 <tr id="promptSha256"><td><code>ct:promptSha256</code></td><td>prompt SHA-256</td><td></td><td>SHA-256 of the prompt file used by an AI proposal.</td></tr>
 <tr id="proposerCommit"><td><code>ct:proposerCommit</code></td><td>proposer commit</td><td></td><td>The doc-transcript commit of the proposal script.</td></tr>
 <tr id="quoteLength"><td><code>ct:quoteLength</code></td><td>quote length</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>Number of letters and digits hashed in ct:quoteSha256; 0 for a row with no text.</td></tr>
 <tr id="quoteSha256"><td><code>ct:quoteSha256</code></td><td>quote SHA-256</td><td></td><td>SHA-256 (hex) of the start of the element&#x27;s printed text, letters and digits only, lower case.</td></tr>
 <tr id="rawText"><td><code>ct:rawText</code></td><td>raw text</td><td></td><td>Layout text of an untranscribed box or the cover page, lines as printed (text graph).</td></tr>
+<tr id="reason"><td><code>ct:reason</code></td><td>reason</td><td></td><td>The reviewer&#x27;s reason, as written in the decisions sidecar.</td></tr>
 <tr id="redactionLabel"><td><code>ct:redactionLabel</code></td><td>redaction label</td><td></td><td>Label printed in a redacted area (structure graph).</td></tr>
 <tr id="refersToCollectionsCommit"><td><code>ct:refersToCollectionsCommit</code></td><td>refers to collections commit</td><td></td><td>The soa-tables-collections commit the transcription was built against (D14).</td></tr>
 <tr id="refersToGraph"><td><code>ct:refersToGraph</code></td><td>refers to graph</td><td></td><td>From the transcription to the soa-tables graph it links into.</td></tr>
 <tr id="requestId"><td><code>ct:requestId</code></td><td>request id</td><td></td><td>The API request id of an AI proposal.</td></tr>
-<tr id="review"><td><code>ct:review</code></td><td>review</td><td></td><td>From an override to its ct:Review activity.</td></tr>
-<tr id="reviewStatus"><td><code>ct:reviewStatus</code></td><td>review status</td><td></td><td>From an override to the reviewer&#x27;s decision (ct:ReviewStatus). Only accepted overrides are applied.</td></tr>
+<tr id="review"><td><code>ct:review</code></td><td>review</td><td></td><td>From an override, an Activity link or a detail to its ct:Review activity.</td></tr>
+<tr id="reviewOp"><td><code>ct:reviewOp</code></td><td>review op</td><td></td><td>The reviewer&#x27;s decision in a ct:Review of activity details (ct:ReviewOp).</td></tr>
+<tr id="reviewStatus"><td><code>ct:reviewStatus</code></td><td>review status</td><td></td><td>From an override to the reviewer&#x27;s decision (ct:ReviewStatus). Only accepted overrides are applied. In an activity details graph: from an Activity link (or a detail placed at no Activity) to its status: auto-accepted by the program, to review, or the reviewer&#x27;s decision.</td></tr>
 <tr id="role"><td><code>ct:role</code></td><td>role</td><td></td><td>From an override target to its role in the operation (ct:TargetRole).</td></tr>
 <tr id="rowGroup"><td><code>ct:rowGroup</code></td><td>row group</td><td></td><td>From a data row to the band row (ct:RowGroup) it belongs to.</td></tr>
 <tr id="rowSpan"><td><code>ct:rowSpan</code></td><td>row span</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>Number of rows a merged cell covers; stated when more than 1.</td></tr>
 <tr id="runningHeader"><td><code>ct:runningHeader</code></td><td>running header</td><td></td><td>On a fabio:Page: its running header text (text graph).</td></tr>
+<tr id="scope"><td><code>ct:scope</code></td><td>scope</td><td></td><td>Whether the link holds for the whole detail or for some of its items (ct:Scope); the items are given with ct:item.</td></tr>
+<tr id="sha256"><td><code>ct:sha256</code></td><td>sha256</td><td></td><td>SHA-256 of an input file read by the run.</td></tr>
 <tr id="tableProbe"><td><code>ct:tableProbe</code></td><td>table probe</td><td></td><td>On a table box the probe did not transcribe as a table: the kind it found.</td></tr>
 <tr id="text"><td><code>ct:text</code></td><td>text</td><td></td><td>Printed text, whitespace collapsed. Text graph, except on ct:BoxCaption (structure graph) (D6).</td></tr>
 <tr id="textNormalization"><td><code>ct:textNormalization</code></td><td>text normalization</td><td></td><td>How printed text was normalised before it was recorded (D14).</td></tr>
@@ -123,17 +153,51 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="AlignmentOutcome-gap"><td><code>ct:AlignmentOutcome-gap</code></td><td>gap</td><td>inScheme <a href="#AlignmentOutcome">ct:AlignmentOutcome</a></td><td></td></tr>
 <tr id="AlignmentOutcome-invalid"><td><code>ct:AlignmentOutcome-invalid</code></td><td>invalid</td><td>inScheme <a href="#AlignmentOutcome">ct:AlignmentOutcome</a></td><td></td></tr>
 <tr id="AlignmentOutcome-superseded"><td><code>ct:AlignmentOutcome-superseded</code></td><td>superseded</td><td>inScheme <a href="#AlignmentOutcome">ct:AlignmentOutcome</a></td><td></td></tr>
+<tr id="DetailKind"><td><code>ct:DetailKind</code></td><td>Detail kind</td><td></td><td></td></tr>
+<tr id="DetailKind-cross_references"><td><code>ct:DetailKind-cross_references</code></td><td>cross reference from an SoA note</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
+<tr id="DetailKind-endpoint_assays"><td><code>ct:DetailKind-endpoint_assays</code></td><td>endpoint assay</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
+<tr id="DetailKind-genetic_testing"><td><code>ct:DetailKind-genetic_testing</code></td><td>genetic testing</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
+<tr id="DetailKind-immunogenicity"><td><code>ct:DetailKind-immunogenicity</code></td><td>immunogenicity measure</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
+<tr id="DetailKind-instruments"><td><code>ct:DetailKind-instruments</code></td><td>instrument (questionnaire, scale)</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
+<tr id="DetailKind-lab_and_purpose"><td><code>ct:DetailKind-lab_and_purpose</code></td><td>laboratory and purpose</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
+<tr id="DetailKind-measurements"><td><code>ct:DetailKind-measurements</code></td><td>measurement</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
+<tr id="DetailKind-panels"><td><code>ct:DetailKind-panels</code></td><td>laboratory panel</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
+<tr id="EvidenceStatus"><td><code>ct:EvidenceStatus</code></td><td>Evidence status</td><td></td><td></td></tr>
+<tr id="EvidenceStatus-found"><td><code>ct:EvidenceStatus-found</code></td><td>found in the transcript</td><td>inScheme <a href="#EvidenceStatus">ct:EvidenceStatus</a></td><td></td></tr>
+<tr id="EvidenceStatus-foundInSoaTables"><td><code>ct:EvidenceStatus-foundInSoaTables</code></td><td>found in soa-tables</td><td>inScheme <a href="#EvidenceStatus">ct:EvidenceStatus</a></td><td></td></tr>
+<tr id="EvidenceStatus-foundOnOtherPage"><td><code>ct:EvidenceStatus-foundOnOtherPage</code></td><td>found on the page before or after</td><td>inScheme <a href="#EvidenceStatus">ct:EvidenceStatus</a></td><td></td></tr>
+<tr id="EvidenceStatus-foundOnPageImage"><td><code>ct:EvidenceStatus-foundOnPageImage</code></td><td>confirmed on the page image</td><td>inScheme <a href="#EvidenceStatus">ct:EvidenceStatus</a></td><td></td></tr>
+<tr id="EvidenceStatus-imagePage"><td><code>ct:EvidenceStatus-imagePage</code></td><td>on an image-only page, not confirmed</td><td>inScheme <a href="#EvidenceStatus">ct:EvidenceStatus</a></td><td></td></tr>
+<tr id="EvidenceStatus-notFound"><td><code>ct:EvidenceStatus-notFound</code></td><td>not found</td><td>inScheme <a href="#EvidenceStatus">ct:EvidenceStatus</a></td><td></td></tr>
+<tr id="LinkBy"><td><code>ct:LinkBy</code></td><td>Link by</td><td></td><td></td></tr>
+<tr id="LinkBy-aiProposal"><td><code>ct:LinkBy-aiProposal</code></td><td>AI proposal</td><td>inScheme <a href="#LinkBy">ct:LinkBy</a></td><td></td></tr>
+<tr id="LinkBy-nameMatch"><td><code>ct:LinkBy-nameMatch</code></td><td>name match</td><td>inScheme <a href="#LinkBy">ct:LinkBy</a></td><td></td></tr>
+<tr id="LinkBy-nameRule"><td><code>ct:LinkBy-nameRule</code></td><td>name rule 1.0.0</td><td>inScheme <a href="#LinkBy">ct:LinkBy</a></td><td></td></tr>
+<tr id="LinkBy-soaNote"><td><code>ct:LinkBy-soaNote</code></td><td>SoA note</td><td>inScheme <a href="#LinkBy">ct:LinkBy</a></td><td></td></tr>
+<tr id="NoActivity"><td><code>ct:NoActivity</code></td><td>No activity reason</td><td></td><td></td></tr>
+<tr id="NoActivity-conditional"><td><code>ct:NoActivity-conditional</code></td><td>conditional (done only if a condition occurs)</td><td>inScheme <a href="#NoActivity">ct:NoActivity</a></td><td></td></tr>
+<tr id="NoActivity-eligibility_only"><td><code>ct:NoActivity-eligibility_only</code></td><td>eligibility only</td><td>inScheme <a href="#NoActivity">ct:NoActivity</a></td><td></td></tr>
+<tr id="NoActivity-not_scheduled_in_the_SoA"><td><code>ct:NoActivity-not_scheduled_in_the_SoA</code></td><td>not scheduled in the SoA</td><td>inScheme <a href="#NoActivity">ct:NoActivity</a></td><td></td></tr>
+<tr id="NoActivity-unsure"><td><code>ct:NoActivity-unsure</code></td><td>unsure</td><td>inScheme <a href="#NoActivity">ct:NoActivity</a></td><td></td></tr>
 <tr id="Op-bandFromCell"><td><code>ct:Op-bandFromCell</code></td><td>band from cell</td><td>inScheme <a href="#OverrideOperation">ct:OverrideOperation</a></td><td></td></tr>
 <tr id="Op-joinRows"><td><code>ct:Op-joinRows</code></td><td>join rows</td><td>inScheme <a href="#OverrideOperation">ct:OverrideOperation</a></td><td></td></tr>
 <tr id="Op-markRowGroup"><td><code>ct:Op-markRowGroup</code></td><td>mark row group</td><td>inScheme <a href="#OverrideOperation">ct:OverrideOperation</a></td><td></td></tr>
 <tr id="OverrideOperation"><td><code>ct:OverrideOperation</code></td><td>Override operation</td><td></td><td></td></tr>
+<tr id="ReviewOp"><td><code>ct:ReviewOp</code></td><td>Review op</td><td></td><td></td></tr>
+<tr id="ReviewOp-accept"><td><code>ct:ReviewOp-accept</code></td><td>accept</td><td>inScheme <a href="#ReviewOp">ct:ReviewOp</a></td><td></td></tr>
+<tr id="ReviewOp-reject"><td><code>ct:ReviewOp-reject</code></td><td>reject</td><td>inScheme <a href="#ReviewOp">ct:ReviewOp</a></td><td></td></tr>
 <tr id="ReviewStatus"><td><code>ct:ReviewStatus</code></td><td>Review status</td><td></td><td></td></tr>
 <tr id="ReviewStatus-accepted"><td><code>ct:ReviewStatus-accepted</code></td><td>accepted</td><td>inScheme <a href="#ReviewStatus">ct:ReviewStatus</a></td><td></td></tr>
+<tr id="ReviewStatus-autoAccepted"><td><code>ct:ReviewStatus-autoAccepted</code></td><td>auto-accepted</td><td>inScheme <a href="#ReviewStatus">ct:ReviewStatus</a></td><td></td></tr>
 <tr id="ReviewStatus-rejected"><td><code>ct:ReviewStatus-rejected</code></td><td>rejected</td><td>inScheme <a href="#ReviewStatus">ct:ReviewStatus</a></td><td></td></tr>
+<tr id="ReviewStatus-toReview"><td><code>ct:ReviewStatus-toReview</code></td><td>to review</td><td>inScheme <a href="#ReviewStatus">ct:ReviewStatus</a></td><td></td></tr>
 <tr id="Role-band"><td><code>ct:Role-band</code></td><td>band</td><td>inScheme <a href="#TargetRole">ct:TargetRole</a></td><td></td></tr>
 <tr id="Role-first"><td><code>ct:Role-first</code></td><td>first</td><td>inScheme <a href="#TargetRole">ct:TargetRole</a></td><td></td></tr>
 <tr id="Role-member"><td><code>ct:Role-member</code></td><td>member</td><td>inScheme <a href="#TargetRole">ct:TargetRole</a></td><td></td></tr>
 <tr id="Role-next"><td><code>ct:Role-next</code></td><td>next</td><td>inScheme <a href="#TargetRole">ct:TargetRole</a></td><td></td></tr>
+<tr id="Scope"><td><code>ct:Scope</code></td><td>Link scope</td><td></td><td></td></tr>
+<tr id="Scope-items"><td><code>ct:Scope-items</code></td><td>some items</td><td>inScheme <a href="#Scope">ct:Scope</a></td><td></td></tr>
+<tr id="Scope-whole"><td><code>ct:Scope-whole</code></td><td>whole detail</td><td>inScheme <a href="#Scope">ct:Scope</a></td><td></td></tr>
 <tr id="TargetRole"><td><code>ct:TargetRole</code></td><td>Override target role</td><td></td><td></td></tr>
 <tr id="TranscriptStatus"><td><code>ct:TranscriptStatus</code></td><td>Transcript status</td><td></td><td></td></tr>
 <tr id="TranscriptStatus-not_transcribed"><td><code>ct:TranscriptStatus-not_transcribed</code></td><td>not transcribed</td><td>inScheme <a href="#TranscriptStatus">ct:TranscriptStatus</a></td><td></td></tr>
