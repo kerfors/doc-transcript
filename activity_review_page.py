@@ -116,6 +116,7 @@ main{display:grid;grid-template-columns:minmax(0,34%) minmax(0,30%) minmax(0,1fr
 .q:hover{background:#eef3fa}.q.sel{border-left-color:var(--sel);background:#fff4d6}
 .st{font-size:11px;color:var(--muted)}.st.notFound,.st.imagePage{color:var(--bad)}
 .small{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
+.items{margin:6px 0;padding:4px 8px;border-left:3px solid var(--muted)}.items .ih{font-size:12px;font-weight:600}.items ul{margin:2px 0 0 18px;padding:0;font-size:13px}.items li.out{color:var(--muted);text-decoration:line-through}
 button{font:inherit;font-size:12px;padding:3px 9px;border:1px solid var(--line);border-radius:4px;background:#fff;cursor:pointer}
 button.acc{border-color:var(--ok);color:var(--ok)}button.rej{border-color:var(--bad);color:var(--bad)}
 input,textarea{font:inherit;font-size:12px;width:100%;border:1px solid var(--line);border-radius:4px;padding:4px}
@@ -182,7 +183,11 @@ function entryHtml(eid, link) {
   let h = `<div class="link"><b>${esc(e.kind)}: ${esc(e.label)}</b>`;
   if (link) h += `<div class="small">link: ${esc(link.by)}${link.program_check ? ', checked: ' + esc(link.program_check) : ''}; scope ${esc(link.scope)}${link.items.length ? ': ' + esc(link.items.map(k => e.items[k - 1].item).join(', ')) : ''}${link.basis_found ? '' : '; basis text not found'}</div>`;
   if (e.sections.length) h += `<div class="small">section: ${esc(e.sections.join('; '))}</div>`;
-  if (e.items.length) h += `<div class="small">items: ${e.items.map(it => `${esc(it.item)} <span class="st ${it.status}">[${it.status}]</span>`).join(', ')}</div>`;
+  if (e.items.length) {
+    const inc = k => !link || link.scope === 'whole' || link.items.includes(k + 1);
+    const n = link ? e.items.filter((it, k) => inc(k)).length : e.items.length;
+    h += `<div class="items"><div class="ih">Detail items: ${link ? `${n} of ${e.items.length} go with this Activity when accepted` : e.items.length}</div><ul>${e.items.map((it, k) => `<li class="${inc(k) ? '' : 'out'}">${esc(it.item)} <span class="st ${it.status}">[${it.status}]</span>${inc(k) ? '' : ' <span class="st">(not in this link)</span>'}</li>`).join('')}</ul></div>`;
+  }
   const at = Object.entries(e.attrs).filter(([k, v]) => v !== null && v !== '' && !(Array.isArray(v) && !v.length));
   if (at.length) h += `<div class="small">${at.map(([k, v]) => `${esc(k)}: ${esc(typeof v === 'object' ? JSON.stringify(v) : v)}`).join('<br>')}</div>`;
   if (e.ai_reason) h += `<div class="small"><i>AI: ${esc(e.ai_reason)}</i></div>`;
@@ -202,7 +207,7 @@ function show(i) {
     h += '<h3>Details the AI placed at no SoA Activity</h3>' + r.entry_ids.map(e => entryHtml(e, null)).join('');
   }
   h += `<h3>Decision</h3><input id="reason" placeholder="reason (optional)"><div style="margin:6px 0">
-    <button class="acc" id="bacc">accept ${r.kind === 'activity' ? 'all links' : '(no Activity is right)'}</button>
+    <button class="acc" id="bacc">accept ${r.kind === 'activity' ? 'all links and their detail items' : '(no Activity is right)'}</button>
     <button class="rej" id="brej">reject ${r.kind === 'activity' ? 'all links' : ''}</button>
     <button id="bundo">remove my drafts for this line</button></div>
     <h3>Draft for <code>${esc(D.decisions_file)}</code></h3>
