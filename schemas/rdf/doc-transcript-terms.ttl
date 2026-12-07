@@ -384,7 +384,7 @@ ct:AlignmentOutcome-superseded a skos:Concept ; skos:inScheme ct:AlignmentOutcom
 
 # ============================================================== activity details (graph {M}/activity-details-v1, published)
 #
-# Details of the protocol (lab panels, measurements, instruments, cross references, ...) read by the Towards CDISC
+# Details of the protocol (lab panels, measurements, instruments, cross references, ...) read by the soa2usdm
 # protocol context, linked to the soa-tables Activity IRIs, each anchored to the quotes it rests on (activity_align.py,
 # activity_link.py, image_quote_check.py, activity_write.py). Labels, items, attributes and quotes are published
 # (decided 2026-12-07); the full transcript text is not.
@@ -455,7 +455,7 @@ ct:LinkBy-nameMatch a skos:Concept ; skos:inScheme ct:LinkBy ; skos:prefLabel "n
 ct:LinkBy-soaNote a skos:Concept ; skos:inScheme ct:LinkBy ; skos:prefLabel "SoA note" ;
     skos:definition "A cross reference whose SoA note text matches a consolidated note; linked to the Activities the note refers to." .
 ct:LinkBy-nameRule a skos:Concept ; skos:inScheme ct:LinkBy ; skos:prefLabel "name rule 1.0.0" ;
-    skos:definition "A panel linked to SoA rows by the Towards CDISC panel name rule 1.0.0 (panel context members)." .
+    skos:definition "A panel linked to SoA rows by the soa2usdm panel name rule 1.0.0 (panel context members)." .
 ct:LinkBy-aiProposal a skos:Concept ; skos:inScheme ct:LinkBy ; skos:prefLabel "AI proposal" ;
     skos:definition "Proposed by the link model for an entry without a program link; confirmed by program check (ct:programCheck) or by review." .
 

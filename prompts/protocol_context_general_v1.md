@@ -1,6 +1,6 @@
 <!-- Copied from kerfors/soa2usdm prompts/PROTOCOL_CONTEXT_GENERAL_PROMPT.md, prompt version 1.2.0 (MIT licence,
 Kerstin Forsberg). Changed only: Inputs (given in the message, page images only for pages without a text layer) and Finish
-(answer with the JSON only). Used by context_read.py for protocols that have no Towards CDISC protocol context. -->
+(answer with the JSON only). Used by context_read.py for protocols that have no soa2usdm protocol context. -->
 
 # Protocol context extraction — general profile
 
