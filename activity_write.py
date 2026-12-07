@@ -182,10 +182,21 @@ def main():
             per_act.setdefault(l["xact_id"], []).append((e["entry_id"], l["by"], "whole", [], True, None))
         a = ai.get(e["entry_id"])
         if a:
+            # one link per entry and Activity: the AI can give two (eg FSH by item name, LH + estradiol by SoA note)
+            merged = {}
             for l in a["links"]:
                 if l["id_ok"] and l["items_ok"]:
-                    per_act.setdefault(l["xact_id"], []).append(
-                        (e["entry_id"], "AI", l["scope"], l["items"], l["basis_found"], program_check(e, l)))
+                    m = merged.get(l["xact_id"])
+                    if m is None:
+                        merged[l["xact_id"]] = dict(l, items=list(l["items"]))
+                    elif "whole" in (m["scope"], l["scope"]):
+                        m.update(scope="whole", items=[], basis_found=m["basis_found"] and l["basis_found"])
+                    else:
+                        m.update(items=sorted(set(m["items"]) | set(l["items"])),
+                                 basis_found=m["basis_found"] and l["basis_found"])
+            for l in merged.values():
+                per_act.setdefault(l["xact_id"], []).append(
+                    (e["entry_id"], "AI", l["scope"], l["items"], l["basis_found"], program_check(e, l)))
             if not a["links"]:
                 no_act.append((e, a))
 
