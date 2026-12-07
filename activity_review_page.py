@@ -7,6 +7,10 @@ Reads {pid}_activity_review.json (activity_write.py) and the file of record. Wri
                                  checks; lines to review first, spot checks marked; the cited page with the quote
                                  highlighted
   pages/{pid}_p{n}.png           every page a quote of a reviewed line cites (published: decided 2026-12-07)
+  {pid}_activity_review.json     the review JSON with the highlight boxes added: schema activity-details-view 1.1 =
+                                 1.0 + boxes {"<entry_id>/<quote index from 0>": [[x0, top, x1, bottom], ...]}, fractions
+                                 of the page, one box per line, [] when the quote is not on the page's text layer
+                                 (published beside the graph; read by the soa-tables pages)
 The page writes nothing: a decision drafts an entry for the protocol's decisions sidecar
 ({pid}_activity_review_decisions.json), shown in full for copying; the writer reads the sidecar.
 Highlight boxes: the quote's words found in order in the page's words (pdfplumber); none on an image-only page.
@@ -80,6 +84,10 @@ def main():
                                                for b in bs]
             doc[n - 1].render(scale=DPI / 72, grayscale=True).to_pil().save(out / "pages" / f"{pid}_p{n}.png",
                                                                               optimize=True)
+    if rv["schema_version"] != "1.0":
+        raise ValueError(f"{review_p}: schema_version {rv['schema_version']}, expected 1.0 from activity_write.py")
+    (out / f"{pid}_activity_review.json").write_text(
+        json.dumps(dict(rv, schema_version="1.1", boxes=boxes), indent=1, ensure_ascii=False))
     data = dict(rv, pages=pages, boxes=boxes, image_dir="pages")
     html = TEMPLATE.replace("__PID__", pid).replace("__DATA__", json.dumps(data, ensure_ascii=False).replace("</", "<\\/"))
     (out / f"{pid}_activity_review.html").write_text(html, encoding="utf-8")

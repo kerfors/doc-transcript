@@ -1,0 +1,17 @@
+# Activity details of one study (where published): each SoA Activity (soa-tables graph) with the details linked to it, their kind, review status and the number of detail items that go with the Activity (activity details graph).
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
+PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
+SELECT ?order ?activity ?kind ?detail ?status (COUNT(DISTINCT ?item) AS ?items) WHERE {
+  VALUES ?key { "NCT03283098" }
+  BIND(IRI(CONCAT("https://kerfors.github.io/soa-tables/id/study/", ?key)) AS ?study)
+  GRAPH ?soa { ?tr st:aboutStudy ?study . ?a a st:UnifiedActivity ; st:name ?activity ; st:displayOrder ?order }
+  GRAPH ?ad {
+    ?link a ct:ActivityLink ; ct:activity ?a ; ct:reviewStatus ?rs ; ct:scope ?scope .
+    ?d ct:forActivityLink ?link ; ct:detailKind ?k ; ct:label ?detail .
+    OPTIONAL { ?link ct:item ?linked }
+    OPTIONAL { ?d ct:hasItem ?all }
+    BIND(IF(STRENDS(STR(?scope), "items"), ?linked, ?all) AS ?item)
+  }
+  BIND(STRAFTER(STR(?k), "DetailKind-") AS ?kind)
+  BIND(STRAFTER(STR(?rs), "ReviewStatus-") AS ?status)
+} GROUP BY ?order ?activity ?kind ?detail ?status ORDER BY ?order ?kind ?detail
