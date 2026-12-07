@@ -1,6 +1,6 @@
 """Activity details, step 3: write the activity details graphs and the review sheet (one line per Activity).
 
-Usage: python3 activity_write.py ALIGN_JSON LINK_JSON IMAGE_CHECK_JSON PRODUCER_COMMIT OUT_DIR
+Usage: python3 activity_write.py ALIGN_JSON LINK_JSON IMAGE_CHECK_JSON DECISIONS_JSON PRODUCER_COMMIT OUT_DIR
 
 Writes, per protocol:
   {pid}_activity_details.trig        detail entries with labels, items, attributes and quotes as printed, links to
@@ -8,6 +8,12 @@ Writes, per protocol:
                                      bindings, sections, AI reasons, PROV (published: decided 2026-12-07)
   {pid}_activity_review.csv          one line per Activity with details, plus one line per section for the details
                                      with no Activity
+  {pid}_activity_review.json         the same lines with the details, quotes and checks behind them, for the review
+                                     page (activity_review_page.py)
+DECISIONS_JSON is the protocol's review decisions sidecar ({pid}_activity_review_decisions.json, drafted on the review
+page): op accept or reject on an Activity line (target xact_id, optionally one entry_id for one link) or on a
+no-Activity section line (target no_activity_section). A decided link gets ct:ReviewStatus-accepted or -rejected and a
+ct:Review (prov:Activity) naming the reviewer, time and reason.
 An Activity is auto-accepted when every link to it was made by program (name match, SoA note, name rule 1.0.0) or is
 an AI proposal confirmed by the program check below, and every linked detail passes the evidence check (all quotes
 on text pages found in the transcript or soa-tables, all items found, every quote on an image page found in soa-tables
@@ -28,7 +34,7 @@ import sys
 from pathlib import Path
 
 from rdflib import Dataset, Literal, Namespace, URIRef
-from rdflib.namespace import DCTERMS, PROV, RDF
+from rdflib.namespace import DCTERMS, PROV, RDF, XSD
 
 CT = Namespace("https://kerfors.github.io/doc-transcript/id/terms/")
 OA = Namespace("http://www.w3.org/ns/oa#")
@@ -79,6 +85,17 @@ def program_check(e, link):
     return None
 
 
+def quote_status(q):
+    return ("found" if q["found"] else "foundInSoaTables" if q["found_in_soa_tables"] else
+            "foundOnPageImage" if q.get("found_on_page_image") else "imagePage" if q["image_page"] else
+            "foundOnOtherPage" if q["found_on_other_page"] else "notFound")
+
+
+def item_status(it):
+    return ("found" if it["elements"] else "foundInSoaTables" if it["elements_soa_tables"] else
+            "foundOnPageImage" if it.get("found_on_page_image") else "notFound")
+
+
 def evidence_ok(e):
     c = e["checks"]
     return (c["quotes_found"] == c["quotes_on_text_pages"] and c["items_covered"] == c["items_total"]
@@ -86,10 +103,12 @@ def evidence_ok(e):
 
 
 def main():
-    align_p, link_p, image_p, producer, out_dir = sys.argv[1:6]
+    align_p, link_p, image_p, decisions_p, producer, out_dir = sys.argv[1:7]
     al = json.loads(Path(align_p).read_text())
     lk = json.loads(Path(link_p).read_text())
     ic = json.loads(Path(image_p).read_text())
+    dec = json.loads(Path(decisions_p).read_text())
+    assert dec["schema_name"] == "activity-review-decisions" and dec["protocol_id"] == al["protocol_id"]
     ents0 = {e["entry_id"]: e for e in al["entries"]}
     for c in ic["checks"]:
         e = ents0[c["entry_id"]]
@@ -135,6 +154,24 @@ def main():
         g.add((run, PROV.used, u))
         g.add((u, CT.sha256, Literal(inp["sha256"])))
 
+    by_target = {}
+    for d in dec["decisions"]:
+        t = d["target"]
+        key = ("section", t["no_activity_section"]) if "no_activity_section" in t else ("act", t["xact_id"], t.get("entry_id"))
+        assert d["op"] in ("accept", "reject") and key not in by_target, d["id"]
+        by_target[key] = d
+
+    def review_node(d):
+        rv = URIRef(f"{base}/review/{d['id']}")
+        g.add((rv, RDF.type, CT.Review))
+        g.add((rv, RDF.type, PROV.Activity))
+        g.add((rv, PROV.wasAssociatedWith, URIRef(d["by"])))
+        g.add((rv, PROV.endedAtTime, Literal(d["at"], datatype=XSD.dateTime)))
+        g.add((rv, CT.reviewOp, CT["ReviewOp-" + d["op"]]))
+        if d.get("reason"):
+            g.add((rv, CT.reason, Literal(d["reason"])))
+        return rv
+
     # links per Activity: (entry_id, by, scope, items, basis_found)
     per_act = {}
     no_act = []
@@ -168,21 +205,19 @@ def main():
             g.add((sel, RDF.type, CT.QuoteHashSelector))
             g.add((sel, CT.onPage, URIRef(f"{file_iri}/page/{q['page']}")))
             g.add((sel, CT.quoteSha256, Literal(q["quote_sha256"])))
-            st = ("found" if q["found"] else "foundInSoaTables" if q["found_in_soa_tables"] else
-                  "foundOnPageImage" if q.get("found_on_page_image") else "imagePage" if q["image_page"] else "foundOnOtherPage" if q["found_on_other_page"] else "notFound")
-            g.add((sel, CT.alignment, CT["Alignment-" + st]))
+            st = quote_status(q)
+            g.add((sel, CT.evidenceStatus, CT["EvidenceStatus-" + st]))
             for b in (q["found"] or {}).get("elements", []):
-                g.add((sel, CT.binding, URIRef(b)))
+                g.add((sel, CT.foundIn, URIRef(b)))
             gt.add((sel, CT.text, Literal(q["quote"])))
         for k, it in enumerate(e["items"], start=1):
             iu = URIRef(f"{en}/item/{k}")
             g.add((en, CT.hasItem, iu))
+            g.add((iu, RDF.type, CT.DetailItem))
             g.add((iu, CT.position, Literal(k)))
-            g.add((iu, CT.alignment, CT["Alignment-" + ("found" if it["elements"] else "foundInSoaTables"
-                                                         if it["elements_soa_tables"] else "foundOnPageImage"
-                                                         if it.get("found_on_page_image") else "notFound")]))
+            g.add((iu, CT.evidenceStatus, CT["EvidenceStatus-" + item_status(it)]))
             for b in it["elements"]:
-                g.add((iu, CT.binding, URIRef(b)))
+                g.add((iu, CT.foundIn, URIRef(b)))
             gt.add((iu, CT.text, Literal(it["item"])))
         gt.add((en, CT.label, Literal(e["label"])))
         attrs = {k: v for k, v in e["attrs"].items() if v not in (None, "", [])}
@@ -195,6 +230,7 @@ def main():
             g.add((en, CT.noScheduledActivity, CT["NoActivity-" + a["no_activity_kind"].replace(" ", "_")]))
 
     rows = []
+    jrows = []
     for x in sorted(per_act, key=lambda x: x):
         act = acts[x]
         local = act["iri"].rsplit("/", 1)[1]
@@ -204,10 +240,13 @@ def main():
         auto = all_program and ev_ok and basis_ok
         details = []
         why = set()
+        decided = []
+        links = []
         for eid, by, scope, items, bf, chk in per_act[x]:
             e = ents[eid]
             lnk = URIRef(f"{base}/{eid}/activity/{local}")
             g.add((URIRef(f"{base}/{eid}"), CT.forActivityLink, lnk))
+            g.add((lnk, RDF.type, CT.ActivityLink))
             g.add((lnk, CT.activity, URIRef(act["iri"])))
             g.add((lnk, CT.linkBy, CT["LinkBy-" + BY[by]]))
             g.add((lnk, CT.scope, CT["Scope-" + scope]))
@@ -215,7 +254,15 @@ def main():
                 g.add((lnk, CT.programCheck, Literal(chk)))
             for k in items:
                 g.add((lnk, CT.item, URIRef(f"{base}/{eid}/item/{k}")))
-            g.add((lnk, CT.reviewStatus, CT["ReviewStatus-" + ("autoAccepted" if auto else "toReview")]))
+            d = by_target.get(("act", x, eid)) or by_target.get(("act", x, None))
+            if d:
+                g.add((lnk, CT.reviewStatus, CT["ReviewStatus-" + ("accepted" if d["op"] == "accept" else "rejected")]))
+                g.add((lnk, CT.review, review_node(d)))
+                decided.append((eid, d))
+            else:
+                g.add((lnk, CT.reviewStatus, CT["ReviewStatus-" + ("autoAccepted" if auto else "toReview")]))
+            links.append({"entry_id": eid, "by": by, "scope": scope, "items": items, "basis_found": bf,
+                          "program_check": chk, "decision": d["id"] if d else ""})
             n = len(items) if scope == "items" else len(e["items"])
             what = f"{e['kind']}: {e['label']}" + (f" ({n} item{'s' if n != 1 else ''})" if e["items"] else "")
             if scope == "items":
@@ -232,8 +279,15 @@ def main():
                 why.add("quote not found")
             if c["items_covered"] < c["items_total"]:
                 why.add("item not found")
+        ops = {d["op"] for _, d in decided}
+        status = ("auto-accepted" if auto else "to review") if not decided else (
+            "rejected" if ops == {"reject"} and len(decided) == len(per_act[x]) else
+            "accepted" if ops == {"accept"} and len(decided) == len(per_act[x]) else "partly decided")
+        jrows.append({"kind": "activity", "xact_id": x, "activity": act["name"], "iri": act["iri"], "status": status,
+                      "auto": auto, "why_review": sorted(why), "links": links,
+                      "spot_check": auto and hashlib.sha256(f"{pid} {act['iri']}".encode()).digest()[0] < 13})
         rows.append({"protocol": pid, "activity": act["name"], "activity_iri_local": local, "xact_id": x,
-                     "status": "auto-accepted" if auto else "to review", "why_review": "; ".join(sorted(why)),
+                     "status": status, "why_review": "; ".join(sorted(why)),
                      "spot_check": "yes" if auto and hashlib.sha256(f"{pid} {act['iri']}".encode()).digest()[0] < 13
                      else "",
                      "details": " || ".join(details), "decision": "", "note": ""})
@@ -243,8 +297,19 @@ def main():
         groups.setdefault(sec, []).append((e, a))
     for sec, members in groups.items():
         kinds = sorted({a["no_activity_kind"] for _, a in members})
+        d = by_target.get(("section", sec))
+        if d:
+            rv = review_node(d)
+            for e, _ in members:
+                en = URIRef(f"{base}/{e['entry_id']}")
+                g.add((en, CT.reviewStatus, CT["ReviewStatus-" + ("accepted" if d["op"] == "accept" else "rejected")]))
+                g.add((en, CT.review, rv))
+        status = "to review" if not d else ("accepted" if d["op"] == "accept" else "rejected")
+        jrows.append({"kind": "no_activity", "section": sec, "status": status, "kinds": kinds,
+                      "entry_ids": [e["entry_id"] for e, _ in members],
+                      "ai_reasons": {e["entry_id"]: a["reason"] for e, a in members}, "decision": d["id"] if d else ""})
         rows.append({"protocol": pid, "activity": "(no Activity)", "activity_iri_local": "", "xact_id": "",
-                     "status": "to review", "why_review": "no activity: " + ", ".join(kinds), "spot_check": "",
+                     "status": status, "why_review": "no activity: " + ", ".join(kinds), "spot_check": "",
                      "details": f"section: {sec} | " + " || ".join(
                          f"{e['kind']}: {e['label']} | AI: {a['reason']}" for e, a in members),
                      "decision": "", "note": ""})
@@ -256,6 +321,17 @@ def main():
         w = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
+    used = {eid for r in jrows for eid in ([l["entry_id"] for l in r.get("links", [])] + r.get("entry_ids", []))}
+    review = {"protocol_id": pid, "file_iri": file_iri, "graph": base, "producer_commit": producer,
+              "decisions_file": f"{pid}_activity_review_decisions.json", "decisions": dec["decisions"], "rows": jrows,
+              "entries": {e["entry_id"]: {
+                  "kind": e["kind"], "label": e["label"], "pages": e["pages"], "attrs": e["attrs"],
+                  "sections": [f"{d['identifier']} {d['title']}".strip() for d in e["sections"]],
+                  "quotes": [{"page": q["page"], "quote": q["quote"], "status": quote_status(q)} for q in e["quotes"]],
+                  "items": [{"item": it["item"], "status": item_status(it)} for it in e["items"]],
+                  "ai_reason": (ai.get(e["entry_id"]) or {}).get("reason", "")}
+                  for e in al["entries"] if e["entry_id"] in used}}
+    (out / f"{pid}_activity_review.json").write_text(json.dumps(review, indent=1, ensure_ascii=False))
 
 
 if __name__ == "__main__":
