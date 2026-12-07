@@ -482,3 +482,37 @@ ct:EvidenceStatus-notFound a skos:Concept ; skos:inScheme ct:EvidenceStatus ; sk
 ct:ReviewOp a skos:ConceptScheme ; rdfs:label "Review op" .
 ct:ReviewOp-accept a skos:Concept ; skos:inScheme ct:ReviewOp ; skos:prefLabel "accept" .
 ct:ReviewOp-reject a skos:Concept ; skos:inScheme ct:ReviewOp ; skos:prefLabel "reject" .
+
+# Lab links to CDISC (lab_cdisc_match.py, lab_cdisc_check.py, lab_cdisc_write.py; 2026-12-07)
+ct:CdiscLinks a rdfs:Class ; rdfs:label "CDISC links" ;
+    rdfs:comment "The graph {M}/lab-cdisc-links-v1 of one file: links from laboratory analytes in the Activity details to SDTM CT LB test terms and COSMoS Dataset Specializations in cdisc-for-all, and the run that made them (prov:wasGeneratedBy)." .
+ct:CdiscLink a rdfs:Class ; rdfs:label "CDISC link" ;
+    rdfs:comment "An oa:Annotation (motivation oa:identifying) from an Activity details item or detail (oa:hasTarget) to the NCIt concept of an LB test term (oa:hasBody), with the cdisc-for-all term row and, when chosen, the Dataset Specialization." .
+ct:cdiscTerm a rdf:Property ; rdfs:label "CDISC term" ;
+    rdfs:comment "The LBTESTCD term row in cdisc-for-all (the row COSMoS assigned_term points to). Stable only within the cdisc-for-all pin (ct:cdiscForAllPin)." .
+ct:datasetSpecialization a rdf:Property ; rdfs:label "dataset specialization" ;
+    rdfs:comment "The COSMoS Dataset Specialization in cdisc-for-all chosen for the link. Stable only within the cdisc-for-all pin." .
+ct:forActivity a rdf:Property ; rdfs:label "for activity" ;
+    rdfs:comment "An SoA Activity the linked detail is linked to (Activity details links not rejected in review); one hop for queries." .
+ct:matchedText a rdf:Property ; rdfs:label "matched text" ; rdfs:comment "The normalised text variant that matched (lower case)." .
+ct:matchedColumn a rdf:Property ; rdfs:label "matched column" ; rdfs:comment "The published column the matched text was found in (CDISC Submission Value, CDISC Synonym(s), NCI Preferred Term, NCIt synonyms, NCIt display name)." .
+ct:matchRule a rdf:Property ; rdfs:label "match rule" ; rdfs:comment "Which text variant and source made the link (ct:CdiscMatch)." .
+ct:specializationRule a rdf:Property ; rdfs:label "specialization rule" ;
+    rdfs:comment "How the Dataset Specialization was narrowed: single, specimen:<source>, method, no-method (assumption), category:<source>, joined by +." .
+ct:checkVerdictTest a rdf:Property ; rdfs:label "check verdict, test" ; rdfs:comment "AI checker verdict on the test term: agree, doubt or wrong. Data only; not used for the review status." .
+ct:checkVerdictSpecialization a rdf:Property ; rdfs:label "check verdict, specialization" ; rdfs:comment "AI checker verdict on the Dataset Specialization: agree, doubt, wrong, not_applicable or no_evidence." .
+ct:checkReason a rdf:Property ; rdfs:label "check reason" ; rdfs:comment "The AI checker's one-sentence reason." .
+ct:checkModel a rdf:Property ; rdfs:label "check model" .
+ct:checkPromptSha256 a rdf:Property ; rdfs:label "check prompt SHA-256" .
+ct:checkRequestId a rdf:Property ; rdfs:label "check request id" .
+ct:ruleVersion a rdf:Property ; rdfs:label "rule version" ; rdfs:comment "Version of the program rules of the run." .
+ct:cdiscForAllCommit a rdf:Property ; rdfs:label "cdisc-for-all commit" ; rdfs:comment "The kerfors/cdisc-for-all commit read." .
+ct:cdiscForAllPin a rdf:Property ; rdfs:label "cdisc-for-all pin" ; rdfs:comment "The pin set of the cdisc-for-all catalogue read (its dcat:version), within which its IRIs are stable." .
+
+ct:CdiscMatch a skos:ConceptScheme ; rdfs:label "CDISC match rule" .
+ct:CdiscMatch-ctFull a skos:Concept ; skos:inScheme ct:CdiscMatch ; skos:prefLabel "CT, full text" .
+ct:CdiscMatch-ctMain a skos:Concept ; skos:inScheme ct:CdiscMatch ; skos:prefLabel "CT, text without the parenthesis" .
+ct:CdiscMatch-ctParen a skos:Concept ; skos:inScheme ct:CdiscMatch ; skos:prefLabel "CT, part inside the parenthesis" .
+ct:CdiscMatch-ncitFull a skos:Concept ; skos:inScheme ct:CdiscMatch ; skos:prefLabel "NCIt synonym, full text" .
+ct:CdiscMatch-ncitMain a skos:Concept ; skos:inScheme ct:CdiscMatch ; skos:prefLabel "NCIt synonym, text without the parenthesis" .
+ct:CdiscMatch-ncitParen a skos:Concept ; skos:inScheme ct:CdiscMatch ; skos:prefLabel "NCIt synonym, part inside the parenthesis" .
