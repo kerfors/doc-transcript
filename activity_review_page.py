@@ -13,7 +13,8 @@ Reads {pid}_activity_review.json (activity_write.py) and the file of record. Wri
                                  (published beside the graph; read by the soa-tables pages)
 The page writes nothing: a decision drafts an entry for the protocol's decisions sidecar
 ({pid}_activity_review_decisions.json), shown in full for copying; the writer reads the sidecar.
-Highlight boxes: the quote's words found in order in the page's words (pdfplumber); none on an image-only page.
+Highlight boxes: the quote's words found in order in the page's words (pdfplumber), else the quote's letters and digits
+as one run in the page's letters and digits; none on an image-only page.
 """
 import json
 import re
@@ -28,6 +29,18 @@ DPI = 120
 
 def norm(s):
     return re.sub(r"[^0-9a-z]", "", s.lower())
+
+
+def in_stream(wt, quote):
+    """The page words that hold the quote's letters and digits as one run in the page's letters and digits; for quotes
+    that pdfplumber splits or joins differently (S/P-Aspartate, Lilly-designated, site.The). First occurrence."""
+    q = norm(quote)
+    s = "".join(t for t, w in wt)
+    a = s.find(q)
+    if len(q) < 6 or a < 0:
+        return []
+    owner = [w for t, w in wt for _ in t]
+    return list({id(w): w for w in owner[a:a + len(q)]}.values())
 
 
 def highlight(words, quote):
@@ -55,7 +68,7 @@ def highlight(words, quote):
         if len(run) > len(best):
             best = run
     if len(best) < min(3, len(qt)):
-        return []
+        best = in_stream(wt, quote)
     lines = {}
     for w in best:
         lines.setdefault(round(w["top"]), []).append(w)
@@ -247,16 +260,29 @@ function draft() {
   document.getElementById('draft').value = JSON.stringify({schema_name: 'activity-review-decisions', schema_version: '1.0',
     protocol_id: D.protocol_id, decisions: all}, null, 2);
 }
+const NOHL = {  // why a quote has no highlight box, by its evidence status
+  found: 'the quote is in the transcript, but its words could not be placed on this page (often spread over table cells)',
+  foundInSoaTables: 'the quote was confirmed in the soa-tables extraction of this page, but could not be placed on its text layer',
+  foundOnPageImage: 'scanned page without a text layer; the quote was confirmed on the page image',
+  imagePage: 'scanned page without a text layer',
+  foundOnOtherPage: 'the quote was found on another page',
+  notFound: 'the quote was not found on this page',
+};
 function page(k, p) {
   document.querySelectorAll('.q').forEach(el => el.classList.toggle('sel', el.dataset.k === k));
   const bs = D.boxes[k] || [];
-  document.getElementById('pagehead').textContent = `page ${p}` + (bs.length ? '' : ' (no highlight: quote not on the text layer of this page)');
+  const [eid, j] = k.split('/');
+  document.getElementById('pagehead').textContent = `page ${p}` + (bs.length ? '' : ` (no highlight: ${NOHL[D.entries[eid].quotes[+j].status]})`);
   document.getElementById('page').innerHTML = `<div class="pagewrap"><img src="${D.image_dir}/${D.protocol_id}_p${p}.png" alt="page ${p}">` +
     bs.map(b => `<div class="hl" style="left:${b[0]*100}%;top:${b[1]*100}%;width:${(b[2]-b[0])*100}%;height:${(b[3]-b[1])*100}%"></div>`).join('') + '</div>';
   const h = document.querySelector('.hl'); if (h) h.scrollIntoView({block: 'center'});
 }
 document.querySelectorAll('input[name=f]').forEach(el => el.onchange = rows);
 tiles(); rows();
+// deep link #xact=<xact_id>: open that Activity's line (the soa-tables side panel links here)
+const hx = new URLSearchParams(location.hash.slice(1)).get('xact');
+const hi = hx ? D.rows.findIndex(r => r.kind === 'activity' && r.xact_id === hx) : -1;
+if (hi >= 0) { document.querySelector('input[name=f][value=all]').checked = true; show(hi); }
 </script></body></html>
 """
 
