@@ -52,7 +52,7 @@ class Review(BaseModel):
 
 
 def local(iri):
-    return iri.rsplit('/csp-text-v1/', 1)[1]
+    return iri.rsplit('/el/', 1)[1]
 
 
 def page_no(term):

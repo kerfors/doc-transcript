@@ -33,9 +33,12 @@ Code is unchanged from the test except the own-terms namespace (D15, decided 202
   `ct:producerCommit` (3c5c901, c414058 or 5c064c8); they differ only where a fix changed that protocol.
 
 ## Layout
-- `csp_transcribe/` extract (pdfplumber → JSON record), mint (local ids), rdf (structure + text graphs), tables
+- `csp_transcribe/` extract (pdfplumber → JSON record), mint (local ids from the printed start: element IRIs
+  `{file}/el/{id}`), rdf (structure + text graphs), tables
 - `run.py` one protocol: SHA check against register, extract, mint, write graphs
 - `checks.py` C1–C7 (`SKIP_C6` env var); table checks T1–T4 are in `csp_transcribe/tables.py`
+- `crosswalk.py` element IRIs retired since the published build (`{pid}_crosswalk.trig`, cumulative, PROV) and check C9
+  (no reuse of a retired IRI)
 - `breadth.py`, `breadth_report.py` corpus runs
 - `cid_test/` decoder for fonts without ToUnicode (NCT04323098), OCR agreement verifier, glyph sheet
 - `queries/` transcript queries

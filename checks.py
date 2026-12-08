@@ -183,7 +183,7 @@ misses = []
 for r in anchors:
     n = int(str(r.page).split('=')[1])
     if vnorm(str(r.exact)) not in page_text[n]:
-        misses.append((str(r.a).split('/csp-text-v1/')[1], n, str(r.exact)[:60]))
+        misses.append((str(r.a).split('/el/')[1], n, str(r.exact)[:60]))
 box_content = set()
 for n, _ in all_nodes:
     if n.get('kind') in ('table', 'figure'):

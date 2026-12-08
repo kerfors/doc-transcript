@@ -2,7 +2,8 @@
 #
 # Classes and properties that csp_transcribe/rdf.py and csp_transcribe/tables.py
 # emit under https://kerfors.github.io/doc-transcript/id/terms/ (D15, decided
-# 2026-12-05). Instance IRIs are minted by csp_transcribe/mint.py, never here.
+# 2026-12-05). Instance IRIs are minted by csp_transcribe/mint.py, never here; element IRIs are
+# {M}/el/{local id} (see 'element identity and crosswalk').
 #
 # Conventions (soa-tables B33; DECISION_transcript_vocabulary.md D1):
 # - Standard terms are emitted directly on the instances, so plain SPARQL sees
@@ -256,6 +257,40 @@ ct:TranscriptStatus-not_transcribed a skos:Concept ; skos:inScheme ct:Transcript
 ct:TranscriptStatus-transcribed a skos:Concept ; skos:inScheme ct:TranscriptStatus ;
     skos:notation "transcribed" ; skos:prefLabel "transcribed cell by cell" ;
     skos:definition "Rows and cells in the transcript (csp_transcribe/tables.py); checks T1-T4 in the check report (C8)." .
+
+# ============================================================== element identity and crosswalk (graph per step, file {pid}_crosswalk.trig, published)
+
+# Element IRIs {M}/el/{local id} are minted from the printed start of each element (csp_transcribe/mint.py; D1-D7,
+# decided 2026-12-08): numbered section s-{label}; otherwise p{page}-{family}-{hash}, hash = 8 hex digits of sha256
+# over the first 48 letters and digits (lower case, NFKD) of the printed text. A published element IRI is never
+# reused; when a later build does not mint it again, crosswalk.py records what replaced it.
+
+ct:IriCrosswalk a rdfs:Class ; rdfs:label "IRI crosswalk" ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:comment "One run of crosswalk.py from the published build of a protocol to a new build: ct:fromProducerCommit, ct:toProducerCommit, the transcription it used (prov:used) and the program at its commit (prov:wasAssociatedWith). IRI {M}/crosswalk/{from 12}-{to 12}; also the name of the graph that holds its entries. Each retired element IRI is prov:wasInvalidatedBy it." .
+
+ct:fromProducerCommit a rdf:Property ; rdfs:label "from producer commit" ;
+    rdfs:comment "Producer commit of the published build whose element IRIs the crosswalk step retires." .
+
+ct:toProducerCommit a rdf:Property ; rdfs:label "to producer commit" ;
+    rdfs:comment "Producer commit of the new build the crosswalk step points to." .
+
+ct:mergedInto a rdf:Property ; rdfs:label "merged into" ;
+    rdfs:comment "From a retired element IRI to the one larger element of the new build whose printed text holds its text (same or neighbouring page). Used together with dct:isReplacedBy (same element, start changed) and ct:splitInto." .
+
+ct:splitInto a rdf:Property ; rdfs:label "split into" ;
+    rdfs:comment "From a retired element IRI to each of the two or more elements of the new build that lie inside its printed text and together hold at least 80% of it." .
+
+ct:retiredAs a rdf:Property ; rdfs:label "retired as" ;
+    rdfs:comment "From a retired element IRI with no successor to the reason (ct:Retirement). Listed for review in check C9." .
+
+ct:IriRepointing a rdfs:Class ; rdfs:label "IRI re-pointing" ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:comment "One-time run of aspects_reiri.py on an aspect graph (2026-12-08): every csp-text-v1 element IRI replaced by the /el/ IRI of the same element, from an exact map between two builds of the same transcript code. The content of the graph is unchanged. prov:used names the old text input (its recorded sha256 is checked) and the new structure and text graphs (sha256)." .
+
+ct:Retirement a skos:ConceptScheme ; rdfs:label "Retirement" .
+ct:Retirement-noSuccessor a skos:Concept ; skos:inScheme ct:Retirement ; skos:prefLabel "no successor found" ;
+    skos:definition "No element of the new build has the same start, holds the text, splits it or has nearly the same text (difflib ratio 0.8) on the same or a neighbouring page." .
 
 # ============================================================== overrides (AI-proposed, reviewed; separate graph {M}/overrides)
 

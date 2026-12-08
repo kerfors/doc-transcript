@@ -67,7 +67,7 @@ def build_graphs(doc: dict, sha256: str, study_iri: str, soa: dict, producer_com
     file_iri = URIRef(M)
 
     def el(local):
-        return URIRef(f'{T}/{local}')
+        return URIRef(f'{M}/el/{local}')
 
     def page(n):
         return URIRef(f'{M}/page/{n}')

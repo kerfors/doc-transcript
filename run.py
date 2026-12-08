@@ -44,7 +44,7 @@ tables.emit(pid, sha, recs, None, ds)
 T = f'{tables.B}sha256/{sha}/csp-text-v1'
 for r in recs:
     if r['kind'] == 'table':
-        ds.graph(URIRef(T)).set((URIRef(f"{T}/{r['box']}"), tables.CT.transcriptStatus, tables.CT['TranscriptStatus-transcribed']))
+        ds.graph(URIRef(T)).set((URIRef(f"{tables.B}sha256/{sha}/el/{r['box']}"), tables.CT.transcriptStatus, tables.CT['TranscriptStatus-transcribed']))
 for g in ds.graphs():
     if not len(g):
         continue
