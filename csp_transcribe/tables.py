@@ -26,6 +26,7 @@ from rdflib import Dataset, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, RDF, XSD
 
 from csp_transcribe import extract
+from csp_transcribe.mint import Minter
 
 CT = Namespace('https://kerfors.github.io/doc-transcript/id/terms/')
 OA = Namespace('http://www.w3.org/ns/oa#')
@@ -254,8 +255,11 @@ def emit(pid, sha, recs, out_dir, ds=None):
     g = ds.graph(URIRef(T)); tg = ds.graph(URIRef(f'{T}/text'))
 
     def el(local):
-        return URIRef(f'{T}/{local}')
+        return URIRef(f'{M}/el/{local}')
 
+    # rows by their printed start (D1, mint.py): 'p{page}-row-{hash}' over the first non-empty cell; cells and
+    # columns by printed column position under the row / the box
+    rows_minter = Minter()
     for rec in recs:
         bx = el(rec['box'])
         if rec['kind'] == 'framed text':
@@ -272,7 +276,10 @@ def emit(pid, sha, recs, out_dir, ds=None):
         band = None
         last_data = None
         for k, row in enumerate(rec['rows'], start=1):
-            ri = el(f"{rec['box']}-r{k:03d}")
+            first = next((c['text'] for c in sorted(row['cells'], key=lambda c: c['col'])
+                          if re.search(r'[A-Za-z0-9]', c['text'] or '')), '')
+            rid = rows_minter.start(row['page'], 'row', first)
+            ri = el(rid)
             g.add((ri, RDF.type, CT.TableRow)); g.add((ri, DCTERMS.isPartOf, bx))
             g.add((ri, CT.position, Literal(k, datatype=XSD.integer)))
             g.add((ri, CT.onPage, URIRef(f"{M}/page/{row['page']}")))
@@ -290,7 +297,7 @@ def emit(pid, sha, recs, out_dir, ds=None):
             if not (row['header'] or row['repeated_header'] or row['band']):
                 last_data = ri
             for c in row['cells']:
-                cid = el(f"{rec['box']}-r{k:03d}-c{c['col'] + 1:02d}")
+                cid = el(f"{rid}-c{c['col'] + 1:02d}")
                 g.add((cid, RDF.type, CT.TableCell)); g.add((cid, DCTERMS.isPartOf, ri))
                 g.add((cid, CT.inColumn, el(f"{rec['box']}-c{c['col'] + 1:02d}")))
                 if c['colspan'] > 1:
@@ -308,14 +315,14 @@ def emit(pid, sha, recs, out_dir, ds=None):
                     for gi, grp in enumerate(c['items']['groups'], start=1):
                         container = cid
                         if grp['label'] is not None:
-                            gl = el(f"{rec['box']}-r{k:03d}-c{c['col'] + 1:02d}-g{gi:02d}")
+                            gl = el(f"{rid}-c{c['col'] + 1:02d}-g{gi:02d}")
                             g.add((gl, RDF.type, CT.CellGroup)); g.add((gl, DCTERMS.isPartOf, cid))
                             g.add((gl, CT.position, Literal(gi, datatype=XSD.integer)))
                             g.add((gl, CT.label, Literal(grp['label'])))
                             container = gl
                         for itxt in grp['items']:
                             q += 1
-                            it = el(f"{rec['box']}-r{k:03d}-c{c['col'] + 1:02d}-i{q:02d}")
+                            it = el(f"{rid}-c{c['col'] + 1:02d}-i{q:02d}")
                             g.add((it, RDF.type, CT.ListItem)); g.add((it, DCTERMS.isPartOf, container))
                             g.add((it, CT.position, Literal(q, datatype=XSD.integer)))
                             tg.add((it, CT.text, Literal(itxt)))

@@ -55,7 +55,7 @@ def h(s):
 
 
 def local(iri):
-    return iri.rsplit('/csp-text-v1/', 1)[1]
+    return iri.rsplit('/el/', 1)[1]
 
 
 # rows: box, position, page, header, rowgroup type, rowGroup link, first cell text
