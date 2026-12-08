@@ -4,7 +4,8 @@ Usage: python3 activity_write.py ALIGN_JSON LINK_JSON IMAGE_CHECK_JSON DECISIONS
 
 Writes, per protocol:
   {pid}_activity_details.trig        detail entries with labels, items, attributes and quotes as printed, links to
-                                     Activity IRIs (scope whole/items), page + quote-hash anchors, transcript
+                                     Activity IRIs (scope whole/items) with the Activity's st:qualifiedKey for the
+                                     label check (activity_keys.py), page + quote-hash anchors, transcript
                                      bindings, sections, AI reasons, PROV (published: decided 2026-12-07)
   {pid}_activity_review.csv          one line per Activity with details, plus one line per section for the details
                                      with no Activity
@@ -261,6 +262,7 @@ def main():
             g.add((URIRef(f"{base}/{eid}"), CT.forActivityLink, lnk))
             g.add((lnk, RDF.type, CT.ActivityLink))
             g.add((lnk, CT.activity, URIRef(act["iri"])))
+            g.add((lnk, CT.activityQualifiedKey, Literal(act["qualified_key"])))
             g.add((lnk, CT.linkBy, CT["LinkBy-" + BY[by]]))
             g.add((lnk, CT.scope, CT["Scope-" + scope]))
             if chk:

@@ -451,6 +451,8 @@ ct:inTocEntry a rdf:Property ; rdfs:label "in TOC entry" ;
     rdfs:comment "From a detail on an image-only page to the table of contents entry in force on that page." .
 ct:forActivityLink a rdf:Property ; rdfs:label "for activity link" ; rdfs:comment "From a detail to one of its ct:ActivityLink nodes." .
 ct:activity a rdf:Property ; rdfs:label "activity" ; rdfs:comment "From an Activity link to the soa-tables Activity IRI ({M}/soa-tables-v1/u-tNN-rNN)." .
+ct:activityQualifiedKey a rdf:Property ; rdfs:label "activity qualified key" ;
+    rdfs:comment "On an Activity link: the st:qualifiedKey (parent::name) of the linked soa-tables Activity in the facts the link was made from. The label check (activity_keys.py) compares it with the current facts, so a link whose Activity IRI now names something else is found." .
 ct:linkBy a rdf:Property ; rdfs:label "link by" ; rdfs:comment "How the link was made (ct:LinkBy)." .
 ct:scope a rdf:Property ; rdfs:label "scope" ; rdfs:comment "Whether the link holds for the whole detail or for some of its items (ct:Scope); the items are given with ct:item." .
 ct:item a rdf:Property ; rdfs:label "item" ; rdfs:comment "From an Activity link of scope items to a linked ct:DetailItem." .
