@@ -33,8 +33,6 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="BodyMatter"><td><code>ct:BodyMatter</code></td><td>Body matter</td><td>subClassOf <a href="http://purl.org/spar/doco/BodyMatter">doco:BodyMatter</a></td><td>Content from the first numbered section. Part of the file at position 2.</td></tr>
 <tr id="BoxCaption"><td><code>ct:BoxCaption</code></td><td>Box caption</td><td></td><td>The printed caption of a table or figure box, at position 0 in the box. Caption text in ct:text in the structure graph.</td></tr>
 <tr id="BoxNote"><td><code>ct:BoxNote</code></td><td>Box note</td><td>subClassOf <a href="http://purl.org/spar/doco/Footnote">doco:Footnote</a></td><td>A note printed under a table or figure box. Text in ct:text (text graph).</td></tr>
-<tr id="CdiscLink"><td><code>ct:CdiscLink</code></td><td>CDISC link</td><td></td><td>An oa:Annotation (motivation oa:identifying) from an Activity details item or detail (oa:hasTarget) to the NCIt concept of an LB test term (oa:hasBody), with the cdisc-for-all term row and, when chosen, the Dataset Specialization.</td></tr>
-<tr id="CdiscLinks"><td><code>ct:CdiscLinks</code></td><td>CDISC links</td><td></td><td>The graph {M}/lab-cdisc-links-v1 of one file: links from laboratory analytes in the Activity details to SDTM CT LB test terms and COSMoS Dataset Specializations in cdisc-for-all, and the run that made them (prov:wasGeneratedBy).</td></tr>
 <tr id="CellGroup"><td><code>ct:CellGroup</code></td><td>Cell group</td><td></td><td>A group of items inside one cell, headed by a bold sub-label (ct:label).</td></tr>
 <tr id="CoverPage"><td><code>ct:CoverPage</code></td><td>Cover page</td><td></td><td>Registry cover page printed before the protocol (page 1 without the running header). Part of the file at position 0; its text as ct:rawText in the text graph.</td></tr>
 <tr id="DetailItem"><td><code>ct:DetailItem</code></td><td>Detail item</td><td></td><td>One item of a detail as read (an analyte of a panel, a component of a measurement): ct:text, ct:position, ct:evidenceStatus. IRI {detail}/item/{n}.</td></tr>
@@ -71,31 +69,19 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="alignRuleVersion"><td><code>ct:alignRuleVersion</code></td><td>align rule version</td><td></td><td>Version of activity_align.py&#x27;s rules.</td></tr>
 <tr id="alignment"><td><code>ct:alignment</code></td><td>alignment</td><td></td><td>Outcome of a binding (ct:AlignmentOutcome).</td></tr>
 <tr id="alignmentResult"><td><code>ct:alignmentResult</code></td><td>alignment result</td><td></td><td>From an override to its status at one alignment (ct:overrideStatus).</td></tr>
-<tr id="alternativeCdiscTerm"><td><code>ct:alternativeCdiscTerm</code></td><td>alternative CDISC term</td><td></td><td>Another term row in cdisc-for-all that the rule left open beside ct:cdiscTerm (the other ECG measurement modes; EGHRMN for heart rate in an ECG detail). For the reviewer.</td></tr>
 <tr id="anchor"><td><code>ct:anchor</code></td><td>anchor</td><td>range <a href="http://www.w3.org/ns/oa#SpecificResource">oa:SpecificResource</a></td><td>One per page: an oa:SpecificResource on the file with an oa:FragmentSelector (page=n) refined by an oa:TextQuoteSelector holding the printed text (D11).</td></tr>
 <tr id="attributesJson"><td><code>ct:attributesJson</code></td><td>attributes JSON</td><td></td><td>The entry&#x27;s other attributes as read (specimen, lab, purpose, ...), as one JSON object.</td></tr>
 <tr id="bandLabel"><td><code>ct:bandLabel</code></td><td>band label</td><td></td><td>Private graph {M}/overrides/text: the printed band label of a band override.</td></tr>
 <tr id="binding"><td><code>ct:binding</code></td><td>binding</td><td></td><td>From an override target to its binding at one producer commit: ct:producerCommit, ct:alignment, and ct:element when aligned.</td></tr>
-<tr id="cdiscForAllCommit"><td><code>ct:cdiscForAllCommit</code></td><td>cdisc-for-all commit</td><td></td><td>The kerfors/cdisc-for-all commit read.</td></tr>
-<tr id="cdiscForAllPin"><td><code>ct:cdiscForAllPin</code></td><td>cdisc-for-all pin</td><td></td><td>The pin set of the cdisc-for-all catalogue read (its dcat:version), within which its IRIs are stable.</td></tr>
-<tr id="cdiscTerm"><td><code>ct:cdiscTerm</code></td><td>CDISC term</td><td></td><td>The LBTESTCD term row in cdisc-for-all (the row COSMoS assigned_term points to). Stable only within the cdisc-for-all pin (ct:cdiscForAllPin).</td></tr>
-<tr id="checkModel"><td><code>ct:checkModel</code></td><td>check model</td><td></td><td></td></tr>
-<tr id="checkPromptSha256"><td><code>ct:checkPromptSha256</code></td><td>check prompt SHA-256</td><td></td><td></td></tr>
-<tr id="checkReason"><td><code>ct:checkReason</code></td><td>check reason</td><td></td><td>The AI checker&#x27;s one-sentence reason.</td></tr>
-<tr id="checkRequestId"><td><code>ct:checkRequestId</code></td><td>check request id</td><td></td><td></td></tr>
-<tr id="checkVerdictSpecialization"><td><code>ct:checkVerdictSpecialization</code></td><td>check verdict, specialization</td><td></td><td>AI checker verdict on the Dataset Specialization: agree, doubt, wrong, not_applicable or no_evidence.</td></tr>
-<tr id="checkVerdictTest"><td><code>ct:checkVerdictTest</code></td><td>check verdict, test</td><td></td><td>AI checker verdict on the test term: agree, doubt or wrong. Data only; not used for the review status.</td></tr>
 <tr id="colSpan"><td><code>ct:colSpan</code></td><td>column span</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>Number of columns a merged cell covers; stated when more than 1.</td></tr>
 <tr id="contextPointer"><td><code>ct:contextPointer</code></td><td>context pointer</td><td></td><td>JSON pointer of the entry in the protocol context file (e.g. /panels/3).</td></tr>
 <tr id="continuesRow"><td><code>ct:continuesRow</code></td><td>continues row</td><td></td><td>From the first data row on a continuation page, printed with an empty first cell, to the last data row of the page before: the printed row is split by the page break. Cell texts are not merged.</td></tr>
-<tr id="datasetSpecialization"><td><code>ct:datasetSpecialization</code></td><td>dataset specialization</td><td></td><td>The COSMoS Dataset Specialization in cdisc-for-all chosen for the link. Stable only within the cdisc-for-all pin.</td></tr>
 <tr id="detailKind"><td><code>ct:detailKind</code></td><td>detail kind</td><td></td><td>The entry kind of the protocol context (ct:DetailKind).</td></tr>
 <tr id="effort"><td><code>ct:effort</code></td><td>effort</td><td></td><td>Model effort setting of an AI proposal.</td></tr>
 <tr id="element"><td><code>ct:element</code></td><td>element</td><td></td><td>From a binding to the transcript element IRI the target resolved to at that producer commit.</td></tr>
 <tr id="evidenceStatus"><td><code>ct:evidenceStatus</code></td><td>evidence status</td><td></td><td>Where a quote or item of a detail was found (ct:EvidenceStatus).</td></tr>
 <tr id="expectedClass"><td><code>ct:expectedClass</code></td><td>expected class</td><td></td><td>From an override target to the ct: class the bound element must have.</td></tr>
 <tr id="firstPage"><td><code>ct:firstPage</code></td><td>first page</td><td></td><td>The first page of an element printed on more than one page (D4).</td></tr>
-<tr id="forActivity"><td><code>ct:forActivity</code></td><td>for activity</td><td></td><td>An SoA Activity the linked detail is linked to (Activity details links not rejected in review); one hop for queries.</td></tr>
 <tr id="forActivityLink"><td><code>ct:forActivityLink</code></td><td>for activity link</td><td></td><td>From a detail to one of its ct:ActivityLink nodes.</td></tr>
 <tr id="foundIn"><td><code>ct:foundIn</code></td><td>found in</td><td></td><td>From a quote or item of a detail to the transcript element it was found in, at the producer commit of the transcription read.</td></tr>
 <tr id="hasItem"><td><code>ct:hasItem</code></td><td>has item</td><td></td><td>From a detail to one of its items (ct:DetailItem).</td></tr>
@@ -118,9 +104,6 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="linkPromptSha256"><td><code>ct:linkPromptSha256</code></td><td>link prompt SHA-256</td><td></td><td></td></tr>
 <tr id="linkRequestId"><td><code>ct:linkRequestId</code></td><td>link request id</td><td></td><td></td></tr>
 <tr id="marker"><td><code>ct:marker</code></td><td>marker</td><td></td><td>Printed marker of a list item (&#x27;1.&#x27;, &#x27;a)&#x27;); not stated for bullets (structure graph).</td></tr>
-<tr id="matchRule"><td><code>ct:matchRule</code></td><td>match rule</td><td></td><td>Which text variant and source made the link (ct:CdiscMatch).</td></tr>
-<tr id="matchedColumn"><td><code>ct:matchedColumn</code></td><td>matched column</td><td></td><td>The published column the matched text was found in (CDISC Submission Value, CDISC Synonym(s), NCI Preferred Term, NCIt synonyms, NCIt display name).</td></tr>
-<tr id="matchedText"><td><code>ct:matchedText</code></td><td>matched text</td><td></td><td>The normalised text variant that matched (lower case).</td></tr>
 <tr id="nestedRedactions"><td><code>ct:nestedRedactions</code></td><td>nested redactions</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>Number of redactions inside a table box.</td></tr>
 <tr id="noScheduledActivity"><td><code>ct:noScheduledActivity</code></td><td>no scheduled activity</td><td></td><td>On a detail the link model placed at no SoA Activity: why (ct:NoActivity).</td></tr>
 <tr id="occurrence"><td><code>ct:occurrence</code></td><td>occurrence</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>The n-th matching element on the page in document order (table box, row position, column), when the quote matches more than one.</td></tr>
@@ -137,12 +120,6 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="programCheck"><td><code>ct:programCheck</code></td><td>program check</td><td></td><td>On an AI-proposed Activity link: the program check that confirmed it (words of the detail in the Activity name, Activity name in the detail, label initials, panel under a generic laboratory Activity).</td></tr>
 <tr id="promptFile"><td><code>ct:promptFile</code></td><td>prompt file</td><td></td><td>Path of the prompt file in doc-transcript used by an AI proposal.</td></tr>
 <tr id="promptSha256"><td><code>ct:promptSha256</code></td><td>prompt SHA-256</td><td></td><td>SHA-256 of the prompt file used by an AI proposal.</td></tr>
-<tr id="proposalConfidence"><td><code>ct:proposalConfidence</code></td><td>proposal confidence</td><td></td><td>The AI&#x27;s confidence in a proposed term (high, medium, low). The link is always to review.</td></tr>
-<tr id="proposalReason"><td><code>ct:proposalReason</code></td><td>proposal reason</td><td></td><td>The AI&#x27;s one-sentence reason for a proposed term.</td></tr>
-<tr id="proposeModel"><td><code>ct:proposeModel</code></td><td>propose model</td><td></td><td></td></tr>
-<tr id="proposePromptSha256"><td><code>ct:proposePromptSha256</code></td><td>propose prompt SHA-256</td><td></td><td></td></tr>
-<tr id="proposeRequestId"><td><code>ct:proposeRequestId</code></td><td>propose request id</td><td></td><td></td></tr>
-<tr id="proposeRuleVersion"><td><code>ct:proposeRuleVersion</code></td><td>propose rule version</td><td></td><td></td></tr>
 <tr id="proposerCommit"><td><code>ct:proposerCommit</code></td><td>proposer commit</td><td></td><td>The doc-transcript commit of the proposal script.</td></tr>
 <tr id="quoteLength"><td><code>ct:quoteLength</code></td><td>quote length</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>Number of letters and digits hashed in ct:quoteSha256; 0 for a row with no text.</td></tr>
 <tr id="quoteSha256"><td><code>ct:quoteSha256</code></td><td>quote SHA-256</td><td></td><td>SHA-256 (hex) of the start of the element&#x27;s printed text, letters and digits only, lower case.</td></tr>
@@ -158,11 +135,9 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="role"><td><code>ct:role</code></td><td>role</td><td></td><td>From an override target to its role in the operation (ct:TargetRole).</td></tr>
 <tr id="rowGroup"><td><code>ct:rowGroup</code></td><td>row group</td><td></td><td>From a data row to the band row (ct:RowGroup) it belongs to.</td></tr>
 <tr id="rowSpan"><td><code>ct:rowSpan</code></td><td>row span</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>Number of rows a merged cell covers; stated when more than 1.</td></tr>
-<tr id="ruleVersion"><td><code>ct:ruleVersion</code></td><td>rule version</td><td></td><td>Version of the program rules of the run.</td></tr>
 <tr id="runningHeader"><td><code>ct:runningHeader</code></td><td>running header</td><td></td><td>On a fabio:Page: its running header text (text graph).</td></tr>
 <tr id="scope"><td><code>ct:scope</code></td><td>scope</td><td></td><td>Whether the link holds for the whole detail or for some of its items (ct:Scope); the items are given with ct:item.</td></tr>
 <tr id="sha256"><td><code>ct:sha256</code></td><td>sha256</td><td></td><td>SHA-256 of an input file read by the run.</td></tr>
-<tr id="specializationRule"><td><code>ct:specializationRule</code></td><td>specialization rule</td><td></td><td>How the Dataset Specialization was narrowed: single, specimen:&lt;source&gt;, method, no-method (assumption), category:&lt;source&gt;, joined by +.</td></tr>
 <tr id="tableProbe"><td><code>ct:tableProbe</code></td><td>table probe</td><td></td><td>On a table box the probe did not transcribe as a table: the kind it found.</td></tr>
 <tr id="text"><td><code>ct:text</code></td><td>text</td><td></td><td>Printed text, whitespace collapsed. Text graph, except on ct:BoxCaption (structure graph) (D6).</td></tr>
 <tr id="textNormalization"><td><code>ct:textNormalization</code></td><td>text normalization</td><td></td><td>How printed text was normalised before it was recorded (D14).</td></tr>
@@ -178,24 +153,6 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="AlignmentOutcome-gap"><td><code>ct:AlignmentOutcome-gap</code></td><td>gap</td><td>inScheme <a href="#AlignmentOutcome">ct:AlignmentOutcome</a></td><td></td></tr>
 <tr id="AlignmentOutcome-invalid"><td><code>ct:AlignmentOutcome-invalid</code></td><td>invalid</td><td>inScheme <a href="#AlignmentOutcome">ct:AlignmentOutcome</a></td><td></td></tr>
 <tr id="AlignmentOutcome-superseded"><td><code>ct:AlignmentOutcome-superseded</code></td><td>superseded</td><td>inScheme <a href="#AlignmentOutcome">ct:AlignmentOutcome</a></td><td></td></tr>
-<tr id="CdiscMatch"><td><code>ct:CdiscMatch</code></td><td>CDISC match rule</td><td></td><td></td></tr>
-<tr id="CdiscMatch-aiProposal"><td><code>ct:CdiscMatch-aiProposal</code></td><td>AI proposal from a program-made candidate list</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-bloodPressure"><td><code>ct:CdiscMatch-bloodPressure</code></td><td>blood pressure rule</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-ctFull"><td><code>ct:CdiscMatch-ctFull</code></td><td>CT, full text</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-ctMain"><td><code>ct:CdiscMatch-ctMain</code></td><td>CT, text without the parenthesis</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-ctParen"><td><code>ct:CdiscMatch-ctParen</code></td><td>CT, part inside the parenthesis</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-egModeFull"><td><code>ct:CdiscMatch-egModeFull</code></td><td>EGTEST without measurement mode, full text</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-egModeMain"><td><code>ct:CdiscMatch-egModeMain</code></td><td>EGTEST without measurement mode, text without the parenthesis</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-egModeParen"><td><code>ct:CdiscMatch-egModeParen</code></td><td>EGTEST without measurement mode, part inside the parenthesis</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-ncitFull"><td><code>ct:CdiscMatch-ncitFull</code></td><td>NCIt synonym, full text</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-ncitMain"><td><code>ct:CdiscMatch-ncitMain</code></td><td>NCIt synonym, text without the parenthesis</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-ncitParen"><td><code>ct:CdiscMatch-ncitParen</code></td><td>NCIt synonym, part inside the parenthesis</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-otherDomainCtFull"><td><code>ct:CdiscMatch-otherDomainCtFull</code></td><td>MB / IS test term, CT, full text</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-otherDomainCtMain"><td><code>ct:CdiscMatch-otherDomainCtMain</code></td><td>MB / IS test term, CT, text without the parenthesis</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-otherDomainCtParen"><td><code>ct:CdiscMatch-otherDomainCtParen</code></td><td>MB / IS test term, CT, part inside the parenthesis</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-otherDomainNcitFull"><td><code>ct:CdiscMatch-otherDomainNcitFull</code></td><td>MB / IS test term, NCIt synonym, full text</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-otherDomainNcitMain"><td><code>ct:CdiscMatch-otherDomainNcitMain</code></td><td>MB / IS test term, NCIt synonym, text without the parenthesis</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
-<tr id="CdiscMatch-otherDomainNcitParen"><td><code>ct:CdiscMatch-otherDomainNcitParen</code></td><td>MB / IS test term, NCIt synonym, part inside the parenthesis</td><td>inScheme <a href="#CdiscMatch">ct:CdiscMatch</a></td><td></td></tr>
 <tr id="DetailKind"><td><code>ct:DetailKind</code></td><td>Detail kind</td><td></td><td></td></tr>
 <tr id="DetailKind-cross_references"><td><code>ct:DetailKind-cross_references</code></td><td>cross reference from an SoA note</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
 <tr id="DetailKind-endpoint_assays"><td><code>ct:DetailKind-endpoint_assays</code></td><td>endpoint assay</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
