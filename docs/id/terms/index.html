@@ -67,6 +67,7 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="aboutFile"><td><code>ct:aboutFile</code></td><td>about file</td><td></td><td>From an activity details graph to the file of record it reads.</td></tr>
 <tr id="aboutStudy"><td><code>ct:aboutStudy</code></td><td>about study</td><td></td><td>From the transcription to the soa-tables study IRI.</td></tr>
 <tr id="activity"><td><code>ct:activity</code></td><td>activity</td><td></td><td>From an Activity link to the soa-tables Activity IRI ({M}/soa-tables-v1/u-tNN-rNN).</td></tr>
+<tr id="activityQualifiedKey"><td><code>ct:activityQualifiedKey</code></td><td>activity qualified key</td><td></td><td>On an Activity link: the st:qualifiedKey (parent::name) of the linked soa-tables Activity in the facts the link was made from. The label check (activity_keys.py) compares it with the current facts, so a link whose Activity IRI now names something else is found.</td></tr>
 <tr id="aiReason"><td><code>ct:aiReason</code></td><td>AI reason</td><td></td><td>Private graph {M}/overrides/text: the model&#x27;s reason for the proposal. In an activity details graph (published): the link model&#x27;s reason for its links, or for placing the detail at no Activity.</td></tr>
 <tr id="alignRuleVersion"><td><code>ct:alignRuleVersion</code></td><td>align rule version</td><td></td><td>Version of activity_align.py&#x27;s rules.</td></tr>
 <tr id="alignment"><td><code>ct:alignment</code></td><td>alignment</td><td></td><td>Outcome of a binding (ct:AlignmentOutcome).</td></tr>

@@ -199,13 +199,13 @@ def activity_iris(consolidated_json, facts_trig):
     for g in f.graphs():
         for a in g.subjects(RDF.type, ST.UnifiedActivity):
             o = g.value(a, ST.displayOrder)
-            by_order[int(o)] = (a, str(g.value(a, ST.name)))
+            by_order[int(o)] = (a, str(g.value(a, ST.name)), str(g.value(a, ST.qualifiedKey)))
     out = {}
     for act in cons["unified_activities"]:
-        iri, name = by_order[act["display_order"]]
+        iri, name, qkey = by_order[act["display_order"]]
         if name != act["activity_name"]:
             raise SystemExit(f"name mismatch at display order {act['display_order']}: {name!r} vs {act['activity_name']!r}")
-        out[act["xact_id"]] = {"iri": str(iri), "name": name, "parent_name": act["parent_name"]}
+        out[act["xact_id"]] = {"iri": str(iri), "name": name, "parent_name": act["parent_name"], "qualified_key": qkey}
     return out
 
 
