@@ -34,6 +34,7 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="BoxCaption"><td><code>ct:BoxCaption</code></td><td>Box caption</td><td></td><td>The printed caption of a table or figure box, at position 0 in the box. Caption text in ct:text in the structure graph.</td></tr>
 <tr id="BoxNote"><td><code>ct:BoxNote</code></td><td>Box note</td><td>subClassOf <a href="http://purl.org/spar/doco/Footnote">doco:Footnote</a></td><td>A note printed under a table or figure box. Text in ct:text (text graph).</td></tr>
 <tr id="CellGroup"><td><code>ct:CellGroup</code></td><td>Cell group</td><td></td><td>A group of items inside one cell, headed by a bold sub-label (ct:label).</td></tr>
+<tr id="ContextGraph"><td><code>ct:ContextGraph</code></td><td>Context graph</td><td>subClassOf <a href="http://www.w3.org/ns/prov#Entity">prov:Entity</a></td><td>The graph {M}/csp-text-v1/context: printed context links of one transcription (prov:wasDerivedFrom). prov:wasGeneratedBy names the run of context.py, its ct:producerCommit and the structure graph file it used (ct:sha256). Rules: R1 ct:withinSection on box parts, R2 ct:listLead.</td></tr>
 <tr id="CoverPage"><td><code>ct:CoverPage</code></td><td>Cover page</td><td></td><td>Registry cover page printed before the protocol (page 1 without the running header). Part of the file at position 0; its text as ct:rawText in the text graph.</td></tr>
 <tr id="DetailItem"><td><code>ct:DetailItem</code></td><td>Detail item</td><td></td><td>One item of a detail as read (an analyte of a panel, a component of a measurement): ct:text, ct:position, ct:evidenceStatus. IRI {detail}/item/{n}.</td></tr>
 <tr id="FigureBox"><td><code>ct:FigureBox</code></td><td>Figure box</td><td>subClassOf <a href="http://purl.org/spar/doco/FigureBox">doco:FigureBox</a></td><td>A figure with its caption and notes; content not transcribed (ct:rawText in the text graph).</td></tr>
@@ -107,6 +108,7 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="linkModel"><td><code>ct:linkModel</code></td><td>link model</td><td></td><td>The model that proposed links for details without a program link.</td></tr>
 <tr id="linkPromptSha256"><td><code>ct:linkPromptSha256</code></td><td>link prompt SHA-256</td><td></td><td></td></tr>
 <tr id="linkRequestId"><td><code>ct:linkRequestId</code></td><td>link request id</td><td></td><td></td></tr>
+<tr id="listLead"><td><code>ct:listLead</code></td><td>list lead</td><td></td><td>From a list to the paragraph printed directly before it (the ct:ListLead of the structure graph; there the link is only implied by ct:position). Rule R2 of context.py.</td></tr>
 <tr id="marker"><td><code>ct:marker</code></td><td>marker</td><td></td><td>Printed marker of a list item (&#x27;1.&#x27;, &#x27;a)&#x27;); not stated for bullets (structure graph).</td></tr>
 <tr id="mergedInto"><td><code>ct:mergedInto</code></td><td>merged into</td><td></td><td>From a retired element IRI to the one larger element of the new build whose printed text holds its text (same or neighbouring page). Used together with dct:isReplacedBy (same element, start changed) and ct:splitInto.</td></tr>
 <tr id="nestedRedactions"><td><code>ct:nestedRedactions</code></td><td>nested redactions</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>Number of redactions inside a table box.</td></tr>
@@ -150,7 +152,7 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="textNormalization"><td><code>ct:textNormalization</code></td><td>text normalization</td><td></td><td>How printed text was normalised before it was recorded (D14).</td></tr>
 <tr id="toProducerCommit"><td><code>ct:toProducerCommit</code></td><td>to producer commit</td><td></td><td>Producer commit of the new build the crosswalk step points to.</td></tr>
 <tr id="transcriptStatus"><td><code>ct:transcriptStatus</code></td><td>transcript status</td><td></td><td>On a table or figure box: whether its content is transcribed, and where.</td></tr>
-<tr id="withinSection"><td><code>ct:withinSection</code></td><td>within section</td><td></td><td>The nearest enclosing section, stated on every element so rules need no path query (D2). Also stated on a ct:ImagePage that a section encloses.</td></tr>
+<tr id="withinSection"><td><code>ct:withinSection</code></td><td>within section</td><td></td><td>The nearest enclosing section, stated on every element so rules need no path query (D2). Also stated on a ct:ImagePage that a section encloses. For the parts of a box (rows, columns, cells, notes, caption) it is stated in the context graph (context.py, rule R1): the section of the box.</td></tr>
 <tr id="writerCommit"><td><code>ct:writerCommit</code></td><td>writer commit</td><td></td><td>On the override graph: the doc-transcript commit of the writer that built it.</td></tr>
 </table>
 <h2>Values</h2>
