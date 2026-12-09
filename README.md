@@ -40,7 +40,7 @@ Code is unchanged from the test except the own-terms namespace (D15, decided 202
 - `aspects_crosswalk.py` re-points an aspect graph through the crosswalk after a republish (single successor only,
   quote words checked against the new elements)
 - `context.py` printed context links added to a built transcript (`{pid}_context.trig`: box parts to the box's
-  section, list to its lead paragraph) and check C10 (both ends of every link resolve); the structure graph is not changed
+  section, list to its lead paragraph, table cell to its column header) and check C10 (both ends of every link resolve); the structure graph is not changed
 - `crosswalk.py` element IRIs retired since the published build (`{pid}_crosswalk.trig`, cumulative, PROV) and check C9
   (no reuse of a retired IRI)
 - `breadth.py`, `breadth_report.py` corpus runs

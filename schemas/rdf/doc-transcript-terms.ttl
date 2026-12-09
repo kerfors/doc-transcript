@@ -301,10 +301,13 @@ ct:Retirement-noSuccessor a skos:Concept ; skos:inScheme ct:Retirement ; skos:pr
 
 ct:ContextGraph a rdfs:Class ; rdfs:label "Context graph" ;
     rdfs:subClassOf prov:Entity ;
-    rdfs:comment "The graph {M}/csp-text-v1/context: printed context links of one transcription (prov:wasDerivedFrom). prov:wasGeneratedBy names the run of context.py, its ct:producerCommit and the structure graph file it used (ct:sha256). Rules: R1 ct:withinSection on box parts, R2 ct:listLead." .
+    rdfs:comment "The graph {M}/csp-text-v1/context: printed context links of one transcription (prov:wasDerivedFrom). prov:wasGeneratedBy names the run of context.py, its ct:producerCommit and the structure graph file it used (ct:sha256). Rules: R1 ct:withinSection on box parts, R2 ct:listLead, R3 ct:columnHeader." .
 
 ct:listLead a rdf:Property ; rdfs:label "list lead" ;
     rdfs:comment "From a list to the paragraph printed directly before it (the ct:ListLead of the structure graph; there the link is only implied by ct:position). Rule R2 of context.py." .
+
+ct:columnHeader a rdf:Property ; rdfs:label "column header" ;
+    rdfs:comment "From a data cell to a non-empty header cell printed above it in its column (column spans counted), in the nearest block of header rows (ct:isHeader) above it in the same box; a repeated header row on a continuation page is skipped. Layout only: it says where the cell is printed, not what the header means. Rule R3 of context.py. Row headers have no rule: whether the first column labels a row is a reading, not layout." .
 
 # ============================================================== overrides (AI-proposed, reviewed; separate graph {M}/overrides)
 

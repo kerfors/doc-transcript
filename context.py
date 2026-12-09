@@ -10,6 +10,10 @@ element is printed, not what it means (step 1 of the context relation, Kerstin 2
      section of the box. The structure graph states it on the box only; this gives every part its heading in one hop.
 - R2 ct:listLead from a list to the paragraph printed directly before it (the ct:ListLead the structure graph
      already types; there the link is only implied by ct:position).
+- R3 ct:columnHeader from a data cell (not printed empty, not in a header or band row) to each non-empty header cell
+     printed above it in its column (column spans counted), taken from the nearest block of header rows above it in
+     the same box. A header row repeated on a continuation page (ct:isRepeatedHeader) is skipped, so cells there
+     point to the header block they continue under. No link when the box has no header row above the cell.
 The links are found by code from the structure graph (extract first), and both ends are element IRIs of that graph
 (resolve second). C10 fails when an end of a link is not an element of the structure graph, or when a ct:ListLead
 has no list after it. With CHECKS_JSON, 'C10 context links resolve' is added to it.
@@ -91,6 +95,42 @@ def main():
         g.add((nxt, CT.listLead, lead))
         r2 += 1
 
+    # R3: data cell to the header cells printed above it in its column, from the nearest block of header rows
+    # above it in the same box (a header row repeated on a continuation page belongs to the block it repeats)
+    def span(cell):
+        first = int(sg.value(sg.value(cell, CT.inColumn), CT.position))
+        return set(range(first, first + int(sg.value(cell, CT.colSpan) or 1)))
+
+    rows_of = {}
+    for r in sg.subjects(RDF.type, CT.TableRow):
+        rows_of.setdefault(parent[r], []).append(r)
+    cells_of = {}
+    for c in sg.subjects(RDF.type, CT.TableCell):
+        cells_of.setdefault(parent[c], []).append(c)
+    r3, r3_cells = 0, 0
+    for box, rows in rows_of.items():
+        block, prev_header = [], False
+        for r in sorted(rows, key=lambda x: int(sg.value(x, CT.position))):
+            if sg.value(r, CT.isRepeatedHeader) is not None:
+                continue
+            if sg.value(r, CT.isHeader) is not None:
+                heads = [(c, span(c)) for c in cells_of.get(r, []) if sg.value(c, CT.printedEmpty) is None]
+                block = block + heads if prev_header else heads
+                prev_header = True
+                continue
+            prev_header = False
+            if (r, RDF.type, CT.RowGroup) in sg:
+                continue
+            for c in cells_of.get(r, []):
+                if sg.value(c, CT.printedEmpty) is not None:
+                    continue
+                cols = span(c)
+                hs = [h for h, hcols in block if hcols & cols]
+                for h in hs:
+                    g.add((c, CT.columnHeader, h))
+                r3 += len(hs)
+                r3_cells += bool(hs)
+
     # C10: every end of every link is an element of the structure graph
     unresolved = sorted({str(x)[len(base):] if str(x).startswith(base) else str(x)
                          for s, p, o in g for x in (s, o) if x not in elements})
@@ -110,7 +150,8 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     ds.serialize(destination=out_dir / f'{pid}_context.trig', format='trig')
     detail = (f'R1 withinSection on box parts {r1} (boxes without section {len(box_no_section)}); '
-              f'R2 listLead {r2} of {len(leads)} list leads; unresolved {unresolved[:5]}; '
+              f'R2 listLead {r2} of {len(leads)} list leads; R3 columnHeader {r3} on {r3_cells} cells; '
+              f'unresolved {unresolved[:5]}; '
               f'list lead without list {lead_without_list[:5]}')
     if checks_p is not None:
         checks = json.loads(checks_p.read_text())
