@@ -318,6 +318,49 @@ ct:columnHeader a rdf:Property ; rdfs:label "column header" ;
 ct:columnGroup a rdf:Property ; rdfs:label "column group" ;
     rdfs:comment "In a borderless table (ct:borderless): from a data cell to the cell printed bold (ct:printedBold) nearest above it in its column, outside header rows; a bold cell heads the columns it spans until the next bold cell there (a lab table's 'Hepatic Hematology' over 'Hemoglobin'). Layout only. Rule R4 of context.py." .
 
+# ============================================================== printed notes (graph {M}/csp-text-v1/notes, file {pid}_notes.trig, published)
+
+# Abbreviation entries and footnote references added by notes.py to a built transcript (decided 2026-12-09). Layout
+# evidence only: what is printed beside or under what, never what it means; no outside vocabulary. Read from the PDF
+# lines and characters (the transcript glues footnote marks into words and loses the columns of 22 abbreviation
+# lists), placed in elements of the structure graph (check C11). The structure graph is not changed.
+
+ct:NotesGraph a rdfs:Class ; rdfs:label "Notes graph" ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:comment "The graph {M}/csp-text-v1/notes: abbreviation entries and footnote references of one transcription (prov:wasDerivedFrom). prov:wasGeneratedBy names the run of notes.py, its ct:producerCommit and the structure graph and PDF files it used (ct:sha256)." .
+
+ct:AbbreviationEntry a rdfs:Class ; rdfs:label "Abbreviation entry" ;
+    rdfs:comment "One printed entry of an abbreviation list (a section titled abbreviations, glossary or definitions of terms) or of an 'Abbreviations:' box note: a short form and the text printed beside it. IRI {M}/el/p{page}-abbr-{hash of the short form}. The printed text is given as is (ct:abbreviation, ct:expansion); nothing is looked up." .
+
+ct:abbreviation a rdf:Property ; rdfs:label "abbreviation" ;
+    rdfs:domain ct:AbbreviationEntry ;
+    rdfs:comment "The short form as printed in the entry's term column or before '=' in a note." .
+
+ct:expansion a rdf:Property ; rdfs:label "expansion" ;
+    rdfs:domain ct:AbbreviationEntry ;
+    rdfs:comment "The text printed beside the short form (its definition column, wrapped lines joined), as printed." .
+
+ct:printedIn a rdf:Property ; rdfs:label "printed in" ;
+    rdfs:comment "From an abbreviation entry to an element of the structure graph that prints it (cells, paragraphs, a box note); several when the entry spans elements." .
+
+ct:inList a rdf:Property ; rdfs:label "in list" ;
+    rdfs:comment "From an abbreviation entry to the section (abbreviation list) or box (note under a table or figure) it is printed in." .
+
+ct:NoteReference a rdfs:Class ; rdfs:label "Note reference" ;
+    rdfs:comment "A footnote mark printed raised in an element, linked to the element that prints the note starting with the same mark: a box note of the same box, else a smaller line below it on the same page. Only marks with exactly one such note are linked. Exponents, unit powers, degree signs, ordinals, citation numbers without a note on the page and marks in SoA boxes (soa-tables) are not note references. IRI {markIn}/mark/{mark}[-n]." .
+
+ct:noteMark a rdf:Property ; rdfs:label "note mark" ;
+    rdfs:domain ct:NoteReference ;
+    rdfs:comment "The mark as printed (a, b, 1, *, \u2020 ...); one per reference, so a printed 'a,b' gives two references." .
+
+ct:markIn a rdf:Property ; rdfs:label "mark in" ;
+    rdfs:domain ct:NoteReference ;
+    rdfs:comment "The element that prints the mark (a cell when its box has cells)." .
+
+ct:noteIn a rdf:Property ; rdfs:label "note in" ;
+    rdfs:domain ct:NoteReference ;
+    rdfs:comment "The element that prints the note text, as transcribed: a ct:BoxNote, or the paragraph or item a page-foot footnote became." .
+
 # ============================================================== overrides (AI-proposed, reviewed; separate graph {M}/overrides)
 
 ct:Override a rdfs:Class ; rdfs:label "Override" ;
