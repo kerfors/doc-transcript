@@ -322,6 +322,13 @@ ct:AIProposal a rdfs:Class ; rdfs:label "AI proposal" ;
     rdfs:subClassOf prov:Activity ;
     rdfs:comment "One model request that proposed overrides: model (prov:wasAssociatedWith), effort, prompt file and hash, proposer commit, request id, and the transcription and producer commit it read." .
 
+ct:ToolProposal a rdfs:Class ; rdfs:label "Tool proposal" ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:comment "One run of a perception tool (e.g. Docling) whose output proposed overrides: tool and version (prov:wasAssociatedWith), sha256 of the tool output file (ct:toolOutputSha256), proposer commit, request id, and the transcription and producer commit it was compared with. Like ct:AIProposal, a proposal only; a person reviews it." .
+
+ct:toolOutputSha256 a rdf:Property ; rdfs:label "tool output sha256" ;
+    rdfs:comment "SHA-256 of the output file of the perception tool a ct:ToolProposal read." .
+
 ct:Alignment a rdfs:Class ; rdfs:label "Alignment" ;
     rdfs:subClassOf prov:Activity ;
     rdfs:comment "One run of the aligner (a program) against the transcription built at one producer commit. Produces one ct:binding per target and one status per override." .
@@ -410,11 +417,15 @@ ct:Op-bandFromCell a skos:Concept ; skos:inScheme ct:OverrideOperation ; skos:pr
 ct:Op-joinRows a skos:Concept ; skos:inScheme ct:OverrideOperation ; skos:prefLabel "join rows" ;
     skos:definition "Targets: first, next (rows). View: next gets ct:joinsRow to first; when first is a RowGroup, next loses ct:isHeader." .
 
+ct:Op-markHeaderRow a skos:Concept ; skos:inScheme ct:OverrideOperation ; skos:prefLabel "mark header row" ;
+    skos:definition "Target: header (a table row printed as a column header row that the bold rule missed). View: the row gets ct:isHeader. context.py R3 reads accepted, aligned markHeaderRow overrides as header rows." .
+
 ct:TargetRole a skos:ConceptScheme ; rdfs:label "Override target role" .
 ct:Role-band a skos:Concept ; skos:inScheme ct:TargetRole ; skos:prefLabel "band" .
 ct:Role-member a skos:Concept ; skos:inScheme ct:TargetRole ; skos:prefLabel "member" .
 ct:Role-first a skos:Concept ; skos:inScheme ct:TargetRole ; skos:prefLabel "first" .
 ct:Role-next a skos:Concept ; skos:inScheme ct:TargetRole ; skos:prefLabel "next" .
+ct:Role-header a skos:Concept ; skos:inScheme ct:TargetRole ; skos:prefLabel "header" .
 
 ct:ReviewStatus a skos:ConceptScheme ; rdfs:label "Review status" .
 ct:ReviewStatus-accepted a skos:Concept ; skos:inScheme ct:ReviewStatus ; skos:prefLabel "accepted" .

@@ -60,6 +60,7 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="TableColumn"><td><code>ct:TableColumn</code></td><td>Table column</td><td></td><td>A ruled column of a table box.</td></tr>
 <tr id="TableRow"><td><code>ct:TableRow</code></td><td>Table row</td><td></td><td>A ruled row of a table box, on one page.</td></tr>
 <tr id="TocEntry"><td><code>ct:TocEntry</code></td><td>TOC entry</td><td></td><td>One printed table-of-contents line (dot leader). Printed number, title and page label as literals.</td></tr>
+<tr id="ToolProposal"><td><code>ct:ToolProposal</code></td><td>Tool proposal</td><td>subClassOf <a href="http://www.w3.org/ns/prov#Activity">prov:Activity</a></td><td>One run of a perception tool (e.g. Docling) whose output proposed overrides: tool and version (prov:wasAssociatedWith), sha256 of the tool output file (ct:toolOutputSha256), proposer commit, request id, and the transcription and producer commit it was compared with. Like ct:AIProposal, a proposal only; a person reviews it.</td></tr>
 <tr id="Transcription"><td><code>ct:Transcription</code></td><td>Transcription</td><td>subClassOf <a href="http://www.w3.org/ns/prov#Entity">prov:Entity</a></td><td>One transcription of one file of record. IRI {M}/csp-text-v1 (also the structure graph name). Links to the file with prov:hadPrimarySource.</td></tr>
 </table>
 <h2>Properties</h2>
@@ -152,6 +153,7 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="text"><td><code>ct:text</code></td><td>text</td><td></td><td>Printed text, whitespace collapsed. Text graph, except on ct:BoxCaption (structure graph) (D6).</td></tr>
 <tr id="textNormalization"><td><code>ct:textNormalization</code></td><td>text normalization</td><td></td><td>How printed text was normalised before it was recorded (D14).</td></tr>
 <tr id="toProducerCommit"><td><code>ct:toProducerCommit</code></td><td>to producer commit</td><td></td><td>Producer commit of the new build the crosswalk step points to.</td></tr>
+<tr id="toolOutputSha256"><td><code>ct:toolOutputSha256</code></td><td>tool output sha256</td><td></td><td>SHA-256 of the output file of the perception tool a ct:ToolProposal read.</td></tr>
 <tr id="transcriptStatus"><td><code>ct:transcriptStatus</code></td><td>transcript status</td><td></td><td>On a table or figure box: whether its content is transcribed, and where.</td></tr>
 <tr id="withinSection"><td><code>ct:withinSection</code></td><td>within section</td><td></td><td>The nearest enclosing section, stated on every element so rules need no path query (D2). Also stated on a ct:ImagePage that a section encloses. For the parts of a box (rows, columns, cells, notes, caption) it is stated in the context graph (context.py, rule R1): the section of the box.</td></tr>
 <tr id="writerCommit"><td><code>ct:writerCommit</code></td><td>writer commit</td><td></td><td>On the override graph: the doc-transcript commit of the writer that built it.</td></tr>
@@ -192,6 +194,7 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="NoActivity-unsure"><td><code>ct:NoActivity-unsure</code></td><td>unsure</td><td>inScheme <a href="#NoActivity">ct:NoActivity</a></td><td></td></tr>
 <tr id="Op-bandFromCell"><td><code>ct:Op-bandFromCell</code></td><td>band from cell</td><td>inScheme <a href="#OverrideOperation">ct:OverrideOperation</a></td><td></td></tr>
 <tr id="Op-joinRows"><td><code>ct:Op-joinRows</code></td><td>join rows</td><td>inScheme <a href="#OverrideOperation">ct:OverrideOperation</a></td><td></td></tr>
+<tr id="Op-markHeaderRow"><td><code>ct:Op-markHeaderRow</code></td><td>mark header row</td><td>inScheme <a href="#OverrideOperation">ct:OverrideOperation</a></td><td></td></tr>
 <tr id="Op-markRowGroup"><td><code>ct:Op-markRowGroup</code></td><td>mark row group</td><td>inScheme <a href="#OverrideOperation">ct:OverrideOperation</a></td><td></td></tr>
 <tr id="OverrideOperation"><td><code>ct:OverrideOperation</code></td><td>Override operation</td><td></td><td></td></tr>
 <tr id="Retirement"><td><code>ct:Retirement</code></td><td>Retirement</td><td></td><td></td></tr>
@@ -206,6 +209,7 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="ReviewStatus-toReview"><td><code>ct:ReviewStatus-toReview</code></td><td>to review</td><td>inScheme <a href="#ReviewStatus">ct:ReviewStatus</a></td><td></td></tr>
 <tr id="Role-band"><td><code>ct:Role-band</code></td><td>band</td><td>inScheme <a href="#TargetRole">ct:TargetRole</a></td><td></td></tr>
 <tr id="Role-first"><td><code>ct:Role-first</code></td><td>first</td><td>inScheme <a href="#TargetRole">ct:TargetRole</a></td><td></td></tr>
+<tr id="Role-header"><td><code>ct:Role-header</code></td><td>header</td><td>inScheme <a href="#TargetRole">ct:TargetRole</a></td><td></td></tr>
 <tr id="Role-member"><td><code>ct:Role-member</code></td><td>member</td><td>inScheme <a href="#TargetRole">ct:TargetRole</a></td><td></td></tr>
 <tr id="Role-next"><td><code>ct:Role-next</code></td><td>next</td><td>inScheme <a href="#TargetRole">ct:TargetRole</a></td><td></td></tr>
 <tr id="Scope"><td><code>ct:Scope</code></td><td>Link scope</td><td></td><td></td></tr>

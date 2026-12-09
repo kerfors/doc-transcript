@@ -124,8 +124,8 @@ def candidates(cls, page, qhash, qlen):
 def bind(tgt):
     m = candidates(tgt['expected_class'], tgt['page'], tgt['quote_sha256'], tgt['quote_length'])
     tgt['matches'] = [local(e) for e in m]
-    if tgt.get('occurrence') is None and len(m) > 1 and not reresolve and f"{T}/{tgt['ai_element']}" in m:
-        tgt['occurrence'] = m.index(f"{T}/{tgt['ai_element']}") + 1
+    if tgt.get('occurrence') is None and len(m) > 1 and not reresolve and f"{T.rsplit('/csp-text-v1', 1)[0]}/el/{tgt['ai_element']}" in m:
+        tgt['occurrence'] = m.index(f"{T.rsplit('/csp-text-v1', 1)[0]}/el/{tgt['ai_element']}") + 1
     if tgt.get('occurrence') is not None:
         n = tgt['occurrence']
         if len(m) >= n:
@@ -177,14 +177,24 @@ def check(op, bound, band_label):
         if rows[first]['box'] != rows[nxt]['box'] or rows[nxt]['pos'] != rows[first]['pos'] + 1:
             return 'invalid', 'first and next are not consecutive rows of one table box'
         return 'aligned', ''
+    if op == 'markHeaderRow':
+        (hdr,) = by_role['header']
+        if rows[hdr]['header']:
+            return 'superseded', 'row is already a header row'
+        if rows[hdr]['rowgroup']:
+            return 'invalid', 'row is a RowGroup'
+        return 'aligned', ''
     raise ValueError(op)
 
 
 def judge(ov):
     targets, op = ov['targets'], ov['operation']
     roles = [t['role'] for t in targets]
-    need = {'markRowGroup': {'band': 1}, 'bandFromCell': {'band': 1}, 'joinRows': {'first': 1, 'next': 1}}[op]
-    if any(roles.count(r) != n for r, n in need.items()) or (op != 'joinRows' and roles.count('member') == 0):
+    need = {'markRowGroup': {'band': 1}, 'bandFromCell': {'band': 1}, 'joinRows': {'first': 1, 'next': 1},
+            'markHeaderRow': {'header': 1}}[op]
+    if (any(roles.count(r) != n for r, n in need.items()) or len(roles) != sum(need.values()) + roles.count('member')
+            or (op in ('markRowGroup', 'bandFromCell') and roles.count('member') == 0)
+            or (op in ('joinRows', 'markHeaderRow') and roles.count('member') > 0)):
         ov['status'], ov['note'] = 'invalid', f'targets {roles} do not fit {op}'
     elif any(t['alignment'] == 'gap' for t in targets):
         ov['status'], ov['note'] = 'gap', 'one or more targets not aligned'

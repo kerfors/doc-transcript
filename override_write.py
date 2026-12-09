@@ -33,6 +33,7 @@ if not aligned:
 prop = json.loads(prop_path.read_text())
 T = prop['transcription']
 M = T.rsplit('/csp-text-v1', 1)[0]
+EL = f'{M}/el/'  # element IRIs since the /el/ minter (2026-12-08)
 for a in aligned:
     if a['transcription'] != T:
         raise SystemExit(f'{a["input_file"]} is for another transcription')
@@ -59,15 +60,18 @@ for sec in prop['sections']:
     a = URIRef(f"{M}/overrides/proposal/{sec['request_id']}")
     activity[sec['section_id']] = a
     g.add((a, RDF.type, PROV.Activity))
-    g.add((a, RDF.type, CT.AIProposal))
+    g.add((a, RDF.type, CT.ToolProposal if 'tool_output_sha256' in prop else CT.AIProposal))
     g.add((a, PROV.wasAssociatedWith, agent))
     g.add((a, PROV.startedAtTime, Literal(prop['run_at'], datatype=XSD.dateTime)))
     g.add((a, PROV.used, URIRef(T)))
     g.add((a, PROV.used, URIRef(sec['section'])))
     g.add((a, CT.producerCommit, Literal(prop['producer_commit'])))
-    g.add((a, CT.effort, Literal(prop['effort'])))
-    g.add((a, CT.promptFile, Literal(prop['prompt_file'])))
-    g.add((a, CT.promptSha256, Literal(prop['prompt_sha256'])))
+    if 'tool_output_sha256' in prop:  # a perception tool (e.g. Docling): its output file, no prompt
+        g.add((a, CT.toolOutputSha256, Literal(prop['tool_output_sha256'])))
+    else:
+        g.add((a, CT.effort, Literal(prop['effort'])))
+        g.add((a, CT.promptFile, Literal(prop['prompt_file'])))
+        g.add((a, CT.promptSha256, Literal(prop['prompt_sha256'])))
     g.add((a, CT.proposerCommit, Literal(prop['proposer_commit'])))
     g.add((a, CT.requestId, Literal(sec['request_id'])))
 
@@ -96,7 +100,7 @@ for o in first['overrides']:
     g.add((ov, CT.operation, CT[f"Op-{o['operation']}"]))
     g.add((ov, CT.reviewStatus, CT[f'ReviewStatus-{status}']))
     g.add((ov, PROV.wasGeneratedBy, activity[o['section_id']]))
-    g.add((ov, CT.withinSection, URIRef(f"{T}/{o['section_id']}")))
+    g.add((ov, CT.withinSection, URIRef(f"{EL}{o['section_id']}")))
     tg.add((ov, CT.bandLabel, Literal(o['band_label'])))
     tg.add((ov, CT.aiReason, Literal(o['reason'])))
     rv = URIRef(f'{ov}/review')
@@ -141,7 +145,7 @@ for o in first['overrides']:
             g.add((b, CT.alignment, CT[f"AlignmentOutcome-{at['alignment']}"]))
             g.add((b, PROV.wasGeneratedBy, align_act[a['producer_commit']]))
             if at.get('bound'):
-                g.add((b, CT.element, URIRef(f"{T}/{at['bound']}")))
+                g.add((b, CT.element, URIRef(f"{EL}{at['bound']}")))
     for a, keyed in zip(aligned, by_key):
         st = URIRef(f"{M}/overrides/alignment/{a['producer_commit']}/{o['override']}")
         g.add((st, RDF.type, PROV.Entity))
