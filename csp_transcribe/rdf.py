@@ -243,7 +243,7 @@ def build_graphs(doc: dict, sha256: str, study_iri: str, soa: dict, producer_com
                     part(ci, n, 0)
                     pages_of(ci, [ch['caption_page']])
                     g.add((ci, CT.text, Literal(ch['caption'])))
-                    anchor(ci, [ch['caption_lid']])
+                    anchor(ci, ch.get('caption_lids', [ch['caption_lid']]))
                 note_pages = ch.get('note_pages', [])
                 for npos, (nid, note) in enumerate(zip(ch['note_ids'], ch['notes']), start=1):
                     ni = el(nid)

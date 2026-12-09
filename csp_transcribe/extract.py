@@ -62,6 +62,8 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
   line runs to the right margin, or the new line starts in lower case (not a bullet-like sign) at the indent of that
   last line and the last line does not end with '.'.
 - Table of contents: lines of the section titled 'Table of Contents' parsed as label, title, printed page.
+- Box caption: a bold 'Table N ...' / 'Figure N ...' line directly before a box; also a bold label alone on its line
+  ('Table 5-0') with the bold title lines directly under it on the same page (up to 3; a caption printed on 2-4 lines).
 - Printed characters (printed_chars, before lines are formed; tables.py uses the same): a character in a Symbol font
   that the text layer gives as a private-use code U+F0xx is the Symbol-encoding character xx in Unicode (U+F0B3 -> ≥,
   U+F06D -> μ), unless that table gives a private-use code too; '<' or '>' with a hairline rule of its own width at
@@ -89,6 +91,7 @@ X_TOL_RATIO_OCR = 0.35  # the same on a page covered by one image (an OCR text l
 HEADER_MAX_TOP = 50
 NUM_HEADING = re.compile(r'^(\d+(?:\.\d+)*)\.?\s+(\D.*)$')
 CAPTION = re.compile(r'^(Table|Figure)\s+[A-Za-z]{0,3}\d[0-9A-Za-z.\u2013-]*[:.]?\s+\S')
+CAPTION_LABEL = re.compile(r'^(Table|Figure)\s+[A-Za-z]{0,3}\d[0-9A-Za-z.\u2013-]*[:.]?$')  # label alone on its line
 LABEL = re.compile(r'[A-Z][A-Za-z ()/]{1,60}')
 TOC_DOTS = re.compile(r'\.{5,}\s*\d+\s*$')
 TOC_TITLES = {'table of contents', 'contents'}
@@ -710,7 +713,8 @@ def build(pdf_path: Path) -> dict:
             node['caption'] = cap['text']
             node['caption_page'] = cap['page']
             node['caption_lid'] = cap['lid']
-            node['line_ids'] = [cap['lid']] + node['line_ids']
+            node['caption_lids'] = cap.get('lids', [cap['lid']])
+            node['line_ids'] = node['caption_lids'] + node['line_ids']
             st['caption'] = None
 
     def flush_caption():
@@ -718,7 +722,7 @@ def build(pdf_path: Path) -> dict:
         cap = st['caption']
         if cap is not None:
             target()['children'].append({'kind': 'paragraph', 'lines': [cap['text']], 'pages': [cap['page']],
-                                         'line_ids': [cap['lid']]})
+                                         'line_ids': cap.get('lids', [cap['lid']])})
             st['caption'] = None
 
     def is_line(x):
@@ -786,6 +790,23 @@ def build(pdf_path: Path) -> dict:
             flush_caption()
             close_text()
             st['caption'] = {'text': text, 'lid': l['lid'], 'page': page_no}
+            st['heading'] = None
+            st['last_line'] = l
+            continue
+        # a caption that starts with the label alone ('Table 5-0'): the bold title lines directly under it (up to 3)
+        cap = st['caption']
+        if (cap is not None and cap.get('label_start') and len(cap['lids']) < 4 and cap['page'] == page_no
+                and l['all_bold'] and not CAPTION.match(text) and not CAPTION_LABEL.match(text)
+                and not NUM_HEADING.match(text)):
+            cap['text'] = cap['text'] + ' ' + text
+            cap['lids'] = cap['lids'] + [l['lid']]
+            st['last_line'] = l
+            continue
+        if (not in_toc and l['all_bold'] and CAPTION_LABEL.match(text) and nxt is not None and is_line(nxt[1])
+                and nxt[0] == page_no and nxt[1]['all_bold']):
+            flush_caption()
+            close_text()
+            st['caption'] = {'text': text, 'lid': l['lid'], 'lids': [l['lid']], 'page': page_no, 'label_start': True}
             st['heading'] = None
             st['last_line'] = l
             continue

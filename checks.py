@@ -187,7 +187,7 @@ for r in anchors:
 box_content = set()
 for n, _ in all_nodes:
     if n.get('kind') in ('table', 'figure'):
-        box_content |= set(n['line_ids']) - set(n.get('note_lids', [])) - {n.get('caption_lid')}
+        box_content |= set(n['line_ids']) - set(n.get('note_lids', [])) - set(n.get('caption_lids', [n.get('caption_lid')]))
 checked = {lid: t for lid, t in doc['line_text'].items() if lid not in box_content}
 line_miss = [(lid, t) for lid, t in checked.items() if vnorm(t) and vnorm(t) not in page_text[int(lid.split(':')[0])]]
 results['C7 verbatim, lines (pypdf text layer)'] = (not line_miss,
