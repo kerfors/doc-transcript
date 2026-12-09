@@ -1,6 +1,6 @@
 """Context graph and check C10: printed context links added to a built transcript, never changing it.
 
-    python3 context.py STRUCTURE_TRIG PID OUT_DIR [CHECKS_JSON]
+    python3 context.py STRUCTURE_TRIG PID OUT_DIR [CHECKS_JSON] [OVERRIDES_TRIG]
 
 Reads the structure graph of one protocol ({pid}_csp_structure.trig of a build, or the published
 {pid}_structure.trig) and writes OUT_DIR/{pid}_context.trig: one named graph {M}/csp-text-v1/context that only adds
@@ -16,7 +16,10 @@ element is printed, not what it means (step 1 of the context relation, Kerstin 2
      point to the header block they continue under. No link when the box has no header row above the cell.
 The links are found by code from the structure graph (extract first), and both ends are element IRIs of that graph
 (resolve second). C10 fails when an end of a link is not an element of the structure graph, or when a ct:ListLead
-has no list after it. With CHECKS_JSON, 'C10 context links resolve' is added to it.
+has no list after it. With CHECKS_JSON ('-' for none), 'C10 context links resolve' is added to it.
+With OVERRIDES_TRIG (the public half {pid}_overrides.trig), R3 also counts as header rows the rows of accepted
+markHeaderRow overrides whose alignment at the structure graph's producer commit is aligned; the run records the
+overrides file (sha256) it used.
 """
 import hashlib
 import json
@@ -34,7 +37,8 @@ BOXES = (CT.TableBox, CT.FigureBox)
 
 def main():
     structure_p, pid, out_dir = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
-    checks_p = Path(sys.argv[4]) if len(sys.argv) > 4 else None
+    checks_p = Path(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4] != '-' else None
+    overrides_p = Path(sys.argv[5]) if len(sys.argv) > 5 else None
     here = Path(__file__).resolve().parent
     if subprocess.check_output(['git', '-C', str(here), 'status', '--porcelain', '--untracked-files=no'],
                                text=True).strip():
@@ -101,6 +105,22 @@ def main():
         first = int(sg.value(sg.value(cell, CT.inColumn), CT.position))
         return set(range(first, first + int(sg.value(cell, CT.colSpan) or 1)))
 
+    # accepted markHeaderRow overrides aligned at this producer commit
+    extra_header = set()
+    if overrides_p is not None:
+        OA = Namespace('http://www.w3.org/ns/oa#')
+        od = Dataset(default_union=True)
+        od.parse(overrides_p, format='trig')
+        producer = str(sg.value(URIRef(T), CT.producerCommit))
+        M = T.rsplit('/csp-text-v1', 1)[0]
+        for ov in od.subjects(CT.operation, CT['Op-markHeaderRow']):
+            st = od.value(URIRef(f'{M}/overrides/alignment/{producer}/{str(ov).rsplit("/", 1)[1]}'), CT.overrideStatus)
+            if od.value(ov, CT.reviewStatus) != CT['ReviewStatus-accepted'] or st != CT['AlignmentOutcome-aligned']:
+                continue
+            for ti in od.objects(ov, OA.hasTarget):
+                b = next(x for x in od.objects(ti, CT.binding) if str(od.value(x, CT.producerCommit)) == producer)
+                extra_header.add(od.value(b, CT.element))
+
     rows_of = {}
     for r in sg.subjects(RDF.type, CT.TableRow):
         rows_of.setdefault(parent[r], []).append(r)
@@ -113,7 +133,7 @@ def main():
         for r in sorted(rows, key=lambda x: int(sg.value(x, CT.position))):
             if sg.value(r, CT.isRepeatedHeader) is not None:
                 continue
-            if sg.value(r, CT.isHeader) is not None:
+            if sg.value(r, CT.isHeader) is not None or r in extra_header:
                 heads = [(c, span(c)) for c in cells_of.get(r, []) if sg.value(c, CT.printedEmpty) is None]
                 block = block + heads if prev_header else heads
                 prev_header = True
@@ -133,7 +153,7 @@ def main():
 
     # C10: every end of every link is an element of the structure graph
     unresolved = sorted({str(x)[len(base):] if str(x).startswith(base) else str(x)
-                         for s, p, o in g for x in (s, o) if x not in elements})
+                         for x in {x for s, p, o in g for x in (s, o)} | extra_header if x not in elements})
     ok = not unresolved and not lead_without_list
 
     run = URIRef(f'{C}/run')
@@ -146,11 +166,16 @@ def main():
     g.add((run, PROV.used, inp))
     g.add((run, CT.producerCommit, Literal(commit)))
     g.add((inp, CT.sha256, Literal(hashlib.sha256(structure_p.read_bytes()).hexdigest())))
+    if overrides_p is not None:
+        oinp = URIRef(f'{C}/input/overrides')
+        g.add((run, PROV.used, oinp))
+        g.add((oinp, CT.sha256, Literal(hashlib.sha256(overrides_p.read_bytes()).hexdigest())))
 
     out_dir.mkdir(parents=True, exist_ok=True)
     ds.serialize(destination=out_dir / f'{pid}_context.trig', format='trig')
     detail = (f'R1 withinSection on box parts {r1} (boxes without section {len(box_no_section)}); '
-              f'R2 listLead {r2} of {len(leads)} list leads; R3 columnHeader {r3} on {r3_cells} cells; '
+              f'R2 listLead {r2} of {len(leads)} list leads; R3 columnHeader {r3} on {r3_cells} cells '
+              f'(header rows from overrides {len(extra_header)}); '
               f'unresolved {unresolved[:5]}; '
               f'list lead without list {lead_without_list[:5]}')
     if checks_p is not None:

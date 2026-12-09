@@ -105,6 +105,9 @@ for ov in sorted(O.subjects(RDF.type, CT.Override)):
         V.add((nxt, CT.joinsRow, first))
         if (first, RDF.type, CT.RowGroup) in V:
             V.remove((nxt, CT.isHeader, None))
+    elif op == 'markHeaderRow':
+        (hdr,) = roles['header']
+        V.add((hdr, CT.isHeader, Literal(True)))
     else:
         raise SystemExit(f'unknown operation {op}')
     applied.append(ov)
