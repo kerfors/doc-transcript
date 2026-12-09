@@ -10,6 +10,9 @@ Code only, from the ruling lines (pdfplumber table finder), per table box of the
 - one-cell boxes holding one line are recorded as framed text, not as tables;
 - borderless boxes (horizontal rules only, found by borderless.py): grid from borderless.grid; the box is marked
   ct:borderless and its bold cells ct:printedBold (context R4 reads them).
+- a ruled box page that pdfplumber reads as one column with 2 or more rows (a frame and row rules, no inner vertical
+  rules): columns from the text with borderless.grid inside the ruled area, kept when it finds 2 or more columns
+  (recorded as text_column_pages).
 Checks per table: T1 every character inside the ruled area lands in exactly one cell; T2 grid consistent (cells
 inside the table, no overlaps); T3 each cell's text is on its page in an independent text layer (pypdf), else every
 word is (order differs); T4 continuation pages have the same column count.
@@ -162,6 +165,12 @@ def transcribe(pdf_path, doc):
                     continue
                 cells, nrows, ncols = grid(t)
                 tbox = t.bbox
+                if ncols == 1 and nrows >= 2 and borderless.words_in(page, tbox, extract.X_TOL):
+                    # a ruled box without inner vertical rules: columns from the text, as in a borderless box
+                    tc = borderless.grid(page, tbox, extract.X_TOL)
+                    if tc[2] >= 2:
+                        cells, nrows, ncols = tc
+                        rec.setdefault('text_column_pages', []).append(pg)
             col_counts.append(ncols)
             region_chars = [c for c in page.chars if center_in(c, tbox) and c['text'].strip()]
             t1_total += len(region_chars)
