@@ -203,6 +203,7 @@ function entryHtml(eid, link) {
   const e = D.entries[eid];
   let h = `<div class="link"><b>${esc(e.kind)}: ${esc(e.label)}</b>`;
   if (link) h += `<div class="small">link: ${esc(link.by)}${link.program_check ? ', checked: ' + esc(link.program_check) : ''}; scope ${esc(link.scope)}${link.items.length ? ': ' + esc(link.items.map(k => e.items[k - 1].item).join(', ')) : ''}${link.basis_found ? '' : '; basis text not found'}</div>`;
+  if (link && link.role) h += `<div class="small">${esc(link.status)}${link.spot_check ? ' (spot check)' : ''}; role ${esc(link.role)}; AI basis: ${esc(link.basis)}</div><div class="small"><i>AI: ${esc(link.reason)}</i></div>`;
   if (e.sections.length) h += `<div class="small">section: ${esc(e.sections.join('; '))}</div>`;
   if (e.items.length) {
     const inc = k => !link || link.scope === 'whole' || link.items.includes(k + 1);
@@ -213,6 +214,7 @@ function entryHtml(eid, link) {
   if (at.length) h += `<div class="small">${at.map(([k, v]) => `${esc(k)}: ${esc(typeof v === 'object' ? JSON.stringify(v) : v)}`).join('<br>')}</div>`;
   if (e.ai_reason) h += `<div class="small"><i>AI: ${esc(e.ai_reason)}</i></div>`;
   e.quotes.forEach((q, j) => h += `<div class="q" data-k="${eid}/${j}" data-p="${q.page}">p.${q.page} <span class="st ${q.status}">[${q.status}]</span> ${esc(q.quote)}</div>`);
+  if (e.ai_rejected && e.ai_rejected.length) h += `<div class="small">AI rejected candidates here: ${e.ai_rejected.map(x => esc(x.xact_id + ' (' + x.candidate_by + ' match): ' + x.reason)).join('; ')}</div>`;
   if (link && cur !== null && D.rows[cur].kind === 'activity') h += `<div style="margin-top:6px"><button class="rej" data-e="${eid}">reject this link only</button></div>`;
   return h + '</div>';
 }

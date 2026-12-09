@@ -70,6 +70,7 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="aboutStudy"><td><code>ct:aboutStudy</code></td><td>about study</td><td></td><td>From the transcription to the soa-tables study IRI.</td></tr>
 <tr id="activity"><td><code>ct:activity</code></td><td>activity</td><td></td><td>From an Activity link to the soa-tables Activity IRI ({M}/soa-tables-v1/u-tNN-rNN).</td></tr>
 <tr id="activityQualifiedKey"><td><code>ct:activityQualifiedKey</code></td><td>activity qualified key</td><td></td><td>On an Activity link: the st:qualifiedKey (parent::name) of the linked soa-tables Activity in the facts the link was made from. The label check (activity_keys.py) compares it with the current facts, so a link whose Activity IRI now names something else is found.</td></tr>
+<tr id="aiBasis"><td><code>ct:aiBasis</code></td><td>AI basis</td><td></td><td>On an Activity link from section text: what the model says the link rests on: activity name, detail item or clinical knowledge.</td></tr>
 <tr id="aiReason"><td><code>ct:aiReason</code></td><td>AI reason</td><td></td><td>Private graph {M}/overrides/text: the model&#x27;s reason for the proposal. In an activity details graph (published): the link model&#x27;s reason for its links, or for placing the detail at no Activity.</td></tr>
 <tr id="alignRuleVersion"><td><code>ct:alignRuleVersion</code></td><td>align rule version</td><td></td><td>Version of activity_align.py&#x27;s rules.</td></tr>
 <tr id="alignment"><td><code>ct:alignment</code></td><td>alignment</td><td></td><td>Outcome of a binding (ct:AlignmentOutcome).</td></tr>
@@ -112,6 +113,7 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="linkModel"><td><code>ct:linkModel</code></td><td>link model</td><td></td><td>The model that proposed links for details without a program link.</td></tr>
 <tr id="linkPromptSha256"><td><code>ct:linkPromptSha256</code></td><td>link prompt SHA-256</td><td></td><td></td></tr>
 <tr id="linkRequestId"><td><code>ct:linkRequestId</code></td><td>link request id</td><td></td><td></td></tr>
+<tr id="linkRole"><td><code>ct:linkRole</code></td><td>link role</td><td></td><td>On an Activity link from eligibility, objectives/endpoints or safety text: whether the text uses what the Activity measures or only names it (ct:LinkRole).</td></tr>
 <tr id="listLead"><td><code>ct:listLead</code></td><td>list lead</td><td></td><td>From a list to the paragraph printed directly before it (the ct:ListLead of the structure graph; there the link is only implied by ct:position). Rule R2 of context.py.</td></tr>
 <tr id="marker"><td><code>ct:marker</code></td><td>marker</td><td></td><td>Printed marker of a list item (&#x27;1.&#x27;, &#x27;a)&#x27;); not stated for bullets (structure graph).</td></tr>
 <tr id="mergedInto"><td><code>ct:mergedInto</code></td><td>merged into</td><td></td><td>From a retired element IRI to the one larger element of the new build whose printed text holds its text (same or neighbouring page). Used together with dct:isReplacedBy (same element, start changed) and ct:splitInto.</td></tr>
@@ -150,6 +152,10 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="rowSpan"><td><code>ct:rowSpan</code></td><td>row span</td><td>range <a href="http://www.w3.org/2001/XMLSchema#integer">xsd:integer</a></td><td>Number of rows a merged cell covers; stated when more than 1.</td></tr>
 <tr id="runningHeader"><td><code>ct:runningHeader</code></td><td>running header</td><td></td><td>On a fabio:Page: its running header text (text graph).</td></tr>
 <tr id="scope"><td><code>ct:scope</code></td><td>scope</td><td></td><td>Whether the link holds for the whole detail or for some of its items (ct:Scope); the items are given with ct:item.</td></tr>
+<tr id="sectionCandidatesRuleVersion"><td><code>ct:sectionCandidatesRuleVersion</code></td><td>section candidates rule version</td><td></td><td>Version of section_candidates.py&#x27;s rules (section kind by printed heading, units, name and item candidates).</td></tr>
+<tr id="sectionLinkModel"><td><code>ct:sectionLinkModel</code></td><td>section link model</td><td></td><td>The model that confirmed or rejected the program candidates and added links from eligibility, objectives/endpoints and safety text (section_link.py).</td></tr>
+<tr id="sectionLinkPromptSha256"><td><code>ct:sectionLinkPromptSha256</code></td><td>section link prompt SHA-256</td><td></td><td></td></tr>
+<tr id="sectionLinkRequestId"><td><code>ct:sectionLinkRequestId</code></td><td>section link request id</td><td></td><td></td></tr>
 <tr id="sha256"><td><code>ct:sha256</code></td><td>sha256</td><td></td><td>SHA-256 of an input file read by the run.</td></tr>
 <tr id="splitInto"><td><code>ct:splitInto</code></td><td>split into</td><td></td><td>From a retired element IRI to each of the two or more elements of the new build that lie inside its printed text and together hold at least 80% of it.</td></tr>
 <tr id="tableProbe"><td><code>ct:tableProbe</code></td><td>table probe</td><td></td><td>On a table box the probe did not transcribe as a table: the kind it found.</td></tr>
@@ -171,13 +177,16 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="AlignmentOutcome-superseded"><td><code>ct:AlignmentOutcome-superseded</code></td><td>superseded</td><td>inScheme <a href="#AlignmentOutcome">ct:AlignmentOutcome</a></td><td></td></tr>
 <tr id="DetailKind"><td><code>ct:DetailKind</code></td><td>Detail kind</td><td></td><td></td></tr>
 <tr id="DetailKind-cross_references"><td><code>ct:DetailKind-cross_references</code></td><td>cross reference from an SoA note</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
+<tr id="DetailKind-eligibility_criterion"><td><code>ct:DetailKind-eligibility_criterion</code></td><td>eligibility criterion text</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
 <tr id="DetailKind-endpoint_assays"><td><code>ct:DetailKind-endpoint_assays</code></td><td>endpoint assay</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
 <tr id="DetailKind-genetic_testing"><td><code>ct:DetailKind-genetic_testing</code></td><td>genetic testing</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
 <tr id="DetailKind-immunogenicity"><td><code>ct:DetailKind-immunogenicity</code></td><td>immunogenicity measure</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
 <tr id="DetailKind-instruments"><td><code>ct:DetailKind-instruments</code></td><td>instrument (questionnaire, scale)</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
 <tr id="DetailKind-lab_and_purpose"><td><code>ct:DetailKind-lab_and_purpose</code></td><td>laboratory and purpose</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
 <tr id="DetailKind-measurements"><td><code>ct:DetailKind-measurements</code></td><td>measurement</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
+<tr id="DetailKind-objective_endpoint"><td><code>ct:DetailKind-objective_endpoint</code></td><td>objective or endpoint text</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
 <tr id="DetailKind-panels"><td><code>ct:DetailKind-panels</code></td><td>laboratory panel</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
+<tr id="DetailKind-safety_passage"><td><code>ct:DetailKind-safety_passage</code></td><td>safety text</td><td>inScheme <a href="#DetailKind">ct:DetailKind</a></td><td></td></tr>
 <tr id="EvidenceStatus"><td><code>ct:EvidenceStatus</code></td><td>Evidence status</td><td></td><td></td></tr>
 <tr id="EvidenceStatus-found"><td><code>ct:EvidenceStatus-found</code></td><td>found in the transcript</td><td>inScheme <a href="#EvidenceStatus">ct:EvidenceStatus</a></td><td></td></tr>
 <tr id="EvidenceStatus-foundInSoaTables"><td><code>ct:EvidenceStatus-foundInSoaTables</code></td><td>found in soa-tables</td><td>inScheme <a href="#EvidenceStatus">ct:EvidenceStatus</a></td><td></td></tr>
@@ -187,9 +196,13 @@ Turtle: <a href="doc-transcript-terms.ttl">doc-transcript-terms.ttl</a>. Generat
 <tr id="EvidenceStatus-notFound"><td><code>ct:EvidenceStatus-notFound</code></td><td>not found</td><td>inScheme <a href="#EvidenceStatus">ct:EvidenceStatus</a></td><td></td></tr>
 <tr id="LinkBy"><td><code>ct:LinkBy</code></td><td>Link by</td><td></td><td></td></tr>
 <tr id="LinkBy-aiProposal"><td><code>ct:LinkBy-aiProposal</code></td><td>AI proposal</td><td>inScheme <a href="#LinkBy">ct:LinkBy</a></td><td></td></tr>
+<tr id="LinkBy-candidateConfirmed"><td><code>ct:LinkBy-candidateConfirmed</code></td><td>candidate confirmed</td><td>inScheme <a href="#LinkBy">ct:LinkBy</a></td><td></td></tr>
 <tr id="LinkBy-nameMatch"><td><code>ct:LinkBy-nameMatch</code></td><td>name match</td><td>inScheme <a href="#LinkBy">ct:LinkBy</a></td><td></td></tr>
 <tr id="LinkBy-nameRule"><td><code>ct:LinkBy-nameRule</code></td><td>name rule 1.0.0</td><td>inScheme <a href="#LinkBy">ct:LinkBy</a></td><td></td></tr>
 <tr id="LinkBy-soaNote"><td><code>ct:LinkBy-soaNote</code></td><td>SoA note</td><td>inScheme <a href="#LinkBy">ct:LinkBy</a></td><td></td></tr>
+<tr id="LinkRole"><td><code>ct:LinkRole</code></td><td>Link role</td><td></td><td></td></tr>
+<tr id="LinkRole-measure"><td><code>ct:LinkRole-measure</code></td><td>measure</td><td>inScheme <a href="#LinkRole">ct:LinkRole</a></td><td></td></tr>
+<tr id="LinkRole-mention"><td><code>ct:LinkRole-mention</code></td><td>mention</td><td>inScheme <a href="#LinkRole">ct:LinkRole</a></td><td></td></tr>
 <tr id="NoActivity"><td><code>ct:NoActivity</code></td><td>No activity reason</td><td></td><td></td></tr>
 <tr id="NoActivity-conditional"><td><code>ct:NoActivity-conditional</code></td><td>conditional (done only if a condition occurs)</td><td>inScheme <a href="#NoActivity">ct:NoActivity</a></td><td></td></tr>
 <tr id="NoActivity-eligibility_only"><td><code>ct:NoActivity-eligibility_only</code></td><td>eligibility only</td><td>inScheme <a href="#NoActivity">ct:NoActivity</a></td><td></td></tr>

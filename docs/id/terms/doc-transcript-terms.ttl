@@ -510,6 +510,16 @@ ct:imageCheckModel a rdf:Property ; rdfs:label "image check model" ;
     rdfs:comment "The model that confirmed quotes and items on image-only pages (verdict only; its reading is not data)." .
 ct:imageCheckPromptSha256 a rdf:Property ; rdfs:label "image check prompt SHA-256" .
 ct:imageCheckRequestId a rdf:Property ; rdfs:label "image check request id" .
+ct:sectionCandidatesRuleVersion a rdf:Property ; rdfs:label "section candidates rule version" ;
+    rdfs:comment "Version of section_candidates.py's rules (section kind by printed heading, units, name and item candidates)." .
+ct:sectionLinkModel a rdf:Property ; rdfs:label "section link model" ;
+    rdfs:comment "The model that confirmed or rejected the program candidates and added links from eligibility, objectives/endpoints and safety text (section_link.py)." .
+ct:sectionLinkPromptSha256 a rdf:Property ; rdfs:label "section link prompt SHA-256" .
+ct:sectionLinkRequestId a rdf:Property ; rdfs:label "section link request id" .
+ct:linkRole a rdf:Property ; rdfs:label "link role" ;
+    rdfs:comment "On an Activity link from eligibility, objectives/endpoints or safety text: whether the text uses what the Activity measures or only names it (ct:LinkRole)." .
+ct:aiBasis a rdf:Property ; rdfs:label "AI basis" ;
+    rdfs:comment "On an Activity link from section text: what the model says the link rests on: activity name, detail item or clinical knowledge." .
 ct:reviewOp a rdf:Property ; rdfs:label "review op" ; rdfs:comment "The reviewer's decision in a ct:Review of activity details (ct:ReviewOp)." .
 ct:reason a rdf:Property ; rdfs:label "reason" ; rdfs:comment "The reviewer's reason, as written in the decisions sidecar." .
 
@@ -522,6 +532,12 @@ ct:DetailKind-cross_references a skos:Concept ; skos:inScheme ct:DetailKind ; sk
 ct:DetailKind-immunogenicity a skos:Concept ; skos:inScheme ct:DetailKind ; skos:prefLabel "immunogenicity measure" .
 ct:DetailKind-endpoint_assays a skos:Concept ; skos:inScheme ct:DetailKind ; skos:prefLabel "endpoint assay" .
 ct:DetailKind-genetic_testing a skos:Concept ; skos:inScheme ct:DetailKind ; skos:prefLabel "genetic testing" .
+ct:DetailKind-eligibility_criterion a skos:Concept ; skos:inScheme ct:DetailKind ; skos:prefLabel "eligibility criterion text" ;
+    skos:definition "A printed unit (list item, paragraph, table row) under an inclusion, exclusion or eligibility heading." .
+ct:DetailKind-objective_endpoint a skos:Concept ; skos:inScheme ct:DetailKind ; skos:prefLabel "objective or endpoint text" ;
+    skos:definition "A printed unit under an objectives or endpoints heading (not under statistics, analysis or estimand headings)." .
+ct:DetailKind-safety_passage a skos:Concept ; skos:inScheme ct:DetailKind ; skos:prefLabel "safety text" ;
+    skos:definition "A printed unit under a heading on adverse events, hepatic or liver monitoring, pregnancy or contraception, dose modification, stopping, interruption or discontinuation, or safety follow-up." .
 
 ct:LinkBy a skos:ConceptScheme ; rdfs:label "Link by" .
 ct:LinkBy-nameMatch a skos:Concept ; skos:inScheme ct:LinkBy ; skos:prefLabel "name match" ;
@@ -532,10 +548,18 @@ ct:LinkBy-nameRule a skos:Concept ; skos:inScheme ct:LinkBy ; skos:prefLabel "na
     skos:definition "A panel linked to SoA rows by the soa2usdm panel name rule 1.0.0 (panel context members)." .
 ct:LinkBy-aiProposal a skos:Concept ; skos:inScheme ct:LinkBy ; skos:prefLabel "AI proposal" ;
     skos:definition "Proposed by the link model for an entry without a program link; confirmed by program check (ct:programCheck) or by review." .
+ct:LinkBy-candidateConfirmed a skos:Concept ; skos:inScheme ct:LinkBy ; skos:prefLabel "candidate confirmed" ;
+    skos:definition "A program candidate (Activity name or published detail item found in the text, ct:programCheck) confirmed by the section link model." .
 
 ct:Scope a skos:ConceptScheme ; rdfs:label "Link scope" .
 ct:Scope-whole a skos:Concept ; skos:inScheme ct:Scope ; skos:prefLabel "whole detail" .
 ct:Scope-items a skos:Concept ; skos:inScheme ct:Scope ; skos:prefLabel "some items" .
+
+ct:LinkRole a skos:ConceptScheme ; rdfs:label "Link role" .
+ct:LinkRole-measure a skos:Concept ; skos:inScheme ct:LinkRole ; skos:prefLabel "measure" ;
+    skos:definition "The text uses the Activity's measurement, result or procedure, or asks for it to be done." .
+ct:LinkRole-mention a skos:Concept ; skos:inScheme ct:LinkRole ; skos:prefLabel "mention" ;
+    skos:definition "The text only names the Activity (a time anchor such as randomization, informed consent, the study drug as subject)." .
 
 ct:NoActivity a skos:ConceptScheme ; rdfs:label "No activity reason" .
 ct:NoActivity-conditional a skos:Concept ; skos:inScheme ct:NoActivity ; skos:prefLabel "conditional (done only if a condition occurs)" .
