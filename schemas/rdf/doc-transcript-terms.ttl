@@ -17,7 +17,8 @@
 #   ListLead (on Paragraph), RowGroup (on TableRow), FramedText and
 #   SoaTablesExtent (on TableBox).
 # - Graphs: structure graph {M}/csp-text-v1 (publishable), text graph
-#   {M}/csp-text-v1/text (protocol text, kept local). The graph is named per
+#   {M}/csp-text-v1/text (protocol text, kept local), context graph
+#   {M}/csp-text-v1/context (publishable). The graph is named per
 #   property below.
 # - Table terms (TableRow ... FramedText) live here (D10, decided 2026-12-05):
 #   printed cells are transcription; soa-tables keeps the SoA reading.
@@ -138,7 +139,7 @@ ct:position a rdf:Property ; rdfs:label "position" ;
     rdfs:comment "Reading order from 1 within the direct container (dct:isPartOf); 0 for a box caption and the cover page (D3)." .
 
 ct:withinSection a rdf:Property ; rdfs:label "within section" ;
-    rdfs:comment "The nearest enclosing section, stated on every element so rules need no path query (D2). Also stated on a ct:ImagePage that a section encloses." .
+    rdfs:comment "The nearest enclosing section, stated on every element so rules need no path query (D2). Also stated on a ct:ImagePage that a section encloses. For the parts of a box (rows, columns, cells, notes, caption) it is stated in the context graph (context.py, rule R1): the section of the box." .
 
 ct:onPage a rdf:Property ; rdfs:label "on page" ;
     rdfs:comment "The page (fabio:Page) of an element printed on one page (D4)." .
@@ -291,6 +292,19 @@ ct:IriRepointing a rdfs:Class ; rdfs:label "IRI re-pointing" ;
 ct:Retirement a skos:ConceptScheme ; rdfs:label "Retirement" .
 ct:Retirement-noSuccessor a skos:Concept ; skos:inScheme ct:Retirement ; skos:prefLabel "no successor found" ;
     skos:definition "No element of the new build has the same start, holds the text, splits it or has nearly the same text (difflib ratio 0.8) on the same or a neighbouring page." .
+
+# ============================================================== printed context (graph {M}/csp-text-v1/context, file {pid}_context.trig, published)
+
+# Layout links added by context.py to a built transcript (step 1 of the context relation, decided 2026-12-09). They say
+# where an element is printed, never what it means. Found by code from the structure graph; both ends of every link
+# are elements of that graph (check C10). The structure graph is not changed.
+
+ct:ContextGraph a rdfs:Class ; rdfs:label "Context graph" ;
+    rdfs:subClassOf prov:Entity ;
+    rdfs:comment "The graph {M}/csp-text-v1/context: printed context links of one transcription (prov:wasDerivedFrom). prov:wasGeneratedBy names the run of context.py, its ct:producerCommit and the structure graph file it used (ct:sha256). Rules: R1 ct:withinSection on box parts, R2 ct:listLead." .
+
+ct:listLead a rdf:Property ; rdfs:label "list lead" ;
+    rdfs:comment "From a list to the paragraph printed directly before it (the ct:ListLead of the structure graph; there the link is only implied by ct:position). Rule R2 of context.py." .
 
 # ============================================================== overrides (AI-proposed, reviewed; separate graph {M}/overrides)
 

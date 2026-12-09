@@ -1,0 +1,125 @@
+"""Context graph and check C10: printed context links added to a built transcript, never changing it.
+
+    python3 context.py STRUCTURE_TRIG PID OUT_DIR [CHECKS_JSON]
+
+Reads the structure graph of one protocol ({pid}_csp_structure.trig of a build, or the published
+{pid}_structure.trig) and writes OUT_DIR/{pid}_context.trig: one named graph {M}/csp-text-v1/context that only adds
+layout links between elements the structure graph already has. Nothing is interpreted; each link says where an
+element is printed, not what it means (step 1 of the context relation, Kerstin 2026-12-09):
+- R1 ct:withinSection on the parts of a box (rows, columns, cells, cell groups and items, notes, caption): the
+     section of the box. The structure graph states it on the box only; this gives every part its heading in one hop.
+- R2 ct:listLead from a list to the paragraph printed directly before it (the ct:ListLead the structure graph
+     already types; there the link is only implied by ct:position).
+The links are found by code from the structure graph (extract first), and both ends are element IRIs of that graph
+(resolve second). C10 fails when an end of a link is not an element of the structure graph, or when a ct:ListLead
+has no list after it. With CHECKS_JSON, 'C10 context links resolve' is added to it.
+"""
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from rdflib import Dataset, Literal, Namespace, URIRef
+from rdflib.namespace import DCTERMS, PROV, RDF
+
+CT = Namespace('https://kerfors.github.io/doc-transcript/id/terms/')
+DOCO = Namespace('http://purl.org/spar/doco/')
+BOXES = (CT.TableBox, CT.FigureBox)
+
+
+def main():
+    structure_p, pid, out_dir = Path(sys.argv[1]), sys.argv[2], Path(sys.argv[3])
+    checks_p = Path(sys.argv[4]) if len(sys.argv) > 4 else None
+    here = Path(__file__).resolve().parent
+    if subprocess.check_output(['git', '-C', str(here), 'status', '--porcelain', '--untracked-files=no'],
+                               text=True).strip():
+        raise SystemExit('doc-transcript has uncommitted changes; commit first so ct:producerCommit names this code')
+    commit = subprocess.check_output(['git', '-C', str(here), 'rev-parse', 'HEAD'], text=True).strip()
+
+    src = Dataset()
+    src.parse(structure_p, format='trig')
+    graphs = [g for g in src.graphs() if len(g)]
+    if len(graphs) != 1:
+        raise ValueError(f'{structure_p}: expected one structure graph, got {[str(g.identifier) for g in graphs]}')
+    sg = graphs[0]
+    T = str(sg.identifier)
+    if (URIRef(T), RDF.type, CT.Transcription) not in sg:
+        raise ValueError(f'{structure_p}: graph {T} is not a ct:Transcription')
+    base = T.rsplit('/', 1)[0] + '/el/'
+    elements = {s for s in sg.subjects(RDF.type, None) if str(s).startswith(base)}
+
+    ds = Dataset()
+    for prefix, ns in (('ct', CT), ('prov', PROV), ('dct', DCTERMS)):
+        ds.bind(prefix, ns)
+    C = URIRef(f'{T}/context')
+    g = ds.graph(C)
+
+    # R1: parts of a box take the box's section
+    parent = {s: o for s, o in sg.subject_objects(DCTERMS.isPartOf)}
+    boxes = {s for b in BOXES for s in sg.subjects(RDF.type, b)}
+    r1, box_no_section = 0, set()
+    for e in sorted(elements):
+        if e in boxes or sg.value(e, CT.withinSection) is not None:
+            continue
+        p = parent.get(e)
+        while p is not None and p not in boxes:
+            p = parent.get(p)
+        if p is None:
+            continue
+        sec = sg.value(p, CT.withinSection)
+        if sec is None:
+            box_no_section.add(p)
+            continue
+        g.add((e, CT.withinSection, sec))
+        r1 += 1
+
+    # R2: list to the ct:ListLead printed directly before it (same parent, position one less)
+    at = {}
+    for s in elements:
+        pos = sg.value(s, CT.position)
+        if pos is not None and s in parent:
+            at[(parent[s], int(pos))] = s
+    lists = set(sg.subjects(RDF.type, CT.List))
+    leads = set(sg.subjects(RDF.type, CT.ListLead))
+    r2, lead_without_list = 0, []
+    for lead in sorted(leads):
+        nxt = at.get((parent.get(lead), int(sg.value(lead, CT.position)) + 1))
+        if nxt not in lists:
+            lead_without_list.append(str(lead)[len(base):])
+            continue
+        g.add((nxt, CT.listLead, lead))
+        r2 += 1
+
+    # C10: every end of every link is an element of the structure graph
+    unresolved = sorted({str(x)[len(base):] if str(x).startswith(base) else str(x)
+                         for s, p, o in g for x in (s, o) if x not in elements})
+    ok = not unresolved and not lead_without_list
+
+    run = URIRef(f'{C}/run')
+    inp = URIRef(f'{C}/input/structure')
+    g.add((C, RDF.type, CT.ContextGraph))
+    g.add((C, RDF.type, PROV.Entity))
+    g.add((C, PROV.wasDerivedFrom, URIRef(T)))
+    g.add((C, PROV.wasGeneratedBy, run))
+    g.add((run, RDF.type, PROV.Activity))
+    g.add((run, PROV.used, inp))
+    g.add((run, CT.producerCommit, Literal(commit)))
+    g.add((inp, CT.sha256, Literal(hashlib.sha256(structure_p.read_bytes()).hexdigest())))
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    ds.serialize(destination=out_dir / f'{pid}_context.trig', format='trig')
+    detail = (f'R1 withinSection on box parts {r1} (boxes without section {len(box_no_section)}); '
+              f'R2 listLead {r2} of {len(leads)} list leads; unresolved {unresolved[:5]}; '
+              f'list lead without list {lead_without_list[:5]}')
+    if checks_p is not None:
+        checks = json.loads(checks_p.read_text())
+        checks['results']['C10 context links resolve'] = {'pass': ok, 'detail': detail}
+        checks_p.write_text(json.dumps(checks, indent=1, ensure_ascii=False))
+    print(pid, 'C10', 'pass' if ok else 'FAIL', detail)
+    if not ok:
+        sys.exit(1)
+
+
+if __name__ == '__main__':
+    main()
