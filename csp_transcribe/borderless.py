@@ -11,11 +11,13 @@ Region (extract.py): between two consecutive horizontal rules on a portrait page
 Regions passing the test that share a rule are one box.
 
 Grid (tables.py): columns are split at x-runs at least 8 pt wide that no word covers, or that only words of at most
-15% of the lines cover (a line spanning columns); a word crossing a split joins the cells (colSpan). Rows: the bands
+15% of the lines cover (a line spanning columns), except a column holding only list marks (bullets, 'a.', '1)'); a
+word crossing a split joins the cells (colSpan). Rows: the bands
 between inner rules (rules inside the region, at least 30% of its width) when there are any, else one row per
 printed line; a line whose first-column cell is empty, whose other cells all start with a lower-case letter, and
 whose row above has text in those columns, continues that row (a wrapped cell).
 """
+import re
 from collections import Counter
 
 MIN_RULE_SHARE = 0.5
@@ -27,6 +29,7 @@ SPLIT_MIN = 8
 SPAN_SHARE = 0.15
 INNER_RULE_SHARE = 0.3
 VERTICAL_SHARE = 0.8
+LIST_MARK = re.compile(r'^([^\w\s]|o|\(?[a-z0-9]{1,3}[.)])$')  # one sign, 'o', 'a.', '1)', '(ii)'
 
 
 def rule_segments(page):
@@ -110,11 +113,17 @@ def regions(page, running, boxes, images, x_tol):
     return found
 
 
+def words_in(page, bbox, x_tol):
+    """Words inside a region (strictly between its top and bottom)."""
+    x0, top, x1, bottom = bbox
+    return [w for w in page.extract_words(x_tolerance=x_tol)
+            if w['top'] > top and w['bottom'] < bottom and w['x0'] >= x0 - 1 and w['x1'] <= x1 + 1]
+
+
 def grid(page, bbox, x_tol):
     """Cells as (row, col, rowspan, colspan, bbox) for a borderless region; same shape as tables.grid."""
     x0, top, x1, bottom = bbox
-    words = [w for w in page.extract_words(x_tolerance=x_tol)
-             if w['top'] > top and w['bottom'] < bottom and w['x0'] >= x0 - 1 and w['x1'] <= x1 + 1]
+    words = words_in(page, bbox, x_tol)
     lines = text_lines(words)
     # column splits
     lo, hi = int(x0), int(x1) + 1
@@ -156,7 +165,18 @@ def grid(page, bbox, x_tol):
                     break
         if starts >= 2:
             splits.append(s)
-    col_x = [x0] + splits + [x1]
+    # a column that holds only list marks (bullets, 'a.', '1)') is the mark column of a list, not a table column
+    while True:
+        col_x = [x0] + splits + [x1]
+        drop = None
+        for k in range(len(splits)):
+            ws = [w for w in words if col_x[k] <= (w['x0'] + w['x1']) / 2 < col_x[k + 1]]
+            if ws and all(LIST_MARK.match(w['text']) for w in ws):
+                drop = k
+                break
+        if drop is None:
+            break
+        del splits[drop]
     ncols = len(col_x) - 1
     # rows
     inner = sorted(y for y, (a, b) in rules(page).items()
@@ -184,7 +204,7 @@ def grid(page, bbox, x_tol):
     bots = [max(w['bottom'] for w in r) for r in row_lines]
     row_y = [top] + [(bots[k] + tops[k + 1]) / 2 for k in range(len(row_lines) - 1)] + [bottom]
     if len(inner) >= 2:
-        row_y = [top] + [max(y for y in inner if y <= tops[k + 1]) for k in range(len(row_lines) - 1)] + [bottom]
+        row_y = [top] + [max([top] + [y for y in inner if y <= tops[k + 1]]) for k in range(len(row_lines) - 1)] + [bottom]
     cells = []
     for i, r in enumerate(row_lines):
         spans = [[j, j] for j in range(ncols)]
