@@ -287,7 +287,7 @@ ct:retiredAs a rdf:Property ; rdfs:label "retired as" ;
 
 ct:IriRepointing a rdfs:Class ; rdfs:label "IRI re-pointing" ;
     rdfs:subClassOf prov:Activity ;
-    rdfs:comment "One-time run of aspects_reiri.py on an aspect graph (2026-12-08): every csp-text-v1 element IRI replaced by the /el/ IRI of the same element, from an exact map between two builds of the same transcript code. The content of the graph is unchanged. prov:used names the old text input (its recorded sha256 is checked) and the new structure and text graphs (sha256)." .
+    rdfs:comment "One-time run of aspects_reiri.py on an aspect graph (2026-12-08): every csp-text-v1 element IRI replaced by the /el/ IRI of the same element, from an exact map between two builds of the same transcript code. The content of the graph is unchanged. prov:used names the old text input (its recorded sha256 is checked) and the new structure and text graphs (sha256). Also a run of aspects_crosswalk.py ({graph}/crosswalk-repoint): element IRIs retired by a republish replaced by their single successor in the crosswalk (dct:isReplacedBy or ct:mergedInto), quote words checked against the new elements; prov:used names the crosswalk and the new structure and text graphs (sha256)." .
 
 ct:Retirement a skos:ConceptScheme ; rdfs:label "Retirement" .
 ct:Retirement-noSuccessor a skos:Concept ; skos:inScheme ct:Retirement ; skos:prefLabel "no successor found" ;

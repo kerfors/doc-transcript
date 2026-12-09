@@ -37,6 +37,8 @@ Code is unchanged from the test except the own-terms namespace (D15, decided 202
   `{file}/el/{id}`), rdf (structure + text graphs), tables
 - `run.py` one protocol: SHA check against register, extract, mint, write graphs
 - `checks.py` C1–C7 (`SKIP_C6` env var); table checks T1–T4 are in `csp_transcribe/tables.py`
+- `aspects_crosswalk.py` re-points an aspect graph through the crosswalk after a republish (single successor only,
+  quote words checked against the new elements)
 - `context.py` printed context links added to a built transcript (`{pid}_context.trig`: box parts to the box's
   section, list to its lead paragraph) and check C10 (both ends of every link resolve); the structure graph is not changed
 - `crosswalk.py` element IRIs retired since the published build (`{pid}_crosswalk.trig`, cumulative, PROV) and check C9

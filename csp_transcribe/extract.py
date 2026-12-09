@@ -352,7 +352,8 @@ def page_number_rule(pages, patterns):
             key = norm_furniture(l['text'])
             if key not in patterns and not re.fullmatch(r'#', key):
                 continue
-            for k, num in enumerate(re.findall(r'\d+', re.sub(r'\s+', '', l['text']))):
+            # numbers as printed: spaces separate them ('LY3298176 95' is two numbers, not 329817695)
+            for k, num in enumerate(re.findall(r'\d+', l['text'])):
                 occ[(key, k)][p['page']] = int(num)
     best, best_n = None, 0
     for cand, vals in occ.items():
