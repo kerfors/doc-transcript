@@ -7,6 +7,8 @@ doc-transcript records what a document prints and where, as RDF. Each file of re
 
 Nothing is interpreted. Meaning (USDM, M11, registry fields) is a separate reading that points into the transcript. Code transcribes wherever the page carries the evidence. AI only proposes for closed sets the page doesn't settle, and those proposals are stored, reviewed and recorded as provenance. Each transcript ships with its check report: every line accounted for, every page covered, labels in order, identical rebuild, tables cell by cell.
 
+What a consumer of the published graphs can rely on, and what not: `documents/promise.md`.
+
 The first document type is the clinical study protocol, read from soa-tables-collections. Structure graphs can be published; text graphs stay local.
 
 ## Status of this package
