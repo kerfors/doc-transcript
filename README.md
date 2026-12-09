@@ -43,6 +43,10 @@ Code is unchanged from the test except the own-terms namespace (D15, decided 202
 - `context.py` printed context links added to a built transcript (`{pid}_context.trig`: box parts to the box's
   section, list to its lead paragraph, table cell to its column header, and in borderless tables to the bold group head
   above it) and check C10 (both ends of every link resolve); the structure graph is not changed
+- `notes.py` abbreviation entries and footnote references added to a built transcript (`{pid}_notes.trig`: each
+  printed abbreviation list entry or 'Abbreviations:' note pair with its short form and expansion, each raised footnote
+  mark to the element that prints its note; read from the PDF lines) and check C11 (all ends resolve, the PDF lines
+  read equal the transcript's); the structure graph is not changed
 - `crosswalk.py` element IRIs retired since the published build (`{pid}_crosswalk.trig`, cumulative, PROV) and check C9
   (no reuse of a retired IRI)
 - `breadth.py`, `breadth_report.py` corpus runs
