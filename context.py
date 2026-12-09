@@ -14,6 +14,9 @@ element is printed, not what it means (step 1 of the context relation, Kerstin 2
      printed above it in its column (column spans counted), taken from the nearest block of header rows above it in
      the same box. A header row repeated on a continuation page (ct:isRepeatedHeader) is skipped, so cells there
      point to the header block they continue under. No link when the box has no header row above the cell.
+- R4 ct:columnGroup, in a borderless box (ct:borderless) only: from a data cell to the bold cell (ct:printedBold)
+     printed nearest above it in its column, outside header rows; a bold cell is the group head for the columns it
+     spans until the next bold cell there. No link when the cell's columns have different heads.
 The links are found by code from the structure graph (extract first), and both ends are element IRIs of that graph
 (resolve second). C10 fails when an end of a link is not an element of the structure graph, or when a ct:ListLead
 has no list after it. With CHECKS_JSON ('-' for none), 'C10 context links resolve' is added to it.
@@ -151,6 +154,29 @@ def main():
                 r3 += len(hs)
                 r3_cells += bool(hs)
 
+    # R4: in a borderless box, a data cell to the group head printed bold above it in its column (a lab table's
+    # 'Hepatic Hematology' over 'Hemoglobin'); the head holds for the columns it spans until the next bold cell there
+    r4 = 0
+    for box, rows in rows_of.items():
+        if sg.value(box, CT.borderless) is None:
+            continue
+        head = {}
+        for r in sorted(rows, key=lambda x: int(sg.value(x, CT.position))):
+            if sg.value(r, CT.isHeader) is not None or sg.value(r, CT.isRepeatedHeader) is not None or r in extra_header:
+                continue
+            for c in sorted(cells_of.get(r, []), key=lambda x: min(span(x))):
+                if sg.value(c, CT.printedEmpty) is not None:
+                    continue
+                cols = span(c)
+                if sg.value(c, CT.printedBold) is not None:
+                    for j in cols:
+                        head[j] = c
+                    continue
+                hs = {head[j] for j in cols if j in head}
+                if len(hs) == 1:
+                    g.add((c, CT.columnGroup, hs.pop()))
+                    r4 += 1
+
     # C10: every end of every link is an element of the structure graph
     unresolved = sorted({str(x)[len(base):] if str(x).startswith(base) else str(x)
                          for x in {x for s, p, o in g for x in (s, o)} | extra_header if x not in elements})
@@ -174,7 +200,7 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     ds.serialize(destination=out_dir / f'{pid}_context.trig', format='trig')
     detail = (f'R1 withinSection on box parts {r1} (boxes without section {len(box_no_section)}); '
-              f'R2 listLead {r2} of {len(leads)} list leads; R3 columnHeader {r3} on {r3_cells} cells '
+              f'R2 listLead {r2} of {len(leads)} list leads; R3 columnHeader {r3} on {r3_cells} cells; R4 columnGroup {r4} '
               f'(header rows from overrides {len(extra_header)}); '
               f'unresolved {unresolved[:5]}; '
               f'list lead without list {lead_without_list[:5]}')

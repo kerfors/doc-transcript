@@ -7,7 +7,9 @@ Code only, from the ruling lines (pdfplumber table finder), per table box of the
 - continued row (ct:continuesRow): the first data row on a continuation page continues the last data row before it
   when its first cell is printed empty, or starts with a lower-case word, a dash or sub-bullet, or a roman sub-item;
 - band row (RowGroup): one cell spanning all columns, text printed (e.g. "Primary"); following rows belong to it;
-- one-cell boxes holding one line are recorded as framed text, not as tables.
+- one-cell boxes holding one line are recorded as framed text, not as tables;
+- borderless boxes (horizontal rules only, found by borderless.py): grid from borderless.grid; the box is marked
+  ct:borderless and its bold cells ct:printedBold (context R4 reads them).
 Checks per table: T1 every character inside the ruled area lands in exactly one cell; T2 grid consistent (cells
 inside the table, no overlaps); T3 each cell's text is on its page in an independent text layer (pypdf), else every
 word is (order differs); T4 continuation pages have the same column count.
@@ -25,7 +27,7 @@ import pypdf
 from rdflib import Dataset, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, RDF, XSD
 
-from csp_transcribe import extract
+from csp_transcribe import borderless, extract
 from csp_transcribe.mint import Minter
 
 CT = Namespace('https://kerfors.github.io/doc-transcript/id/terms/')
@@ -137,6 +139,8 @@ def transcribe(pdf_path, doc):
     for box in walk(doc['front'] + doc['body']):
         rec = {'box': box['id'], 'pages': box['pages'], 'caption': box.get('caption'), 'parts': [], 'checks': {},
                'kind': 'table'}
+        if box.get('borderless_pages'):
+            rec['borderless'] = True
         rows_all = []
         col_counts = []
         t1_total = t1_assigned = 0
@@ -148,20 +152,25 @@ def transcribe(pdf_path, doc):
             page = pdf.pages[pg - 1]
             extract.printed_chars(page)
             tol = 1.5
-            t = find_table(page, bbox)
-            if t is None:
-                rec['parts'].append({'page': pg, 'error': 'table not found again'})
-                continue
-            cells, nrows, ncols = grid(t)
+            if pg in box.get('borderless_pages', []):
+                cells, nrows, ncols = borderless.grid(page, bbox, extract.X_TOL)
+                tbox = bbox
+            else:
+                t = find_table(page, bbox)
+                if t is None:
+                    rec['parts'].append({'page': pg, 'error': 'table not found again'})
+                    continue
+                cells, nrows, ncols = grid(t)
+                tbox = t.bbox
             col_counts.append(ncols)
-            region_chars = [c for c in page.chars if center_in(c, t.bbox) and c['text'].strip()]
+            region_chars = [c for c in page.chars if center_in(c, tbox) and c['text'].strip()]
             t1_total += len(region_chars)
             seen = {}
             if pg not in pypdf_text:
                 pypdf_text[pg] = vnorm(reader.pages[pg - 1].extract_text() or '')
             page_rows = {}
             for (i, j, rs, cs, bb) in cells:
-                if not (t.bbox[0] - 1 <= bb[0] and bb[2] <= t.bbox[2] + 1 and t.bbox[1] - 1 <= bb[1] and bb[3] <= t.bbox[3] + 1):
+                if not (tbox[0] - 1 <= bb[0] and bb[2] <= tbox[2] + 1 and tbox[1] - 1 <= bb[1] and bb[3] <= tbox[3] + 1):
                     t2_bad.append((pg, i, j, 'outside table'))
                 text, chars, bold, clines = cell_text(page, bb, tol)
                 for c in chars:
@@ -269,6 +278,8 @@ def emit(pid, sha, recs, out_dir, ds=None):
             g.add((bx, CT.tableProbe, Literal(rec['kind'])))
             continue
         ncols = max(rec['ncols']) if rec['ncols'] else 0
+        if rec.get('borderless'):
+            g.add((bx, CT.borderless, Literal(True)))
         for j in range(ncols):
             ci = el(f"{rec['box']}-c{j + 1:02d}")
             g.add((ci, RDF.type, CT.TableColumn)); g.add((ci, DCTERMS.isPartOf, bx))
@@ -308,6 +319,8 @@ def emit(pid, sha, recs, out_dir, ds=None):
                     g.add((cid, CT.printedEmpty, Literal(True)))
                     continue
                 tg.add((cid, CT.text, Literal(re.sub(r'\s+', ' ', c['text']).strip())))
+                if rec.get('borderless') and c['bold']:  # context R4 (column group head) reads it
+                    g.add((cid, CT.printedBold, Literal(True)))
                 if c.get('items'):
                     if c['items']['lead']:
                         tg.add((cid, CT.leadText, Literal(c['items']['lead'])))

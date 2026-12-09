@@ -28,6 +28,8 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
   'Abbreviations:' or 'Note:', a footnote sign, or a footnote letter or number followed by a capital), when it starts
   in lower case, when the line before ends with ';' or ',' (a wrapped abbreviation list), or when the line before
   runs to the right edge of the table (of the text area for a figure) and does not end with '.'.
+- Borderless table box: a table printed with horizontal rules only, found between a top and a bottom rule by
+  borderless.py (conditions there); a box like a ruled table box (continuation, caption, notes), marked borderless.
 - Redaction: a one-column ruled box whose text is empty or 'CCI', not inside a larger table; or a line whose text is
   only 'CCI' in a non-body size.
 - Figure box: on a page with images, lines in a font family other than the body family, except numbered headings.
@@ -77,6 +79,8 @@ from pathlib import Path
 
 import pdfplumber
 from pypdf._codecs.symbol import _symbol_encoding
+
+from csp_transcribe import borderless
 
 X_TOL = 1.5
 X_TOL_SPACED = 3.0  # pages whose text layer is letter-spaced (most alphabetic tokens one letter long)
@@ -257,6 +261,7 @@ def inside(line: dict, bbox) -> bool:
 def read_pages(pdf_path: Path):
     pages = []
     with pdfplumber.open(pdf_path) as pdf:
+        running = borderless.running_ys(pdf.pages)
         for i, p in enumerate(pdf.pages, start=1):
             printed_chars(p)
             tol = {'x_tolerance': X_TOL}
@@ -277,6 +282,9 @@ def read_pages(pdf_path: Path):
                 ncols = max(len(row) for row in t.extract())
                 tables.append({'bbox': [round(v, 1) for v in t.bbox], 'ncols': ncols,
                                'text': ' '.join((c or '').strip() for c in cells).strip()})
+            images = [[im['x0'], im['top'], im['x1'], im['bottom']] for im in p.images]
+            for bb in borderless.regions(p, running, [t['bbox'] for t in tables], images, X_TOL):
+                tables.append({'bbox': bb, 'ncols': 2, 'text': '', 'borderless': True})
             pages.append({'page': i, 'width': p.width, 'height': p.height, 'lines': lines,
                           'tables': tables, 'has_images': bool(p.images), **tol,
                           'images': [[round(im['x0'], 1), round(im['top'], 1), round(im['x1'], 1),
@@ -423,7 +431,8 @@ def classify_regions(page: dict, content: list, body_fam: str):
     regions = []
     for t in outer:
         kind = 'redaction' if t['ncols'] == 1 and t['text'] in ('', 'CCI') else 'table'
-        regions.append({'kind': kind, 'bbox': t['bbox'], 'lines': [], 'nested_redactions': 0})
+        regions.append({'kind': kind, 'bbox': t['bbox'], 'lines': [], 'nested_redactions': 0,
+                        'borderless': t.get('borderless', False)})
     for t in tables:
         if t not in outer and t['ncols'] == 1 and t['text'] in ('', 'CCI'):
             for r in regions:
@@ -733,11 +742,15 @@ def build(pdf_path: Path) -> dict:
                     box['raw_lines'] += [l['text'] for l in item['lines']]
                     box['line_ids'] += lids
                     box['nested_redactions'] += item['nested_redactions']
+                    if item.get('borderless'):
+                        box.setdefault('borderless_pages', []).append(page_no)
                     continue
                 node = {'kind': 'table', 'first_page': page_no, 'last_page': page_no, 'pages': [page_no],
                         'bboxes': [[page_no] + list(item['bbox'])],
                         'raw_lines': [l['text'] for l in item['lines']], 'line_ids': lids, 'notes': [],
                         'nested_redactions': item['nested_redactions'], '_parent': target()}
+                if item.get('borderless'):
+                    node['borderless_pages'] = [page_no]
                 take_caption(node)
                 target()['children'].append(node)
                 st['box'] = node

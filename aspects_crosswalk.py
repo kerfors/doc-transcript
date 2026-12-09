@@ -3,13 +3,16 @@
     python3 aspects_crosswalk.py CROSSWALK_TRIG NEW_BUILD_DIR PID ASPECT_TRIG OUT_DIR
 
 Every element IRI ({file}/el/{id}) in the aspect graph that NEW_BUILD_DIR/{pid}_csp_structure.trig does not mint any
-more is replaced by its successor in the crosswalk, when the crosswalk names exactly one: dct:isReplacedBy (same
-element, start changed) or ct:mergedInto (the old text lies inside one larger new element). Fails on any retired
-IRI without such a single successor (ct:splitInto, ct:retiredAs, or not in the crosswalk).
-Quote check: for each subject with a re-pointed ct:foundIn (a quote or a detail item), every word of its ct:text
-(letters and digits, lower case) must be printed in the elements it is found in after re-pointing, from
-NEW_BUILD_DIR/{pid}_csp_text.trig; a word may carry one trailing footnote letter there ('haptoglobina'). A quote can
-span several elements, so the words are looked up in all of them together. Fails otherwise.
+more is followed through the crosswalk: dct:isReplacedBy or ct:mergedInto with exactly one successor, or
+ct:splitInto with its parts.
+- ct:foundIn of a subject with ct:text (a quote or a detail item): the retired elements are replaced by the fewest
+  new elements, among the successors and their parts (dct:isPartOf, any depth), that print every word of the text
+  that the subject's other, still minted elements do not print: first the shortest single element that prints all
+  of them, else elements added one at a time, each the one printing most of the words still missing (a quote that
+  lay in one flowed paragraph can now lie in one cell of a table). Words: letters and digits, lower case, from
+  NEW_BUILD_DIR/{pid}_csp_text.trig; a word may carry one trailing footnote letter there ('haptoglobina').
+- any other use of a retired IRI: its single successor.
+Fails on a retired IRI it cannot place this way (ct:retiredAs, not in the crosswalk, or words no element set prints).
 Only element IRIs change. The graph gets one more generating activity ({graph}/crosswalk-repoint,
 ct:IriRepointing) with the crosswalk and the new structure and text graphs (sha256) and this program's commit.
 """
@@ -54,8 +57,57 @@ def main():
                 return targets[0]
         return None
 
+    def text_of(e):
+        return str(new.value(e, CT.text) or new.value(e, CT.rawText) or new.value(e, DCTERMS.title) or '')
+
     def new_words(e):
-        return set(words(str(new.value(e, CT.text) or new.value(e, CT.rawText) or new.value(e, DCTERMS.title) or '')))
+        ws = words(text_of(e))
+        # a sub- or superscript can be its own word in the cell text ('B' '12' for 'B12')
+        return set(ws) | {a + b for a, b in zip(ws, ws[1:])}
+
+    def page_of(e):
+        while e is not None:
+            pg = new.value(e, CT.onPage)
+            if pg is not None:
+                return pg
+            e = new.value(e, DCTERMS.isPartOf)
+        return None
+
+    def section_of(e):
+        while e is not None:
+            if (e, RDF.type, CT.Section) in new:
+                return e
+            w = new.value(e, CT.withinSection)
+            if w is not None:
+                return w
+            e = new.value(e, DCTERMS.isPartOf)
+        return None
+
+    by_page = {}
+    for e in minted:
+        by_page.setdefault(page_of(e), []).append(e)
+
+    kids = {}
+    for c, par in new.subject_objects(DCTERMS.isPartOf):
+        if c in minted:
+            kids.setdefault(par, []).append(c)
+
+    def below(e):
+        out, todo = [], [e]
+        while todo:
+            x = todo.pop()
+            out.append(x)
+            todo += kids.get(x, [])
+        return out
+
+    def successors(old):
+        one = successor(old)
+        if one is not None:
+            return [one]
+        return [t for t in cw.objects(old, CT.splitInto) if t in minted]
+
+    def has(printed, w):
+        return w in printed or any(len(x) == len(w) + 1 and x.startswith(w) for x in printed)
 
     ds = Dataset()
     ds.parse(aspect, format='trig')
@@ -65,29 +117,68 @@ def main():
     g = graphs[0]
     gi = g.identifier
 
-    m, no_successor = {}, []
-    for t in set(g.all_nodes()):
-        if isinstance(t, URIRef) and EL.match(str(t)) and t not in minted:
-            s = successor(t)
-            if s is None:
-                no_successor.append(str(t).rsplit('/', 1)[1])
-            else:
-                m[t] = s
-    if no_successor:
-        raise ValueError(f'{pid}: retired element IRIs without a single successor: {sorted(no_successor)[:10]}')
-    quote_fail, checked = [], 0
+    # ct:foundIn of quotes and items: per subject, by the words of its text
+    found_new, unplaced, checked = {}, [], 0
     for s in set(g.subjects(CT.foundIn, None)):
         found = list(g.objects(s, CT.foundIn))
-        if not any(o in m for o in found) or g.value(s, CT.text) is None:
+        gone = [o for o in found if EL.match(str(o)) and o not in minted]
+        if not gone or g.value(s, CT.text) is None:
             continue
         checked += 1
-        printed = set().union(*(new_words(m.get(o, o)) for o in found))
-        missing = [w for w in words(str(g.value(s, CT.text)))
-                   if w not in printed and not any(len(x) == len(w) + 1 and x.startswith(w) for x in printed)]
-        if missing:
-            quote_fail.append((str(s).rsplit('/', 3)[-3:], missing[:3]))
-    if quote_fail:
-        raise ValueError(f'{pid}: quote not inside the new element: {quote_fail[:10]}')
+        kept = [o for o in found if o not in gone]
+        printed = set().union(set(), *(new_words(o) for o in kept))
+        need = [w for w in dict.fromkeys(words(str(g.value(s, CT.text)))) if not has(printed, w)]
+        if not need:  # the other elements print it all: place it by all its words all the same
+            need = list(dict.fromkeys(words(str(g.value(s, CT.text)))))
+        cand = list(dict.fromkeys(e for o in gone for t in successors(o) for e in below(t)))
+        # when the successors do not print every word: any element on the page the retired element was on
+        old_pages = {page_of(t) for o in gone for t in successors(o)} - {None}
+        if not all(any(has(new_words(e), w) for e in cand) for w in need):
+            cand += [e for pg in sorted(old_pages) for e in sorted(by_page.get(pg, [])) if e not in cand]
+        cw_words = {e: new_words(e) for e in cand}
+        whole = [e for e in cand if all(has(cw_words[e], w) for w in need)]
+        if whole:
+            chosen = [min(whole, key=lambda e: (len(text_of(e)), str(e)))]
+        else:
+            chosen, left = [], list(need)
+            while left:
+                best = max(cand, key=lambda e: (sum(has(cw_words[e], w) for w in left), -len(text_of(e)), str(e)), default=None)
+                if best is None or not any(has(cw_words[best], w) for w in left):
+                    break
+                chosen.append(best)
+                left = [w for w in left if not has(cw_words[best], w)]
+            if left:
+                unplaced.append((str(s).rsplit('/', 3)[-3:], left[:3]))
+                continue
+        found_new[s] = (gone, chosen)
+    if unplaced:
+        raise ValueError(f'{pid}: words of a quote or item not printed in the successors: {unplaced[:10]}')
+
+    # any other use of a retired IRI: its single successor
+    m, no_successor = {}, set()
+    for s2, p2, o2 in g:
+        placed = p2 == CT.foundIn and s2 in found_new and o2 in found_new[s2][0]
+        for t in ((s2,) if placed else (s2, o2)):
+            if isinstance(t, URIRef) and EL.match(str(t)) and t not in minted and t not in m:
+                if p2 == CT.inSection and t == o2:
+                    # a section: the section the successors are printed in
+                    succ = successors(t)
+                    pm = re.match(r'p(\d+)-', str(t).rsplit('/el/', 1)[1])  # page in the retired IRI ('p81-h-...')
+                    page = URIRef(str(t).rsplit('/el/', 1)[0] + f'/page/{pm.group(1)}') if pm else None
+                    same = [x for x in succ if page is not None and page_of(x) == page]
+                    secs = {section_of(x) for x in (same or succ)} - {None}
+                    if len(secs) > 1:  # one of them is a section itself: the elements below are in it
+                        secs = {x for x in secs if x in succ} or secs
+                    if len(secs) == 1:
+                        m[t] = secs.pop()
+                        continue
+                one = successor(t)
+                if one is None:
+                    no_successor.add(str(t).rsplit('/', 1)[1])
+                else:
+                    m[t] = one
+    if no_successor:
+        raise ValueError(f'{pid}: retired element IRIs without a single successor: {sorted(no_successor)[:10]}')
 
     out = Dataset()
     for p, ns in ds.namespaces():
@@ -95,8 +186,14 @@ def main():
     og = out.graph(gi)
     n = 0
     for s, p, o in g:
+        if p == CT.foundIn and s in found_new and o in found_new[s][0]:
+            continue
         og.add((m.get(s, s), p, m.get(o, o)))
         n += (s in m) + (o in m)
+    for s, (gone, chosen) in found_new.items():
+        for e in chosen:
+            og.add((m.get(s, s), CT.foundIn, e))
+        n += len(gone)
     act = URIRef(f'{gi}/crosswalk-repoint')
     og.add((gi, PROV.wasGeneratedBy, act))
     og.add((act, RDF.type, PROV.Activity))
@@ -108,7 +205,9 @@ def main():
     og.add((act, CT.producerCommit, Literal(code)))
     out_dir.mkdir(parents=True, exist_ok=True)
     out.serialize(destination=out_dir / aspect.name, format='trig')
-    print(pid, 'retired IRIs', len(m), 'references re-pointed', n, 'quotes and items checked', checked)
+    print(pid, 'retired IRIs', len(m) + len({o for gone, _ in found_new.values() for o in gone}),
+          'references re-pointed', n, 'quotes and items placed', checked,
+          'now in more than one element', sum(1 for gone, ch in found_new.values() if len(ch) > len(gone)))
 
 
 if __name__ == '__main__':
