@@ -50,6 +50,12 @@ Code is unchanged from the test except the own-terms namespace (D15, decided 202
   expansion, each raised footnote mark to the element that prints its note, each raised citation number to the
   reference list item printed with that number; read from the PDF lines) and check C11 (all ends resolve, cited
   elements are reference list items, the PDF lines read equal the transcript's); the structure graph is not changed
+- `tree_inputs.py`, `tree_read.py`, `tree_write.py` Activity test trees (`aspects/rdf/{pid}_activity_tests.trig`): per
+  SoA Activity with test-like Activity details, the tests the protocol prints for it, the printed groups above them and
+  the qualifications it states (specimen, preparation, timing, condition, performed by, method, optional), read by AI
+  from the published details, SoA footnotes and transcript elements with their printed context; labels and quotes
+  verbatim, anchored to `/el/` elements or soa-tables footnotes; no test-name normalisation, no codes; program checks
+  and review by exception (prompt `prompts/activity_tree_v1.md`)
 - `crosswalk.py` element IRIs retired since the published build (`{pid}_crosswalk.trig`, cumulative, PROV) and check C9
   (no reuse of a retired IRI)
 - `breadth.py`, `breadth_report.py` corpus runs
