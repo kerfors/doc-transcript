@@ -7,14 +7,19 @@ and qualifications (kind, verbatim quote, unit, applies_to). It never sees or wr
 Program checks: ids exist; label and quote are words of the cited unit (normalised containment); parent exists and is
 a group; detail item ref belongs to this Activity. Auto-accept (review by exception):
   - test: label found, and either it is the Activity's detail item (ref given, and the item text is in the label or
-    the label in the item text) or the unit is an SoA footnote soa-tables attaches to this Activity;
+    the label in the item text) printed as a list item, labelled item or table cell, or as the whole text of its
+    unit, or the unit is an SoA footnote soa-tables attaches to this Activity;
   - group: label found, and printed above its tests by layout: the group's unit is the list lead, column header,
     column group or section heading of at least one child test unit, or it is the label of an entry linked to the
     Activity;
-  - qualification: quote found, and one of: applies_to "activity" and the unit is an SoA footnote attached to this
-    Activity; the quote is printed in the same unit as the label of the node it applies to; the unit is one of the
-    quotes of an entry linked to the Activity (an earlier reading, already accepted or auto-accepted).
+  - qualification: quote found, kind not "other", and one of: applies_to "activity" and the unit is an SoA footnote
+    attached to this Activity; the quote is printed in the same unit as the label of the node it applies to.
+    A quote that is only in a quote of a linked entry goes to review: the earlier reading accepted the passage, not
+    the kind or the node the quote is given to.
 Everything else that passes the checks goes to review; failed checks are findings (not written).
+A line that goes to review only because of these stricter rules gets "verify" (why), for the independent AI check
+(tree_verify.py): a detail item test printed inside running text; a qualification of kind "other" printed with its
+node or in an SoA footnote of this Activity; a qualification found in a quote of a linked entry.
 
 Usage: python3 tree_read.py INPUTS_JSON OUT_JSON [CHUNK]
        python3 tree_read.py --recheck INPUTS_JSON OUT_JSON   (program checks again on the stored answers, no AI)
@@ -65,6 +70,9 @@ class Tree(BaseModel):
 
 class Answer(BaseModel):
     activities: list[Tree]
+
+
+TEST_UNIT_TYPES = {"ListItem", "LabelledItem", "TableCell"}
 
 
 def norm(s):
@@ -200,12 +208,17 @@ def check(a, t, units, fns):
         r["footnote"] = fns[n.unit]["iri"] if n.unit in fns else None
         ok = r["unit_ok"] and r["label_found"] and r["parent_ok"] and r["item_ok"]
         why = ""
+        verify = ""
         if ok and n.kind == "test":
             it = items.get(n.detail_item)
-            if it is not None and (norm(it["item"]) in norm(n.label) or norm(n.label) in norm(it["item"])):
+            as_test = (n.unit in units and units[n.unit]["type"] in TEST_UNIT_TYPES) or norm(n.label) == norm(txt)
+            item_match = it is not None and (norm(it["item"]) in norm(n.label) or norm(n.label) in norm(it["item"]))
+            if item_match and as_test:
                 why = "detail item"
             elif n.unit in act_fns:
                 why = "SoA footnote of this Activity"
+            elif item_match:
+                verify = "detail item in running text"
         elif ok and n.kind == "group":
             if norm(n.label) in entry_labels or any(norm(n.label) == norm(e) for e in entry_labels):
                 why = "entry label"
@@ -220,6 +233,7 @@ def check(a, t, units, fns):
                         break
         r["check"] = "pass" if ok else "fail"
         r["auto_by"] = why
+        r["verify"] = verify
         r["status"] = ("auto-accepted" if why else "toReview") if ok else "finding"
         rows.append(r)
     quals = []
@@ -233,15 +247,21 @@ def check(a, t, units, fns):
         r["footnote"] = fns[q.unit]["iri"] if q.unit in fns else None
         ok = r["unit_ok"] and r["quote_found"] and r["target_ok"]
         why = ""
-        if ok and q.applies_to == "activity" and q.unit in act_fns:
+        verify = ""
+        in_fn = q.applies_to == "activity" and q.unit in act_fns
+        with_node = q.applies_to in nodes and nodes[q.applies_to].unit == q.unit
+        if ok and q.kind != "other" and in_fn:
             why = "SoA footnote of this Activity"
-        elif ok and q.applies_to in nodes and nodes[q.applies_to].unit == q.unit:
+        elif ok and q.kind != "other" and with_node:
             why = "printed with its node"
+        elif ok and (in_fn or with_node):
+            verify = "kind other"
         elif ok and q.unit in entry_quote_units:
-            why = "quote of a linked entry"
+            verify = "quote of a linked entry"
         auto = bool(why)
         r["check"] = "pass" if ok else "fail"
         r["auto_by"] = why
+        r["verify"] = verify
         r["status"] = ("auto-accepted" if auto else "toReview") if ok else "finding"
         quals.append(r)
     covered = {n.detail_item for n in t.nodes if n.detail_item}

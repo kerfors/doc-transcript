@@ -9,8 +9,11 @@ Graph {file}/activity-tests-v1 (separate, additive; nothing else changes). Per S
       ct:foundIn / ct:foundInSoaFootnote, ct:reviewStatus, ct:autoAcceptedBy
 Nodes and qualifications whose program checks failed are not written (they are listed in the review sheet as findings).
 The run (PROV) names the model, prompt, request ids and the sha256 of each input.
+With VERIFY_JSON (tree_verify.py): each checked line gets ct:treeCheckVerdict and ct:treeCheckReason; a confirmed line
+is auto-accepted (ct:autoAcceptedBy "AI check"), a rejected one stays toReview. The run then also names the check
+model, prompt and request ids, and the sha256 of the check output.
 
-Usage: python3 tree_write.py INPUTS_JSON READ_JSON CONSOLIDATED_JSON PRODUCER OUT_DIR
+Usage: python3 tree_write.py INPUTS_JSON READ_JSON CONSOLIDATED_JSON PRODUCER OUT_DIR [VERIFY_JSON]
 """
 import csv
 import hashlib
@@ -28,8 +31,14 @@ STATUS = {"auto-accepted": "autoAccepted", "toReview": "toReview"}
 
 def main():
     in_p, read_p, cons_p, producer, out_dir = sys.argv[1:6]
+    ver_p = sys.argv[6] if len(sys.argv) > 6 else None
     d = json.loads(Path(in_p).read_text())
     rd = json.loads(Path(read_p).read_text())
+    vd = json.loads(Path(ver_p).read_text()) if ver_p else None
+    if vd:
+        if vd["read_sha256"] != hashlib.sha256(Path(read_p).read_bytes()).hexdigest():
+            raise SystemExit("VERIFY_JSON was made from another READ_JSON")
+        apply_verdicts(rd, vd["verdicts"])
     cons = json.loads(Path(cons_p).read_text())
     qkey = {a["xact_id"]: a["qualified_key"] for a in cons["unified_activities"]}
     pid = d["protocol_id"]
@@ -52,6 +61,14 @@ def main():
     g.add((run, PROV.startedAtTime, Literal(rd["generated_at"], datatype=XSD.dateTime)))
     for r in rd["requests"]:
         g.add((run, CT.treeRequestId, Literal(r["request_id"])))
+    if vd:
+        g.add((run, CT.treeCheckModel, Literal(vd["model"])))
+        g.add((run, CT.treeCheckPromptSha256, Literal(vd["prompt_sha256"])))
+        for r in vd["requests"]:
+            g.add((run, CT.treeCheckRequestId, Literal(r["request_id"])))
+        u = URIRef(f"{base}/input/check")
+        g.add((run, PROV.used, u))
+        g.add((u, CT.sha256, Literal(hashlib.sha256(Path(ver_p).read_bytes()).hexdigest())))
     for name, sha in d["inputs"].items():
         u = URIRef(f"{base}/input/{name}")
         g.add((run, PROV.used, u))
@@ -109,6 +126,9 @@ def main():
             g.add((N, CT.reviewStatus, CT["ReviewStatus-" + STATUS[n["status"]]]))
             if n["auto_by"]:
                 g.add((N, CT.autoAcceptedBy, Literal(n["auto_by"])))
+            if n.get("ai_check"):
+                g.add((N, CT.treeCheckVerdict, Literal(n["ai_check"])))
+                g.add((N, CT.treeCheckReason, Literal(n["ai_reason"])))
         kq = 0
         for q in t["qualifications"]:
             if q["check"] != "pass":
@@ -126,6 +146,9 @@ def main():
             g.add((Q, CT.reviewStatus, CT["ReviewStatus-" + STATUS[q["status"]]]))
             if q["auto_by"]:
                 g.add((Q, CT.autoAcceptedBy, Literal(q["auto_by"])))
+            if q.get("ai_check"):
+                g.add((Q, CT.treeCheckVerdict, Literal(q["ai_check"])))
+                g.add((Q, CT.treeCheckReason, Literal(q["ai_reason"])))
 
         # review sheet and text view
         label = {n["id"]: n["label"] for n in t["nodes"]}
@@ -134,12 +157,14 @@ def main():
                          "node": n["id"], "under": label.get(n["parent"], "(activity)"), "kind": "",
                          "label_or_quote": n["label"], "unit": n["unit"], "detail_item": n["detail_item"],
                          "check": n["check"], "status": n["status"], "auto_by": n["auto_by"],
+                         "ai_check": n.get("ai_check", ""), "ai_reason": n.get("ai_reason", ""),
                          "spot_check": spot(pid, t["xact_id"], n["id"]) if n["status"] == "auto-accepted" else ""})
         for q in t["qualifications"]:
             rows.append({"protocol_id": pid, "xact_id": t["xact_id"], "activity": t["name"], "what": "qualification",
                          "node": "", "under": label.get(q["applies_to"], "(activity)"), "kind": q["kind"],
                          "label_or_quote": q["quote"], "unit": q["unit"], "detail_item": "", "check": q["check"],
                          "status": q["status"], "auto_by": q["auto_by"],
+                         "ai_check": q.get("ai_check", ""), "ai_reason": q.get("ai_reason", ""),
                          "spot_check": spot(pid, t["xact_id"], q["quote"]) if q["status"] == "auto-accepted" else ""})
         view.append(text_view(t))
 
@@ -147,7 +172,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     ds.serialize(destination=out / f"{pid}_activity_tests.trig", format="trig")
     cols = ["protocol_id", "xact_id", "activity", "what", "node", "under", "kind", "label_or_quote", "unit",
-            "detail_item", "check", "status", "auto_by", "spot_check"]
+            "detail_item", "check", "status", "auto_by", "ai_check", "ai_reason", "spot_check"]
     with open(out / f"{pid}_activity_tests_review.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=cols, lineterminator="\n")
         w.writeheader()
@@ -155,6 +180,29 @@ def main():
             w.writerow({c: r.get(c, "") for c in cols})
     (out / f"{pid}_activity_tests_view.txt").write_text(f"{pid}\n\n" + "\n".join(view))
     print(pid, "triples", len(g), "rows", len(rows))
+
+
+def apply_verdicts(rd, verdicts):
+    """Verdicts are keyed "{xact_id}|{node id}" and "{xact_id}|q{index}"; every checked line must still be a review
+    line marked for the check, and every such line must have a verdict."""
+    seen = set()
+    for t in rd["trees"]:
+        if "error" in t:
+            continue
+        lines = [(f"{t['xact_id']}|{n['id']}", n) for n in t["nodes"]]
+        lines += [(f"{t['xact_id']}|q{k}", q) for k, q in enumerate(t["qualifications"])]
+        for key, x in lines:
+            marked = x["status"] == "toReview" and bool(x.get("verify"))
+            if marked != (key in verdicts):
+                raise SystemExit(f"{key}: verdict does not match the lines marked for the check")
+            if not marked:
+                continue
+            seen.add(key)
+            x["ai_check"], x["ai_reason"] = verdicts[key]["verdict"], verdicts[key]["reason"]
+            if x["ai_check"] == "confirm":
+                x["status"], x["auto_by"] = "auto-accepted", "AI check"
+    if seen != set(verdicts):
+        raise SystemExit(f"verdicts for unknown lines: {sorted(set(verdicts) - seen)[:5]}")
 
 
 def spot(pid, xact, s):

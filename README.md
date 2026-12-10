@@ -55,7 +55,9 @@ Code is unchanged from the test except the own-terms namespace (D15, decided 202
   the qualifications it states (specimen, preparation, timing, condition, performed by, method, optional), read by AI
   from the published details, SoA footnotes and transcript elements with their printed context; labels and quotes
   verbatim, anchored to `/el/` elements or soa-tables footnotes; no test-name normalisation, no codes; program checks
-  and review by exception (prompt `prompts/activity_tree_v1.md`)
+  and review by exception (prompt `prompts/activity_tree_v1.md`); `tree_verify.py` checks, independently, the lines the
+  stricter auto-accept rules send to review (prompt `prompts/activity_tree_check_v1.md`); confirmed lines are
+  auto-accepted with their own PROV, rejected lines stay to review
 - `crosswalk.py` element IRIs retired since the published build (`{pid}_crosswalk.trig`, cumulative, PROV) and check C9
   (no reuse of a retired IRI)
 - `breadth.py`, `breadth_report.py` corpus runs
