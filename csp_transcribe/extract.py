@@ -109,6 +109,7 @@ ROMAN = ['i', 'ii', 'iii', 'iv', 'v', 'vi', 'vii', 'viii', 'ix', 'x', 'xi', 'xii
          'xviii', 'xix', 'xx']
 NUM_ITEM = re.compile(r'^(\d+(?:\.\d+)+)\s+(\D.*)$')
 CONNECTOR = re.compile(r'^(?:or|and|and/or|nor)\s*:?$', re.I)
+REFS_TITLE = re.compile(r'^(?:list of )?references?(?: list)?$', re.I)   # 'References', 'REFERENCE', 'List of References', 'Reference list'
 LETTERED = re.compile(r'(\[?)(\d+)[a-z]([.)\]])')  # as in mint.nest_items
 BULLETISH = re.compile(r'^(?:[^\w\s(\[\u201c"\']|o)\s')
 REDACTION_LABELS = {'CCI', 'PPD'}
@@ -1038,7 +1039,7 @@ def build(pdf_path: Path) -> dict:
             marker = NUM_ITEM.match(text).group(1)
             text = NUM_ITEM.match(text).group(2)
             st['current']['_num_item'] = st['current'].get('_num_item', 0) + 1
-        in_refs = (holder.get('title') or '').strip().lower() == 'references'
+        in_refs = REFS_TITLE.match((holder.get('title') or '').strip()) is not None
         last = st['last_line']
         same_page = last is not None and last['page'] == page_no
         gap_break = not same_page or (l['top'] - last['top']) > 1.4 * pitch * (l['size'] / body_size)

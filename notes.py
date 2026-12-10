@@ -25,7 +25,15 @@ vocabulary (Kerstin 2026-12-09, design v0 D1-D4):
   mark; else (and for marks outside boxes) a smaller-font line below the mark on the same page starting with the mark
   (outside boxes in the lower 65% of the page), not an item of a reference list. Linked only when exactly one
   element qualifies. IRI {markIn}/mark/{mark}[-n].
-C11 fails when an end of a link is not an element of the structure graph, when an entry IRI repeats, or when a
+- ct:CitationReference, one per cited number: a raised run of digits, commas and dashes ('therapy.6', '12,13',
+  '41-46') in a paragraph, item or labelled paragraph (not a table, figure, box note, TOC entry or reference list item),
+  where none of its marks is linked as a footnote above. A range of 30 or less is expanded; ct:citationText keeps the
+  run as printed. ct:cites is the item of a reference list (doco:BibliographicReferenceList) whose printed number (its
+  marker, or a number at the start of its first line) is that number; when several lists have it, the nearest list
+  starting on or after the citing page, else the nearest before. Linked only when exactly one item qualifies.
+  IRI {citedIn}/cite/{n}[-k]. Author-year citations and bracketed numbers are not read (Kerstin 2026-12-09).
+C11 fails when an end of a link is not an element of the structure graph, when a cited element is not an item of a
+reference list, when an entry IRI repeats, or when a
 PDF line this step reads differs from the transcript's line text (the build does not match the PDF reading).
 Unresolved and ambiguous marks and unparsed list lines are counted in the detail (findings, not links).
 With CHECKS_JSON ('-' for none), 'C11 notes links resolve' is added to it.
@@ -41,17 +49,21 @@ from pathlib import Path
 
 import pdfplumber
 from rdflib import Dataset, Literal, Namespace, URIRef
-from rdflib.namespace import DCTERMS, PROV, RDF
+from rdflib.namespace import DCTERMS, PROV, RDF, XSD
 
 from csp_transcribe import extract as X
 from csp_transcribe.mint import Minter
 
 CT = Namespace('https://kerfors.github.io/doc-transcript/id/terms/')
+DOCO = Namespace('http://purl.org/spar/doco/')
 ABBR_TITLE = re.compile(r'abbreviation|glossary|^definitions? of terms', re.I)
 HEADER_LINE = re.compile(r'(?i)^(terms?|abbreviations?)(\s*/\s*(terms?|abbreviations?))?\s+'
                          r'(definitions?|meanings?|descriptions?|explanations?|full terms?)$')
 NOTE_ABBR = re.compile(r'(?i)^abbreviations?(\s+and\s+definitions?)?\s*[:.]\s*')
 SYM = '*†‡§¶#'
+NUMRUN = re.compile(r'^\d{1,3}(?:[-\u2013,]\d{1,3})*$')
+REF_NUMBER = re.compile(r'^\[?(\d{1,3})[.\])]?$')
+REF_LEAD = re.compile(r'^\[?(\d{1,3})[.\])]?(?:\s+\S|$)')
 MARK = re.compile(r'^(?:[a-z]|([a-z])\1|\d{1,3}|[' + SYM + r']{1,3})$')
 NOT_MARK_FAMILIES = X.SYMBOL_FAMILIES | {'Wingdings', 'Wingdings2', 'Wingdings3', 'ZapfDingbats'}
 GAP = 8
@@ -153,6 +165,19 @@ def starts_with_mark(text, mk):
     return re.match(re.escape(mk) + r'(?=[\s.):]|[A-Z(\[])', text) is not None
 
 
+def cited_numbers(t):
+    """The numbers of a citation run: '12,13' -> [12, 13], '41-46' -> 41..46 (a range over 30 gives its two ends)."""
+    out = []
+    for part in t.split(','):
+        m = re.match(r'^(\d+)[-\u2013](\d+)$', part)
+        if m:
+            a, b = int(m[1]), int(m[2])
+            out += list(range(a, b + 1)) if 0 < b - a <= 30 else [a, b]
+        elif part:
+            out.append(int(part))
+    return out
+
+
 def walk(n, out):
     if isinstance(n, dict):
         if n.get('id') and 'line_ids' in n:
@@ -228,6 +253,41 @@ def main():
     for n in nodes:
         if n.get('kind') == 'list' and n.get('reference_list'):
             refs_items |= {it['id'] for it in n['items']}
+    lists = []
+
+    def collect_lists(n):
+        if isinstance(n, dict):
+            if n.get('kind') == 'list':
+                lists.append(n)
+            for v in n.values():
+                if isinstance(v, (list, dict)):
+                    collect_lists(v)
+        elif isinstance(n, list):
+            for v in n:
+                collect_lists(v)
+
+    for part in ('front', 'body', 'appended'):
+        collect_lists(doc.get(part))
+    ref_lists = []   # (first page, {printed number: [item ids]}) of each reference list
+    ref_list_item_ids = set()
+    for n in lists:
+        if n.get('reference_list'):
+            ref_list_item_ids |= {it['id'] for it in n['items']}
+            numbered = collections.defaultdict(list)
+            for it in n['items']:
+                if it['kind'] != 'item':
+                    continue
+                mm = REF_NUMBER.match(it['marker'].strip()) if it.get('marker') else REF_LEAD.match(it['lines'][0])
+                if mm:
+                    numbered[int(mm[1])].append(it['id'])
+            ref_lists.append((n['first_page'], numbered))
+
+    def cited_item(num, page):
+        hits = [(fp, its[num]) for fp, its in ref_lists if num in its]
+        after = sorted((h for h in hits if h[0] >= page), key=lambda h: h[0])
+        before = sorted((h for h in hits if h[0] < page), key=lambda h: -h[0])
+        pick = (after or before or [(None, [])])[0][1]
+        return pick[0] if len(pick) == 1 else None
     lid_el, lid_note = {}, {}
     for n in nodes:
         for l in n.get('line_ids') or []:
@@ -392,6 +452,7 @@ def main():
         refs = 0
         unresolved, ambiguous = collections.Counter(), collections.Counter()
         seen_mark = collections.Counter()
+        seen_cite = collections.Counter()
         body_size = collections.Counter(round(c['size'], 1) for i in range(1, len(pdf.pages) + 1)
                                         for l in lines_of(i).values() for c in l['chars']
                                         if c['text'].strip()).most_common(1)[0][0]
@@ -420,7 +481,11 @@ def main():
                     if first is next(c for c in l['chars'] if c['text'].strip()):
                         continue
                     ms = marks(t, first, prev)
-                    if not ms:
+                    run = t.replace(' ', '')
+                    cite = (NUMRUN.match(run) and not (prev and (prev.isdigit() or prev in 'mM'))
+                            and lid not in lid_note and lid_el.get(lid) not in ref_list_item_ids
+                            and by_id.get(lid_el.get(lid), {}).get('kind') not in (None, 'table', 'figure', 'toc_entry'))
+                    if not ms and not cite:
                         continue
                     e, box = el_of(lid, first)
                     if e is None:
@@ -429,6 +494,7 @@ def main():
                         box = lid_note[lid][1]
                     if box in soa_boxes or by_id.get(lid_el.get(lid), {}).get('kind') == 'toc_entry':
                         continue
+                    linked = 0
                     for mk in ms:
                         targets = set()
                         if box is not None:
@@ -449,12 +515,34 @@ def main():
                         g.add((r, CT.noteIn, el(tgt)))
                         g.add((r, CT.onPage, URIRef(f'{M}/page/{i}')))
                         refs += 1
+                        linked += 1
                         stats['refs_box' if box is not None else 'refs_body'] += 1
+                    if not cite or linked:
+                        continue
+                    for num in cited_numbers(run):
+                        item = cited_item(num, i)
+                        if item is None:
+                            stats['cites_unresolved'] += 1
+                            continue
+                        seen_cite[(e, num)] += 1
+                        k = seen_cite[(e, num)]
+                        r = URIRef(f'{base}{e}/cite/{num}' + (f'-{k}' if k > 1 else ''))
+                        g.add((r, RDF.type, CT.CitationReference))
+                        g.add((r, CT.citationNumber, Literal(num, datatype=XSD.integer)))
+                        g.add((r, CT.citationText, Literal(run)))
+                        g.add((r, CT.citedIn, el(e)))
+                        g.add((r, CT.cites, el(item)))
+                        g.add((r, CT.onPage, URIRef(f'{M}/page/{i}')))
+                        stats['cites'] += 1
 
     ends = set(entry_ends) | {str(o)[len(base):] for o in g.objects(None, CT.markIn)} | \
-        {str(o)[len(base):] for o in g.objects(None, CT.noteIn)}
+        {str(o)[len(base):] for o in g.objects(None, CT.noteIn)} | \
+        {str(o)[len(base):] for o in g.objects(None, CT.citedIn)} | {str(o)[len(base):] for o in g.objects(None, CT.cites)}
     unresolved_ends = sorted(x for x in ends if el(x) not in elements)
-    ok = not unresolved_ends and not mismatched
+    ref_list_items = {s for lst in sg.subjects(RDF.type, DOCO.BibliographicReferenceList)
+                      for s in sg.subjects(DCTERMS.isPartOf, lst)}
+    not_ref_items = sorted(str(o)[len(base):] for o in set(g.objects(None, CT.cites)) if o not in ref_list_items)
+    ok = not unresolved_ends and not mismatched and not not_ref_items
 
     run = URIRef(f'{N}/run')
     g.add((N, RDF.type, CT.NotesGraph))
@@ -476,6 +564,8 @@ def main():
               f"note references {stats['refs_box']} in boxes, {stats['refs_body']} in body text; "
               f"marks unresolved box {unresolved['box']} body {unresolved['body']}, "
               f"ambiguous box {ambiguous['box']} body {ambiguous['body']}; "
+              f"citation references {stats['cites']} (cited numbers unresolved {stats['cites_unresolved']}); "
+              f"cited elements not reference list items {not_ref_items[:5]}; "
               f"unresolved ends {unresolved_ends[:5]}; line text mismatches {mismatched[:5]}")
     if checks_p is not None:
         checks = json.loads(checks_p.read_text())

@@ -327,7 +327,7 @@ ct:columnGroup a rdf:Property ; rdfs:label "column group" ;
 
 ct:NotesGraph a rdfs:Class ; rdfs:label "Notes graph" ;
     rdfs:subClassOf prov:Entity ;
-    rdfs:comment "The graph {M}/csp-text-v1/notes: abbreviation entries and footnote references of one transcription (prov:wasDerivedFrom). prov:wasGeneratedBy names the run of notes.py, its ct:producerCommit and the structure graph and PDF files it used (ct:sha256)." .
+    rdfs:comment "The graph {M}/csp-text-v1/notes: abbreviation entries, footnote references and citation references of one transcription (prov:wasDerivedFrom). prov:wasGeneratedBy names the run of notes.py, its ct:producerCommit and the structure graph and PDF files it used (ct:sha256)." .
 
 ct:AbbreviationEntry a rdfs:Class ; rdfs:label "Abbreviation entry" ;
     rdfs:comment "One printed entry of an abbreviation list (a section titled abbreviations, glossary or definitions of terms) or of an 'Abbreviations:' box note: a short form and the text printed beside it. IRI {M}/el/p{page}-abbr-{hash of the short form}. The printed text is given as is (ct:abbreviation, ct:expansion); nothing is looked up." .
@@ -360,6 +360,25 @@ ct:markIn a rdf:Property ; rdfs:label "mark in" ;
 ct:noteIn a rdf:Property ; rdfs:label "note in" ;
     rdfs:domain ct:NoteReference ;
     rdfs:comment "The element that prints the note text, as transcribed: a ct:BoxNote, or the paragraph or item a page-foot footnote became." .
+
+ct:CitationReference a rdfs:Class ; rdfs:label "Citation reference" ;
+    rdfs:comment "A citation number printed raised in a paragraph, item or labelled paragraph, linked to the reference list item printed with that number. One per cited number: a printed '41-46' gives six. Only numbers with exactly one such item (in the nearest reference list on or after the page, else before) are linked; raised numbers linked as footnotes are not citations. Layout evidence only: the cited work is not looked up. IRI {citedIn}/cite/{n}[-k]." .
+
+ct:citationNumber a rdf:Property ; rdfs:label "citation number" ;
+    rdfs:domain ct:CitationReference ; rdfs:range xsd:integer ;
+    rdfs:comment "The cited number." .
+
+ct:citationText a rdf:Property ; rdfs:label "citation text" ;
+    rdfs:domain ct:CitationReference ;
+    rdfs:comment "The raised run as printed ('12,13', '41-46,51')." .
+
+ct:citedIn a rdf:Property ; rdfs:label "cited in" ;
+    rdfs:domain ct:CitationReference ;
+    rdfs:comment "The element that prints the citation number." .
+
+ct:cites a rdf:Property ; rdfs:label "cites" ;
+    rdfs:domain ct:CitationReference ;
+    rdfs:comment "The item of a reference list (doco:BibliographicReferenceList) printed with the cited number." .
 
 # ============================================================== overrides (AI-proposed, reviewed; separate graph {M}/overrides)
 

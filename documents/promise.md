@@ -12,13 +12,13 @@ Per protocol, beside the soa-tables facts in soa-tables-collections (`collection
 | `doc-transcript/rdf/{pid}_structure.trig` | `{file}/csp-text-v1` | Sections, paragraphs, lists, items, tables (rows, cells), notes, pages, and where each element is printed. Headings, labels and captions are included; body text is not. |
 | `doc-transcript/{pid}_checks.json` | – | The check report of that build (C1–C8, plus C9 and C11 where they apply), failures included. |
 | `doc-transcript/rdf/{pid}_context.trig` | `{file}/csp-text-v1/context` | Printed context links: section, list lead, column header, column group. |
-| `doc-transcript/rdf/{pid}_notes.trig` | `{file}/csp-text-v1/notes` | Abbreviation entries (short form and expansion as printed) and footnote marks linked to their notes. |
+| `doc-transcript/rdf/{pid}_notes.trig` | `{file}/csp-text-v1/notes` | Abbreviation entries (short form and expansion as printed), footnote marks linked to their notes, and citation numbers linked to reference list entries. |
 | `doc-transcript/rdf/{pid}_crosswalk.trig` | `{file}/crosswalk/{from}-{to}`, one per republish step | Element IRIs retired by a republish and their successors (only where a republish retired some). |
 | `doc-transcript/rdf/{pid}_overrides.trig` | `{file}/overrides` | Reviewed corrections to the transcript (only where there are some). |
 | `aspects/rdf/{pid}_activity_details.trig` | `{file}/activity-details-v1` | Details gathered to soa-tables Activities, each anchored to the quotes it rests on. |
 
 Text graphs (the full printed text) are not published. Printed text appears only as headings, labels, captions,
-quotes in aspect graphs, and abbreviation entries and footnote marks in notes graphs.
+quotes in aspect graphs, and abbreviation entries, footnote marks and citation numbers in notes graphs.
 
 ## Promises
 
