@@ -61,6 +61,8 @@ Code is unchanged from the test except the own-terms namespace (D15, decided 202
 - `unlinked_items.py` review lines for Activity detail items that no Activity link covers (an entry linked by some of
   its items, eg Hemoglobin A1C, leaves the others, eg Folate, at no Activity): one no-Activity line per section in the
   published view JSON, with its own decision target; a decision marks those items in the Activity details graph
+- `reviewer_links.py` links the reviewer adds (decision op `link`: an Activity, an entry, all or some of its items, a
+  reason) where no program or AI link names the Activity; run before `unlinked_items.py`
 - `crosswalk.py` element IRIs retired since the published build (`{pid}_crosswalk.trig`, cumulative, PROV) and check C9
   (no reuse of a retired IRI)
 - `breadth.py`, `breadth_report.py` corpus runs

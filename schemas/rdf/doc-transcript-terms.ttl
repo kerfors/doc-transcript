@@ -612,6 +612,8 @@ ct:LinkBy-aiProposal a skos:Concept ; skos:inScheme ct:LinkBy ; skos:prefLabel "
     skos:definition "Proposed by the link model for an entry without a program link; confirmed by program check (ct:programCheck) or by review." .
 ct:LinkBy-candidateConfirmed a skos:Concept ; skos:inScheme ct:LinkBy ; skos:prefLabel "candidate confirmed" ;
     skos:definition "A program candidate (Activity name or published detail item found in the text, ct:programCheck) confirmed by the section link model." .
+ct:LinkBy-reviewer a skos:Concept ; skos:inScheme ct:LinkBy ; skos:prefLabel "reviewer" ;
+    skos:definition "Added by the reviewer (decision op link, ct:ReviewOp-link) where no program or AI link names the Activity; the reason is in the ct:Review." .
 
 ct:Scope a skos:ConceptScheme ; rdfs:label "Link scope" .
 ct:Scope-whole a skos:Concept ; skos:inScheme ct:Scope ; skos:prefLabel "whole detail" .
@@ -642,6 +644,8 @@ ct:EvidenceStatus-notFound a skos:Concept ; skos:inScheme ct:EvidenceStatus ; sk
 ct:ReviewOp a skos:ConceptScheme ; rdfs:label "Review op" .
 ct:ReviewOp-accept a skos:Concept ; skos:inScheme ct:ReviewOp ; skos:prefLabel "accept" .
 ct:ReviewOp-reject a skos:Concept ; skos:inScheme ct:ReviewOp ; skos:prefLabel "reject" .
+ct:ReviewOp-link a skos:Concept ; skos:inScheme ct:ReviewOp ; skos:prefLabel "link" ;
+    skos:definition "The reviewer adds a link from a detail entry (whole or some items) to an SoA Activity (ct:LinkBy-reviewer)." .
 
 # Activity test trees (tree_inputs.py, tree_read.py, tree_write.py): per SoA Activity, the tests the protocol prints
 # for it, the printed groupings above them and the qualifications it states. Verbatim, "printed here, under this";
