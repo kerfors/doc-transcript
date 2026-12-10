@@ -75,6 +75,8 @@ def main():
 
     by_link, by_line = {}, {}
     for d in dec["decisions"]:
+        if d["op"] == "link":
+            continue  # a link the reviewer adds: reviewer_links.py
         t = d["target"]
         if "xact_id" in t and "entry_id" in t:
             by_link[(t["xact_id"], t["entry_id"])] = d

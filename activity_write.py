@@ -159,6 +159,8 @@ def main():
 
     by_target = {}
     for d in dec["decisions"]:
+        if d["op"] == "link":
+            continue  # a link the reviewer adds: reviewer_links.py
         t = d["target"]
         key = ("section", t["no_activity_section"]) if "no_activity_section" in t else ("act", t["xact_id"], t.get("entry_id"))
         assert d["op"] in ("accept", "reject") and key not in by_target, d["id"]
