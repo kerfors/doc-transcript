@@ -16,6 +16,7 @@ Per protocol, beside the soa-tables facts in soa-tables-collections (`collection
 | `doc-transcript/rdf/{pid}_crosswalk.trig` | `{file}/crosswalk/{from}-{to}`, one per republish step | Element IRIs retired by a republish and their successors (only where a republish retired some). |
 | `doc-transcript/rdf/{pid}_overrides.trig` | `{file}/overrides` | Reviewed corrections to the transcript (only where there are some). |
 | `aspects/rdf/{pid}_activity_details.trig` | `{file}/activity-details-v1` | Details gathered to soa-tables Activities, each anchored to the quotes it rests on. |
+| `aspects/rdf/{pid}_activity_tests.trig` | `{file}/activity-tests-v1` | Per Activity, the tests printed for it, the printed groups above them and the qualifications stated, verbatim, each anchored to an element or an SoA footnote. |
 
 Text graphs (the full printed text) are not published. Printed text appears only as headings, labels, captions,
 quotes in aspect graphs, and abbreviation entries, footnote marks and citation numbers in notes graphs.
@@ -48,6 +49,9 @@ quotes in aspect graphs, and abbreviation entries, footnote marks and citation n
 ## Not promised
 
 - Completeness. Only aspects related to the soa-tables Activities are gathered, not the whole protocol content.
+- Complete test trees. A tree is read from the pages where the Activity details were found and from the SoA
+  footnotes; a test or qualification printed elsewhere is missed. The same test printed in two places gives two
+  nodes; they are not merged.
 - That every element is right. Known faults are in the check reports and the backlog.
 - A stable IRI when the printed start of an element changes between builds. The crosswalk says what became of it.
 - The order of elements as identity. `ct:position` is layout order, not part of the IRI.

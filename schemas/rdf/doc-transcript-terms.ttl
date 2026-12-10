@@ -642,3 +642,48 @@ ct:EvidenceStatus-notFound a skos:Concept ; skos:inScheme ct:EvidenceStatus ; sk
 ct:ReviewOp a skos:ConceptScheme ; rdfs:label "Review op" .
 ct:ReviewOp-accept a skos:Concept ; skos:inScheme ct:ReviewOp ; skos:prefLabel "accept" .
 ct:ReviewOp-reject a skos:Concept ; skos:inScheme ct:ReviewOp ; skos:prefLabel "reject" .
+
+# Activity test trees (tree_inputs.py, tree_read.py, tree_write.py): per SoA Activity, the tests the protocol prints
+# for it, the printed groupings above them and the qualifications it states. Verbatim, "printed here, under this";
+# no test-name normalisation, no codes.
+ct:ActivityTests a rdfs:Class ; rdfs:label "Activity tests" ;
+    rdfs:comment "The graph {M}/activity-tests-v1 of one file: one test tree per SoA Activity read, and the run that made them (prov:wasGeneratedBy)." .
+ct:ActivityTestTree a rdfs:Class ; rdfs:label "Activity test tree" ;
+    rdfs:comment "The tests printed for one soa-tables Activity (ct:activity), with their printed groups and qualifications. IRI {M}/activity-tests-v1/{u-tNN-rNN}." .
+ct:PrintedGroup a rdfs:Class ; rdfs:label "printed group" ;
+    rdfs:comment "A grouping printed above tests (panel name, list lead, column header or group head, heading), as printed. A grouping of the document, not a concept. IRI {tree}/n{k}." .
+ct:PrintedTest a rdfs:Class ; rdfs:label "printed test" ;
+    rdfs:comment "One thing measured or examined, as printed for the Activity (analyte, parameter, vital sign, assay). The label is verbatim; the same test printed in two places gives two nodes. IRI {tree}/n{k}." .
+ct:PrintedQualification a rdfs:Class ; rdfs:label "printed qualification" ;
+    rdfs:comment "A condition or detail the protocol states for an Activity, group or test (ct:qualifies), with its verbatim quote and kind. IRI {tree}/q{k}." .
+ct:printedUnder a rdf:Property ; rdfs:label "printed under" ;
+    rdfs:comment "From a printed group or test to the group printed above it, or to the tree (directly under the Activity)." .
+ct:qualifies a rdf:Property ; rdfs:label "qualifies" ;
+    rdfs:comment "From a printed qualification to the tree (the Activity), group or test it applies to (an AI reading)." .
+ct:qualificationKind a rdf:Property ; rdfs:label "qualification kind" ; rdfs:comment "Kind of a printed qualification (ct:QualificationKind)." .
+ct:quote a rdf:Property ; rdfs:label "quote" ; rdfs:comment "The exact words of the cited element that state a qualification." .
+ct:foundInSoaFootnote a rdf:Property ; rdfs:label "found in SoA footnote" ;
+    rdfs:comment "From a printed test or qualification to the soa-tables footnote (st:UnifiedAnnotation) that prints it." .
+ct:detailItem a rdf:Property ; rdfs:label "detail item" ;
+    rdfs:comment "From a printed test to the published Activity detail item (ct:DetailItem) it is." .
+ct:noTestsReason a rdf:Property ; rdfs:label "no tests reason" ;
+    rdfs:comment "Why a tree has no tests (e.g. only a sample collection or a procedure is printed)." .
+ct:autoAcceptedBy a rdf:Property ; rdfs:label "auto-accepted by" ;
+    rdfs:comment "The program check that auto-accepted a node or qualification (detail item; SoA footnote of this Activity; entry label; printed above its tests; printed with its node; quote of a linked entry)." .
+ct:treeInputsRuleVersion a rdf:Property ; rdfs:label "tree inputs rule version" ; rdfs:comment "Version of tree_inputs.py's rules." .
+ct:treeModel a rdf:Property ; rdfs:label "tree model" ; rdfs:comment "The model that read the test trees." .
+ct:treePromptSha256 a rdf:Property ; rdfs:label "tree prompt SHA-256" .
+ct:treeRequestId a rdf:Property ; rdfs:label "tree request id" .
+
+ct:QualificationKind a skos:ConceptScheme ; rdfs:label "Qualification kind" .
+ct:QualificationKind-specimen a skos:Concept ; skos:inScheme ct:QualificationKind ; skos:prefLabel "specimen" .
+ct:QualificationKind-preparation a skos:Concept ; skos:inScheme ct:QualificationKind ; skos:prefLabel "preparation" ;
+    skos:definition "Fasting or other preparation of the participant." .
+ct:QualificationKind-timing a skos:Concept ; skos:inScheme ct:QualificationKind ; skos:prefLabel "timing" ;
+    skos:definition "When or how often, relative to dose or visit, as printed in text (not the SoA grid)." .
+ct:QualificationKind-condition a skos:Concept ; skos:inScheme ct:QualificationKind ; skos:prefLabel "condition" ;
+    skos:definition "Who or when it applies (population, if clinically indicated, at selected sites)." .
+ct:QualificationKind-performed_by a skos:Concept ; skos:inScheme ct:QualificationKind ; skos:prefLabel "performed by" .
+ct:QualificationKind-method a skos:Concept ; skos:inScheme ct:QualificationKind ; skos:prefLabel "method" .
+ct:QualificationKind-optional a skos:Concept ; skos:inScheme ct:QualificationKind ; skos:prefLabel "optional" .
+ct:QualificationKind-other a skos:Concept ; skos:inScheme ct:QualificationKind ; skos:prefLabel "other" .
