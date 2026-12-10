@@ -1,24 +1,30 @@
-# Activity test trees of one study (where published): each SoA Activity (soa-tables graph) with the tests printed for it, the printed group above each test, and the qualifications the protocol states, as printed (activity tests graph). Qualifications of the Activity or a group have no test; the status is the qualification's where there is one, else the test's.
+# Activity test trees of one study (where published): each SoA Activity (soa-tables graph) with the tests printed for it, the full path of printed groups above each test, and the qualifications the protocol states, as printed (activity tests graph). One row per Activity, group or test, in SoA order (order) and then in the tree's printed order (pos; 0 = the Activity itself). Qualifications of the Activity or a group are on its own row; several qualifications are joined with " | ", and one not auto-accepted is marked [toReview].
 PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
 PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
-SELECT ?order ?activity ?group ?test ?qualification ?status WHERE {
+SELECT ?order ?pos ?activity ?groupPath ?test (GROUP_CONCAT(?qual; separator=" | ") AS ?qualifications) ?status WHERE {
   VALUES ?key { "NCT04304508" }
   BIND(IRI(CONCAT("https://kerfors.github.io/soa-tables/id/study/", ?key)) AS ?study)
   GRAPH ?soa { ?tr st:aboutStudy ?study . ?a a st:UnifiedActivity ; st:name ?activity ; st:displayOrder ?order }
   GRAPH ?at {
-    ?tree a ct:ActivityTestTree ; ct:activity ?a .
     {
-      ?n a ct:PrintedTest ; ct:label ?test ; ct:printedUnder ?p ; ct:reviewStatus ?nrs .
-      OPTIONAL { ?p a ct:PrintedGroup ; ct:label ?group }
-      FILTER(?p = ?tree || EXISTS { ?p ct:printedUnder+ ?tree })
-      OPTIONAL { ?q ct:qualifies ?n ; ct:qualificationKind ?qk ; ct:quote ?quote ; ct:reviewStatus ?qrs }
-      BIND(COALESCE(?qrs, ?nrs) AS ?rs)
+      ?tree a ct:ActivityTestTree ; ct:activity ?a .
+      BIND(?tree AS ?row) BIND(0 AS ?pos)
     } UNION {
-      ?q ct:qualifies ?target ; ct:qualificationKind ?qk ; ct:quote ?quote ; ct:reviewStatus ?rs .
-      FILTER(?target = ?tree || EXISTS { ?target a ct:PrintedGroup ; ct:printedUnder+ ?tree })
-      OPTIONAL { ?target a ct:PrintedGroup ; ct:label ?group }
+      ?tree a ct:ActivityTestTree ; ct:activity ?a .
+      ?row ct:printedUnder+ ?tree ; ct:position ?pos ; ct:reviewStatus ?nrs .
     }
+    OPTIONAL { ?row a ct:PrintedTest ; ct:label ?test }
+    OPTIONAL { ?row ct:printedUnder ?p1 . ?p1 a ct:PrintedGroup ; ct:label ?l1
+      OPTIONAL { ?p1 ct:printedUnder ?p2 . ?p2 a ct:PrintedGroup ; ct:label ?l2
+        OPTIONAL { ?p2 ct:printedUnder ?p3 . ?p3 a ct:PrintedGroup ; ct:label ?l3 } } }
+    OPTIONAL { ?row a ct:PrintedGroup ; ct:label ?self }
+    OPTIONAL { ?q ct:qualifies ?row ; ct:qualificationKind ?qk ; ct:quote ?quote ; ct:reviewStatus ?qrs
+      BIND(CONCAT(STRAFTER(STR(?qk), "QualificationKind-"), ": ", ?quote,
+                  IF(?qrs = ct:ReviewStatus-autoAccepted, "", " [toReview]")) AS ?qual) }
   }
-  BIND(IF(BOUND(?quote), CONCAT(STRAFTER(STR(?qk), "QualificationKind-"), ": ", ?quote), "") AS ?qualification)
-  BIND(STRAFTER(STR(?rs), "ReviewStatus-") AS ?status)
-} ORDER BY ?order ?group ?test ?qualification
+  FILTER(BOUND(?test) || BOUND(?self) || BOUND(?qual))
+  BIND(CONCAT(IF(BOUND(?l3), CONCAT(?l3, " / "), ""), IF(BOUND(?l2), CONCAT(?l2, " / "), ""),
+              IF(BOUND(?l1), ?l1, "")) AS ?above)
+  BIND(IF(BOUND(?self), IF(?above = "", ?self, CONCAT(?above, " / ", ?self)), ?above) AS ?groupPath)
+  BIND(IF(BOUND(?nrs), STRAFTER(STR(?nrs), "ReviewStatus-"), "") AS ?status)
+} GROUP BY ?order ?activity ?pos ?groupPath ?test ?status ORDER BY ?order ?pos

@@ -669,11 +669,16 @@ ct:detailItem a rdf:Property ; rdfs:label "detail item" ;
 ct:noTestsReason a rdf:Property ; rdfs:label "no tests reason" ;
     rdfs:comment "Why a tree has no tests (e.g. only a sample collection or a procedure is printed)." .
 ct:autoAcceptedBy a rdf:Property ; rdfs:label "auto-accepted by" ;
-    rdfs:comment "The program check that auto-accepted a node or qualification (detail item; SoA footnote of this Activity; entry label; printed above its tests; printed with its node; quote of a linked entry)." .
+    rdfs:comment "The check that auto-accepted a node or qualification (detail item; SoA footnote of this Activity; entry label; printed above its tests; printed with its node; AI check; quote of a linked entry, used until tree_read rules of 2026-12-10)." .
 ct:treeInputsRuleVersion a rdf:Property ; rdfs:label "tree inputs rule version" ; rdfs:comment "Version of tree_inputs.py's rules." .
 ct:treeModel a rdf:Property ; rdfs:label "tree model" ; rdfs:comment "The model that read the test trees." .
 ct:treePromptSha256 a rdf:Property ; rdfs:label "tree prompt SHA-256" .
 ct:treeRequestId a rdf:Property ; rdfs:label "tree request id" .
+ct:treeCheckModel a rdf:Property ; rdfs:label "tree check model" ; rdfs:comment "The model that checked, independently, the tree lines sent to review by the stricter auto-accept rules (tree_verify.py)." .
+ct:treeCheckPromptSha256 a rdf:Property ; rdfs:label "tree check prompt SHA-256" .
+ct:treeCheckRequestId a rdf:Property ; rdfs:label "tree check request id" .
+ct:treeCheckVerdict a rdf:Property ; rdfs:label "tree check verdict" ; rdfs:comment "Verdict of the independent AI check on a test or qualification: confirm (then auto-accepted) or reject (stays to review)." .
+ct:treeCheckReason a rdf:Property ; rdfs:label "tree check reason" ; rdfs:comment "The AI check's reason for its verdict, in plain words." .
 
 ct:QualificationKind a skos:ConceptScheme ; rdfs:label "Qualification kind" .
 ct:QualificationKind-specimen a skos:Concept ; skos:inScheme ct:QualificationKind ; skos:prefLabel "specimen" .
