@@ -23,6 +23,9 @@ node or in an SoA footnote of this Activity; a qualification found in a quote of
 
 Usage: python3 tree_read.py INPUTS_JSON OUT_JSON [CHUNK]
        python3 tree_read.py --recheck INPUTS_JSON OUT_JSON   (program checks again on the stored answers, no AI)
+       python3 tree_read.py --reread XACT[,XACT...] INPUTS_JSON STORED_READ_JSON OUT_JSON
+           (AI reads only the named Activities, eg after a reviewer link changed their details; the other trees are
+           the stored answers, checked again; the stored requests stay in the PROV, "reread" names what was read)
 """
 import datetime
 import hashlib
@@ -103,8 +106,14 @@ def main():
     if sys.argv[1] == "--recheck":
         recheck(sys.argv[2], sys.argv[3])
         return
-    in_p, out_p = sys.argv[1:3]
-    chunk = int(sys.argv[3]) if len(sys.argv) > 3 else 8
+    only, stored_p = None, None
+    if sys.argv[1] == "--reread":
+        only = sys.argv[2].split(",")
+        in_p, stored_p, out_p = sys.argv[3:6]
+        chunk = 8
+    else:
+        in_p, out_p = sys.argv[1:3]
+        chunk = int(sys.argv[3]) if len(sys.argv) > 3 else 8
     d = json.loads(Path(in_p).read_text())
     units = {u["id"]: u for u in d["units"]}
     fns = {f["id"]: f for f in d["footnotes"]}
@@ -120,6 +129,9 @@ def main():
                                       "column_group") if k in u} for u in d["units"]]
     shown_fns = [{"id": f["id"], "text": f["text"]} for f in d["footnotes"]]
     acts = d["activities"]
+    if only:
+        assert set(only) <= {a["xact_id"] for a in acts}, only
+        acts = [a for a in acts if a["xact_id"] in only]
     for i in range(0, len(acts), chunk):
         part = acts[i:i + chunk]
         shown = [{"id": a["xact_id"], "name": a["name"],
@@ -150,6 +162,26 @@ def main():
         for x in given:
             out["trees"].append({"xact_id": x, "error": "no answer"})
         print(d["protocol_id"], "chunk", i, "usage", resp.usage.input_tokens, resp.usage.output_tokens, flush=True)
+    if only:
+        stored = json.loads(Path(stored_p).read_text())
+        assert (stored["protocol_id"], stored["model"], stored["prompt_sha256"]) == (
+            d["protocol_id"], MODEL, out["prompt_sha256"]), "stored read: other protocol, model or prompt"
+        by_act = {a["xact_id"]: a for a in d["activities"]}
+        kept = {}
+        for t in stored["trees"]:
+            if t["xact_id"] in only:
+                continue
+            assert "error" not in t, t
+            tree = Tree(xact_id=t["xact_id"], no_tests_reason=t["no_tests_reason"], reason=t["reason"],
+                        nodes=[Node(**{k: n[k] for k in Node.model_fields}) for n in t["nodes"]],
+                        qualifications=[Qual(**{k: q[k] for k in Qual.model_fields}) for q in t["qualifications"]])
+            kept[t["xact_id"]] = check(by_act[t["xact_id"]], tree, units, fns)
+        new = {t["xact_id"]: t for t in out["trees"]}
+        assert set(kept) | set(new) == set(by_act), "stored read does not cover the other Activities"
+        out["trees"] = [kept.get(x) or new[x] for x in by_act]
+        out["requests"] = stored["requests"] + out["requests"]
+        out["reread"] = {"activities": only, "stored_read_sha256": hashlib.sha256(Path(stored_p).read_bytes()).hexdigest(),
+                         "stored_generated_at": stored["generated_at"]}
     Path(out_p).write_text(json.dumps(out, indent=1, ensure_ascii=False))
 
 
