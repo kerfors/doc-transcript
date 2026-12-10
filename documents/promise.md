@@ -1,6 +1,6 @@
 # What doc-transcript promises
 
-For anyone who queries or links to the published graphs. Written 2026-12-09. The soa-tables promise for Activity
+For anyone who queries or links to the published graphs. Written 2026-12-09, updated 2026-12-10. The soa-tables promise for Activity
 IRIs is in soa-tables `documents/identity.md` ("Promise to consumers").
 
 ## What is published
@@ -10,13 +10,15 @@ Per protocol, beside the soa-tables facts in soa-tables-collections (`collection
 | File | Graph | What it says |
 |---|---|---|
 | `doc-transcript/rdf/{pid}_structure.trig` | `{file}/csp-text-v1` | Sections, paragraphs, lists, items, tables (rows, cells), notes, pages, and where each element is printed. Headings, labels and captions are included; body text is not. |
-| `doc-transcript/{pid}_checks.json` | – | The check report of that build (C1–C8, plus C9 and C11 where they apply), failures included. |
+| `doc-transcript/{pid}_checks.json` | – | The check report of that build (C1–C8 and C11; C9 after a republish; C10 where context.py recorded it), failures included. |
 | `doc-transcript/rdf/{pid}_context.trig` | `{file}/csp-text-v1/context` | Printed context links: section, list lead, column header, column group. |
 | `doc-transcript/rdf/{pid}_notes.trig` | `{file}/csp-text-v1/notes` | Abbreviation entries (short form and expansion as printed), footnote marks linked to their notes, and citation numbers linked to reference list entries. |
 | `doc-transcript/rdf/{pid}_crosswalk.trig` | `{file}/crosswalk/{from}-{to}`, one per republish step | Element IRIs retired by a republish and their successors (only where a republish retired some). |
 | `doc-transcript/rdf/{pid}_overrides.trig` | `{file}/overrides` | Reviewed corrections to the transcript (only where there are some). |
-| `aspects/rdf/{pid}_activity_details.trig` | `{file}/activity-details-v1` | Details gathered to soa-tables Activities, each anchored to the quotes it rests on. |
-| `aspects/rdf/{pid}_activity_tests.trig` | `{file}/activity-tests-v1` | Per Activity, the tests printed for it, the printed groups above them and the qualifications stated, verbatim, each anchored to an element or an SoA footnote. |
+| `aspects/rdf/{pid}_activity_details.trig` | `{file}/activity-details-v1` | Details gathered to soa-tables Activities, each anchored to the quotes it rests on: entries of the protocol context reading, links from eligibility, objectives/endpoints and safety text, links a reviewer added, and detail items no Activity link covers. |
+| `aspects/rdf/{pid}_activity_tests.trig` | `{file}/activity-tests-v1` | Per Activity, the tests printed for it, the printed groups above them and the qualifications stated, verbatim, each anchored to an element or an SoA footnote; where no test is printed, the reason (`ct:noTestsReason`). |
+| `aspects/{pid}_activity_review.json`, `.html`, `_decisions.json` | – | View JSON of the Activity details for pages, the review page, and the review decisions applied to the graph. |
+| `aspects/context/{pid}_*.json`, `aspects/pages/{pid}_p{n}.png` | – | The protocol context reading the details are read from (inputs, by sha256), and images of the pages the quotes cite. |
 
 Text graphs (the full printed text) are not published. Printed text appears only as headings, labels, captions,
 quotes in aspect graphs, and abbreviation entries, footnote marks and citation numbers in notes graphs.

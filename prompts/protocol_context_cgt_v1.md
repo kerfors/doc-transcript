@@ -1,6 +1,6 @@
-<!-- Copied unchanged from kerfors/soa2usdm prompts/PROTOCOL_CONTEXT_CGT_PROMPT.md (MIT licence, Kerstin Forsberg), the cell and
-gene therapy profile used for the soa2usdm context of the cell_gene_therapy collection. Kept so that the
-protocol context does not depend on soa2usdm; context_read.py uses the general profile only (a profile choice is not built). -->
+<!-- Copied unchanged from an earlier project (PROTOCOL_CONTEXT_CGT_PROMPT.md) (MIT licence, Kerstin Forsberg), the cell and
+gene therapy profile used for the protocol context of the cell_gene_therapy collection. Kept so that the
+protocol context does not depend on that project; context_read.py uses the general profile only (a profile choice is not built). -->
 
 # Protocol context extraction — cell and gene therapy trials
 

@@ -1,8 +1,8 @@
-"""Lab appendix pilot, step 1: carry over the soa2usdm lab panels and align them with the transcript.
+"""Lab appendix pilot, step 1: carry over the protocol context lab panels and align them with the transcript.
 
 Reads, per protocol:
-  - soa2usdm-collections context/{pid}_protocol_context.json   panels[] (AI reading, page + quote)
-  - soa2usdm-collections panels/{pid}_panel_context_members.json  SoA panel rows linked by name rule 1.0.0
+  - aspects/context/{pid}_protocol_context.json         panels[] (AI reading, page + quote)
+  - aspects/context/{pid}_panel_context_members.json    SoA panel rows linked by name rule 1.0.0
   - soa-tables-collections consolidated.json + facts.trig         Activity IRIs (u-tNN-rNN) by display order
   - doc-transcript structure + text graphs (private text)          page anchors, element text
 

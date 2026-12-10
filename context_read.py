@@ -1,5 +1,5 @@
-"""Activity details, step 0 (only for protocols without a soa2usdm protocol context): AI reading of the protocol
-context, same prompt and schema as soa2usdm (prompt 1.2.0, general profile), so that activity_align.py
+"""Activity details, step 0 (only for protocols without a protocol context in aspects/context/): AI reading of the protocol
+context, same prompt and schema as the other protocol contexts (prompt 1.2.0, general profile), so that activity_align.py
 reads it unchanged.
 
 Usage: python3 context_read.py PID PDF CONSOLIDATED_JSON OUT_DIR
@@ -8,10 +8,10 @@ Writes to OUT_DIR:
   {pid}_protocol_context.json       the context (schema soa2usdm-protocol-context-general 1.1, validated against
                                     schemas/json/protocol-context-general.schema.json); provenance stamped here
   {pid}_protocol_context_run.json   the run record: model, effort, prompt file + sha256, input sha256, request id, usage
-  {pid}_panel_context_members.json  empty panel members (no soa2usdm panel name rule run): every panel goes to the AI
+  {pid}_panel_context_members.json  empty panel members (no panel name rule run): every panel goes to the AI
                                     link step
 Input: the PDF's text page by page (pypdf), page images (pypdfium2, 150 dpi) for pages without a text layer, and the
-SoA activities, cross-references and notes from the consolidated SoA (as soa2usdm tools/protocol_context_inputs.py).
+SoA activities, cross-references and notes from the consolidated SoA (as for the other protocol contexts).
 Quotes are checked against the transcript in activity_align.py, not here.
 """
 import base64
