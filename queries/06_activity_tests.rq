@@ -1,7 +1,7 @@
-# Activity test trees of one study (where published): each SoA Activity (soa-tables graph) with the tests printed for it, the full path of printed groups above each test, and the qualifications the protocol states, as printed (activity tests graph). One row per Activity, group or test, in SoA order (order) and then in the tree's printed order (pos; 0 = the Activity itself). Qualifications of the Activity or a group are on its own row; several qualifications are joined with " | ", and one not auto-accepted is marked [toReview].
+# Activity test trees of one study (where published): each SoA Activity (soa-tables graph) with the tests printed for it, the full path of printed groups above each test, and the qualifications the protocol states, as printed (activity tests graph). One row per Activity, group or test, in SoA order (order) and then in the tree's printed order (pos; 0 = the Activity itself). Qualifications of the Activity or a group are on its own row; several qualifications are joined with " | ", and one not auto-accepted is marked [toReview]. An Activity with no tests printed shows why on its own row (noTestsReason).
 PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
 PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
-SELECT ?order ?pos ?activity ?groupPath ?test (GROUP_CONCAT(?qual; separator=" | ") AS ?qualifications) ?status WHERE {
+SELECT ?order ?pos ?activity ?groupPath ?test (GROUP_CONCAT(?qual; separator=" | ") AS ?qualifications) ?status ?noTestsReason WHERE {
   # the study's tree rows first, in subqueries: this keeps the engine on one study when all are loaded
   {
     SELECT ?order ?activity ?at ?row (0 AS ?pos) WHERE {
@@ -18,6 +18,7 @@ SELECT ?order ?pos ?activity ?groupPath ?test (GROUP_CONCAT(?qual; separator=" |
       GRAPH ?at { ?tree a ct:ActivityTestTree ; ct:activity ?a . ?row ct:printedUnder+ ?tree ; ct:position ?pos }
     }
   }
+  OPTIONAL { GRAPH ?at { ?row ct:noTestsReason ?noTestsReason } }
   OPTIONAL { GRAPH ?at { ?row ct:reviewStatus ?nrs } }
   OPTIONAL { GRAPH ?at { ?row a ct:PrintedTest ; ct:label ?test } }
   OPTIONAL { GRAPH ?at { ?row a ct:PrintedGroup ; ct:label ?self } }
@@ -27,9 +28,9 @@ SELECT ?order ?pos ?activity ?groupPath ?test (GROUP_CONCAT(?qual; separator=" |
   OPTIONAL { GRAPH ?at { ?q ct:qualifies ?row ; ct:qualificationKind ?qk ; ct:quote ?quote ; ct:reviewStatus ?qrs } }
   BIND(IF(BOUND(?quote), CONCAT(STRAFTER(STR(?qk), "QualificationKind-"), ": ", ?quote,
                                IF(?qrs = ct:ReviewStatus-autoAccepted, "", " [toReview]")), ?none) AS ?qual)
-  FILTER(BOUND(?test) || BOUND(?self) || BOUND(?qual))
+  FILTER(BOUND(?test) || BOUND(?self) || BOUND(?qual) || BOUND(?noTestsReason))
   BIND(CONCAT(IF(BOUND(?l3), CONCAT(?l3, " / "), ""), IF(BOUND(?l2), CONCAT(?l2, " / "), ""),
               IF(BOUND(?l1), ?l1, "")) AS ?above)
   BIND(IF(BOUND(?self), IF(?above = "", ?self, CONCAT(?above, " / ", ?self)), ?above) AS ?groupPath)
   BIND(IF(BOUND(?nrs), STRAFTER(STR(?nrs), "ReviewStatus-"), "") AS ?status)
-} GROUP BY ?order ?activity ?pos ?groupPath ?test ?status ORDER BY ?order ?pos
+} GROUP BY ?order ?activity ?pos ?groupPath ?test ?status ?noTestsReason ORDER BY ?order ?pos
