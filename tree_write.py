@@ -74,6 +74,23 @@ def main():
             g.add((T, CT.noTestsReason, Literal(t["no_tests_reason"])))
         iri_of = {"activity": T}
         written = [n for n in t["nodes"] if n["check"] == "pass"]
+        # a node under a group that failed its checks is not written either, nor a qualification of an unwritten
+        # node (no dangling ct:printedUnder / ct:qualifies); both become findings in the review sheet
+        ok = {"activity"}
+        grown = True
+        while grown:
+            grown = False
+            for n in written:
+                if n["id"] not in ok and n["parent"] in ok:
+                    ok.add(n["id"])
+                    grown = True
+        for n in written:
+            if n["id"] not in ok:
+                n["check"], n["status"] = "parent not written", "finding"
+        written = [n for n in written if n["id"] in ok]
+        for q in t["qualifications"]:
+            if q["check"] == "pass" and q["applies_to"] not in ok:
+                q["check"], q["status"] = "node not written", "finding"
         for k, n in enumerate(written, start=1):
             iri_of[n["id"]] = URIRef(f"{base}/{key}/n{k}")
         for k, n in enumerate(written, start=1):
@@ -94,7 +111,7 @@ def main():
                 g.add((N, CT.autoAcceptedBy, Literal(n["auto_by"])))
         kq = 0
         for q in t["qualifications"]:
-            if q["check"] != "pass" or q["applies_to"] not in iri_of:
+            if q["check"] != "pass":
                 continue
             kq += 1
             Q = URIRef(f"{base}/{key}/q{kq}")
