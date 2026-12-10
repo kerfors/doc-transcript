@@ -227,7 +227,8 @@ function show(i) {
     if (r.why_review.length) h += `<div class="small">to review because: ${esc(r.why_review.join('; '))}</div>`;
     h += '<h3>Details linked to this Activity</h3>' + r.links.map(l => entryHtml(l.entry_id, l)).join('');
   } else {
-    h += '<h3>Details the AI placed at no SoA Activity</h3>' + r.entry_ids.map(e => entryHtml(e, null)).join('');
+    h += r.items ? '<h3>Detail items linked to no Activity (other items of these details are linked)</h3>' + r.entry_ids.map(e => `<div class="small"><b>${esc(r.ai_reasons[e])}</b></div>` + entryHtml(e, null)).join('')
+                 : '<h3>Details the AI placed at no SoA Activity</h3>' + r.entry_ids.map(e => entryHtml(e, null)).join('');
   }
   h += `<h3>Decision</h3><input id="reason" placeholder="reason (optional)"><div style="margin:6px 0">
     <button class="acc" id="bacc">accept ${r.kind === 'activity' ? 'all links and their detail items' : '(no Activity is right)'}</button>

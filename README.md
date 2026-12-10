@@ -58,6 +58,9 @@ Code is unchanged from the test except the own-terms namespace (D15, decided 202
   and review by exception (prompt `prompts/activity_tree_v1.md`); `tree_verify.py` checks, independently, the lines the
   stricter auto-accept rules send to review (prompt `prompts/activity_tree_check_v1.md`); confirmed lines are
   auto-accepted with their own PROV, rejected lines stay to review
+- `unlinked_items.py` review lines for Activity detail items that no Activity link covers (an entry linked by some of
+  its items, eg Hemoglobin A1C, leaves the others, eg Folate, at no Activity): one no-Activity line per section in the
+  published view JSON, with its own decision target; a decision marks those items in the Activity details graph
 - `crosswalk.py` element IRIs retired since the published build (`{pid}_crosswalk.trig`, cumulative, PROV) and check C9
   (no reuse of a retired IRI)
 - `breadth.py`, `breadth_report.py` corpus runs
