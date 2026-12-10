@@ -7,7 +7,9 @@ prompt; the model never sees the first reader's reasons. Answer per line: confir
 tree_write.py auto-accepts confirmed lines (ct:autoAcceptedBy "AI check"); rejected lines stay toReview, with the
 reason in the review sheet. Lines already auto-accepted, findings and other review lines are not sent.
 
-Usage: python3 tree_verify.py INPUTS_JSON READ_JSON OUT_JSON [CHUNK]
+Usage: python3 tree_verify.py INPUTS_JSON READ_JSON OUT_JSON [CHUNK] [--stored STORED_VERIFY_JSON]
+With --stored, for a read made with tree_read.py --reread: the lines of the Activities that were not read again keep
+their stored verdicts (and the stored requests stay in the PROV); only the lines of the re-read Activities are sent.
 """
 import datetime
 import hashlib
@@ -76,17 +78,31 @@ def candidates(d, rd):
 
 
 def main():
+    stored = None
+    if "--stored" in sys.argv:
+        k = sys.argv.index("--stored")
+        stored = json.loads(Path(sys.argv[k + 1]).read_text())
+        del sys.argv[k:k + 2]
     in_p, read_p, out_p = sys.argv[1:4]
     chunk = int(sys.argv[4]) if len(sys.argv) > 4 else 40
     d = json.loads(Path(in_p).read_text())
     rd = json.loads(Path(read_p).read_text())
     lines = candidates(d, rd)
+    kept = {}
+    if stored:
+        reread = rd["reread"]["activities"]
+        assert stored["read_sha256"] == rd["reread"]["stored_read_sha256"], "stored verify is not of the stored read"
+        assert stored["prompt_sha256"] == hashlib.sha256(PROMPT.read_bytes()).hexdigest(), "stored verify: other prompt"
+        for x in lines:
+            if x["id"].split("|")[0] not in reread:
+                kept[x["id"]] = stored["verdicts"][x["id"]]
+        lines = [x for x in lines if x["id"] not in kept]
     out = {"protocol_id": d["protocol_id"], "model": MODEL, "effort": EFFORT,
            "prompt_file": str(PROMPT.relative_to(HERE)),
            "prompt_sha256": hashlib.sha256(PROMPT.read_bytes()).hexdigest(),
            "read_sha256": hashlib.sha256(Path(read_p).read_bytes()).hexdigest(),
            "generated_at": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-           "requests": [], "verdicts": {}}
+           "requests": stored["requests"] if stored else [], "verdicts": dict(kept)}
     client = anthropic.Anthropic(api_key=os.environ["DOC_TRANSCRIPT_API_KEY"], base_url="https://api.anthropic.com")
     for i in range(0, len(lines), chunk):
         part = lines[i:i + chunk]
