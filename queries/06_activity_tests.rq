@@ -1,0 +1,24 @@
+# Activity test trees of one study (where published): each SoA Activity (soa-tables graph) with the tests printed for it, the printed group above each test, and the qualifications the protocol states, as printed (activity tests graph). Qualifications of the Activity or a group have no test; the status is the qualification's where there is one, else the test's.
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
+PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
+SELECT ?order ?activity ?group ?test ?qualification ?status WHERE {
+  VALUES ?key { "NCT04304508" }
+  BIND(IRI(CONCAT("https://kerfors.github.io/soa-tables/id/study/", ?key)) AS ?study)
+  GRAPH ?soa { ?tr st:aboutStudy ?study . ?a a st:UnifiedActivity ; st:name ?activity ; st:displayOrder ?order }
+  GRAPH ?at {
+    ?tree a ct:ActivityTestTree ; ct:activity ?a .
+    {
+      ?n a ct:PrintedTest ; ct:label ?test ; ct:printedUnder ?p ; ct:reviewStatus ?nrs .
+      OPTIONAL { ?p a ct:PrintedGroup ; ct:label ?group }
+      FILTER(?p = ?tree || EXISTS { ?p ct:printedUnder+ ?tree })
+      OPTIONAL { ?q ct:qualifies ?n ; ct:qualificationKind ?qk ; ct:quote ?quote ; ct:reviewStatus ?qrs }
+      BIND(COALESCE(?qrs, ?nrs) AS ?rs)
+    } UNION {
+      ?q ct:qualifies ?target ; ct:qualificationKind ?qk ; ct:quote ?quote ; ct:reviewStatus ?rs .
+      FILTER(?target = ?tree || EXISTS { ?target a ct:PrintedGroup ; ct:printedUnder+ ?tree })
+      OPTIONAL { ?target a ct:PrintedGroup ; ct:label ?group }
+    }
+  }
+  BIND(IF(BOUND(?quote), CONCAT(STRAFTER(STR(?qk), "QualificationKind-"), ": ", ?quote), "") AS ?qualification)
+  BIND(STRAFTER(STR(?rs), "ReviewStatus-") AS ?status)
+} ORDER BY ?order ?group ?test ?qualification
