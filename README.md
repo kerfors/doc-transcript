@@ -83,6 +83,9 @@ Known gaps, next steps:
   published view JSON, with its own decision target; a decision marks those items in the Activity details graph
 - `reviewer_links.py` links the reviewer adds (decision op `link`: an Activity, an entry, all or some of its items, a
   reason) where no program or AI link names the Activity; run before `unlinked_items.py`
+- `shacl_check.py` validates the published graphs against `shapes/graph_shapes.ttl` (each graph alone) and
+  `shapes/link_shapes.ttl` (union of a protocol's graphs and its soa-tables facts graph); how to run it and which
+  promise each shape checks: `documents/promise.md` "How to verify"
 - `crosswalk.py` element IRIs retired since the published build (`{pid}_crosswalk.trig`, cumulative, PROV) and check C9
   (no reuse of a retired IRI)
 - `aspects_reiri.py` one-time re-point of aspect graphs from the old positional element IRIs to `/el/` IRIs (2026-12-08)

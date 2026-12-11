@@ -1,0 +1,229 @@
+# SHACL shapes for ONE published doc-transcript graph at a time (structure, context, notes, crosswalk, overrides,
+# activity details, activity tests). shacl_check.py validates each named graph on its own against these shapes, so a
+# shape here sees only the graph it is about: this is how "nothing AI-proposed is in the structure, context or notes
+# graphs" (promises 3 and 6) is checked. Links between graphs are in link_shapes.ttl.
+# Each shape names the promise of documents/promise.md it checks (rdfs:comment "Promise n").
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix ct:   <https://kerfors.github.io/doc-transcript/id/terms/> .
+@prefix dts:  <https://kerfors.github.io/doc-transcript/id/shapes/> .
+
+dts: a owl:Ontology ;
+    rdfs:label "doc-transcript graph shapes" ;
+    sh:declare [ sh:prefix "ct" ; sh:namespace "https://kerfors.github.io/doc-transcript/id/terms/"^^xsd:anyURI ] ,
+               [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^xsd:anyURI ] ,
+               [ sh:prefix "dct" ; sh:namespace "http://purl.org/dc/terms/"^^xsd:anyURI ] ,
+               [ sh:prefix "rdf" ; sh:namespace "http://www.w3.org/1999/02/22-rdf-syntax-ns#"^^xsd:anyURI ] .
+
+# ---------------------------------------------------------------- Promise 1: identity
+dts:ElementIriShape a sh:NodeShape ;
+    rdfs:comment "Promise 1. In a structure graph, every typed node other than the transcription, the file and its pages is an element and has an IRI {file}/el/{local}, where {file} is the file of the transcription in this graph." ;
+    sh:targetClass ct:Transcription ;
+    sh:sparql [
+        sh:prefixes dts: ;
+        sh:message "Element IRI is not {file}/el/{local} of this file: {?e}" ;
+        sh:select """
+            SELECT $this ?e WHERE {
+                $this a ct:Transcription .
+                ?e a ?c .
+                FILTER NOT EXISTS { ?e a <http://purl.org/spar/fabio/Page> }
+                FILTER NOT EXISTS { ?e a <http://purl.org/spar/fabio/DigitalManifestation> }
+                FILTER NOT EXISTS { ?e a ct:Transcription }
+                BIND(CONCAT(STRBEFORE(STR($this), "/csp-text-v1"), "/el/") AS ?prefix)
+                FILTER(!STRSTARTS(STR(?e), ?prefix) || CONTAINS(STRAFTER(STR(?e), ?prefix), "/"))
+            }""" ] .
+
+# ---------------------------------------------------------------- Promise 3: evidence, not meaning
+dts:EvidenceVocabularyShape a sh:NodeShape ;
+    rdfs:comment "Promise 3. A structure, context or notes graph uses only FaBiO, DoCO, PROV, DCT, OA, RDF and ct: terms (predicates and classes)." ;
+    sh:targetClass ct:Transcription, ct:ContextGraph, ct:NotesGraph ;
+    sh:sparql [
+        sh:prefixes dts: ;
+        sh:message "Term from an outside vocabulary: {?t}" ;
+        sh:select """
+            SELECT DISTINCT $this ?t WHERE {
+                $this a ?root .
+                { ?s ?t ?o } UNION { ?s a ?t }
+                FILTER(!STRSTARTS(STR(?t), "https://kerfors.github.io/doc-transcript/id/terms/")
+                    && !STRSTARTS(STR(?t), "http://purl.org/spar/fabio/")
+                    && !STRSTARTS(STR(?t), "http://purl.org/spar/doco/")
+                    && !STRSTARTS(STR(?t), "http://www.w3.org/ns/prov#")
+                    && !STRSTARTS(STR(?t), "http://purl.org/dc/terms/")
+                    && !STRSTARTS(STR(?t), "http://www.w3.org/ns/oa#")
+                    && !STRSTARTS(STR(?t), "http://www.w3.org/1999/02/22-rdf-syntax-ns#"))
+            }""" ] .
+
+dts:NoReadingInEvidenceShape a sh:NodeShape ;
+    rdfs:comment "Promises 3 and 6. A structure, context or notes graph holds no review status, AI reason, quote or AI basis." ;
+    sh:targetClass ct:Transcription, ct:ContextGraph, ct:NotesGraph ;
+    sh:sparql [
+        sh:prefixes dts: ;
+        sh:message "Reading term in an evidence graph: {?p} on {?s}" ;
+        sh:select """
+            SELECT $this ?s ?p WHERE {
+                $this a ?root .
+                ?s ?p ?o .
+                FILTER(?p IN (ct:reviewStatus, ct:aiReason, ct:aiBasis, ct:quote, ct:autoAcceptedBy, ct:treeCheckVerdict))
+            }""" ] .
+
+dts:StructureTextShape a sh:NodeShape ;
+    rdfs:comment "Promise 3 and 'Text graphs are not published'. In a structure graph, string literals come only from these predicates: headings, labels, captions, markers, page labels, identifiers and provenance. Body text is not here." ;
+    sh:targetClass ct:Transcription ;
+    sh:sparql [
+        sh:prefixes dts: ;
+        sh:message "String literal with a predicate not on the structure list: {?p}" ;
+        sh:select """
+            SELECT DISTINCT $this ?p WHERE {
+                $this a ct:Transcription .
+                ?s ?p ?o .
+                FILTER(isLiteral(?o) && DATATYPE(?o) = <http://www.w3.org/2001/XMLSchema#string>)
+                FILTER(?p NOT IN (dct:title, dct:identifier, ct:label, ct:marker, ct:pageLabel, ct:printedLabel,
+                                  ct:printedPageLabel, ct:printedTitle, ct:text, ct:redactionLabel, ct:tableProbe,
+                                  ct:producerCommit, ct:refersToCollectionsCommit))
+            }""" ] .
+
+dts:StructureCaptionTextShape a sh:NodeShape ;
+    rdfs:comment "Promise 3. In a structure graph, ct:text is only on a box caption." ;
+    sh:targetClass ct:Transcription ;
+    sh:sparql [
+        sh:prefixes dts: ;
+        sh:message "ct:text on a node that is not a box caption: {?s}" ;
+        sh:select """
+            SELECT $this ?s WHERE {
+                $this a ct:Transcription .
+                ?s ct:text ?t .
+                FILTER NOT EXISTS { ?s a ct:BoxCaption }
+            }""" ] .
+
+# ---------------------------------------------------------------- Promise 5: provenance
+dts:ProducerCommitShape a sh:NodeShape ;
+    rdfs:comment "Promise 5. A doc-transcript commit is a full 40-hex git hash; one per generating activity or transcription." ;
+    sh:targetSubjectsOf ct:producerCommit ;
+    sh:property [ sh:path ct:producerCommit ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ;
+                  sh:pattern "^[0-9a-f]{40}$" ] .
+
+dts:TranscriptionProvShape a sh:NodeShape ;
+    rdfs:comment "Promise 5. A transcription names its producer commit and the collections commit it read." ;
+    sh:targetClass ct:Transcription ;
+    sh:property [ sh:path ct:producerCommit ; sh:minCount 1 ] ;
+    sh:property [ sh:path ct:refersToCollectionsCommit ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9a-f]{40}$" ] .
+
+dts:LayerProvShape a sh:NodeShape ;
+    rdfs:comment "Promise 5. A context, notes, activity details or activity tests graph is generated by at least one activity, and each generating activity names its producer commit." ;
+    sh:targetClass ct:ContextGraph, ct:NotesGraph, ct:ActivityDetails, ct:ActivityTests ;
+    sh:property [ sh:path prov:wasGeneratedBy ; sh:minCount 1 ] ;
+    sh:property [ sh:path ( prov:wasGeneratedBy ct:producerCommit ) ; sh:minCount 1 ] .
+
+dts:CrosswalkProvShape a sh:NodeShape ;
+    rdfs:comment "Promise 5. A crosswalk names the producer commits it goes from and to, and the program that made it." ;
+    sh:targetClass ct:IriCrosswalk ;
+    sh:property [ sh:path ct:fromProducerCommit ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9a-f]{40}$" ] ;
+    sh:property [ sh:path ct:toProducerCommit ; sh:minCount 1 ; sh:maxCount 1 ; sh:pattern "^[0-9a-f]{40}$" ] ;
+    sh:property [ sh:path prov:wasAssociatedWith ; sh:minCount 1 ] .
+
+dts:Sha256Shape a sh:NodeShape ;
+    rdfs:comment "Promise 5. Input file hashes are SHA-256, 64 hex." ;
+    sh:targetSubjectsOf ct:sha256 ;
+    sh:property [ sh:path ct:sha256 ; sh:pattern "^[0-9a-f]{64}$" ] .
+
+# ---------------------------------------------------------------- Promise 2: no reuse (one crosswalk step)
+dts:RetirementShape a sh:NodeShape ;
+    rdfs:comment "Promise 2. A retired element IRI has exactly one disposition: isReplacedBy, mergedInto, splitInto or retiredAs." ;
+    sh:targetSubjectsOf prov:wasInvalidatedBy ;
+    sh:sparql [
+        sh:prefixes dts: ;
+        sh:message "Retired IRI has {?n} dispositions, not 1" ;
+        sh:select """
+            SELECT $this (COUNT(DISTINCT ?p) AS ?n) WHERE {
+                $this prov:wasInvalidatedBy ?step .
+                OPTIONAL { $this ?p ?o FILTER(?p IN (dct:isReplacedBy, ct:mergedInto, ct:splitInto, ct:retiredAs)) }
+            } GROUP BY $this HAVING (COUNT(DISTINCT ?p) != 1)""" ] .
+
+# ---------------------------------------------------------------- Promise 6: reading is marked
+dts:TreeLineStatusShape a sh:NodeShape ;
+    rdfs:comment "Promise 6. Every test tree line has exactly one review status from the scheme." ;
+    sh:targetClass ct:PrintedTest, ct:PrintedQualification, ct:PrintedGroup ;
+    sh:property [ sh:path ct:reviewStatus ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( ct:ReviewStatus-autoAccepted ct:ReviewStatus-aiConfirmed ct:ReviewStatus-toReview
+                          ct:ReviewStatus-accepted ct:ReviewStatus-rejected ) ] .
+
+dts:TreeAutoAcceptedShape a sh:NodeShape ;
+    rdfs:comment "Promise 6. A test tree line auto-accepted by the program names the program rule, and that rule is not the AI check." ;
+    sh:targetClass ct:PrintedTest, ct:PrintedQualification, ct:PrintedGroup ;
+    sh:sparql [
+        sh:prefixes dts: ;
+        sh:message "autoAccepted without a program rule (ct:autoAcceptedBy missing or 'AI check')" ;
+        sh:select """
+            SELECT $this WHERE {
+                $this ct:reviewStatus ct:ReviewStatus-autoAccepted .
+                FILTER(NOT EXISTS { $this ct:autoAcceptedBy ?r FILTER(?r != "AI check") }
+                       || EXISTS { $this ct:autoAcceptedBy "AI check" })
+            }""" ] .
+
+dts:TreeAiConfirmedShape a sh:NodeShape ;
+    rdfs:comment "Promise 6. An AI-confirmed test tree line carries the AI check's verdict 'confirm' and its reason; a line the AI check rejected stays to review." ;
+    sh:targetClass ct:PrintedTest, ct:PrintedQualification ;
+    sh:sparql [
+        sh:prefixes dts: ;
+        sh:message "AI check verdict and review status do not agree" ;
+        sh:select """
+            SELECT $this WHERE {
+                { $this ct:reviewStatus ct:ReviewStatus-aiConfirmed .
+                  FILTER(NOT EXISTS { $this ct:treeCheckVerdict "confirm" ; ct:treeCheckReason ?r }) }
+                UNION
+                { $this ct:treeCheckVerdict "confirm" .
+                  FILTER NOT EXISTS { $this ct:reviewStatus ?s FILTER(?s IN (ct:ReviewStatus-aiConfirmed, ct:ReviewStatus-accepted, ct:ReviewStatus-rejected)) } }
+                UNION
+                { $this ct:treeCheckVerdict "reject" .
+                  FILTER NOT EXISTS { $this ct:reviewStatus ?s FILTER(?s IN (ct:ReviewStatus-toReview, ct:ReviewStatus-accepted, ct:ReviewStatus-rejected)) } }
+            }""" ] .
+
+dts:ActivityLinkStatusShape a sh:NodeShape ;
+    rdfs:comment "Promise 6. Every Activity link has exactly one review status and says how it was made (ct:linkBy)." ;
+    sh:targetClass ct:ActivityLink ;
+    sh:property [ sh:path ct:reviewStatus ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( ct:ReviewStatus-autoAccepted ct:ReviewStatus-toReview ct:ReviewStatus-accepted ct:ReviewStatus-rejected ) ] ;
+    sh:property [ sh:path ct:linkBy ; sh:minCount 1 ; sh:maxCount 1 ] .
+
+dts:ActivityLinkAiAutoShape a sh:NodeShape ;
+    rdfs:comment "Promise 6. An AI-proposed Activity link is auto-accepted only with a program check." ;
+    sh:targetClass ct:ActivityLink ;
+    sh:sparql [
+        sh:prefixes dts: ;
+        sh:message "AI-proposed link auto-accepted without ct:programCheck" ;
+        sh:select """
+            SELECT $this WHERE {
+                $this ct:linkBy ct:LinkBy-aiProposal ; ct:reviewStatus ct:ReviewStatus-autoAccepted .
+                FILTER NOT EXISTS { $this ct:programCheck ?c }
+            }""" ] .
+
+dts:DetailReadingMarkedShape a sh:NodeShape ;
+    rdfs:comment "Promise 6. Every AI detail reading carries a review status, either through an Activity link (ct:forActivityLink) or on itself." ;
+    sh:targetClass ct:ActivityDetailReading ;
+    sh:sparql [
+        sh:prefixes dts: ;
+        sh:message "AI detail reading with no Activity link and no review status" ;
+        sh:select """
+            SELECT $this WHERE {
+                $this ct:detailKind ?k .
+                FILTER NOT EXISTS { $this ct:forActivityLink ?l }
+                FILTER NOT EXISTS { $this ct:reviewStatus ?s }
+            }""" ] .
+
+dts:OverrideStatusShape a sh:NodeShape ;
+    rdfs:comment "Promise 6. Every override has exactly one review status; only accepted overrides are applied." ;
+    sh:targetClass ct:Override ;
+    sh:property [ sh:path ct:reviewStatus ; sh:minCount 1 ; sh:maxCount 1 ;
+                  sh:in ( ct:ReviewStatus-toReview ct:ReviewStatus-accepted ct:ReviewStatus-rejected ) ] .
+
+# ---------------------------------------------------------------- Promise 7: links to soa-tables
+dts:QualifiedKeyShape a sh:NodeShape ;
+    rdfs:comment "Promise 7. An Activity link and an Activity test tree carry exactly one Activity qualified key and one Activity." ;
+    sh:targetClass ct:ActivityLink, ct:ActivityTestTree ;
+    sh:property [ sh:path ct:activityQualifiedKey ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ;
+    sh:property [ sh:path ct:activity ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] .

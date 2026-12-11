@@ -1,0 +1,59 @@
+# SHACL shapes for the links BETWEEN graphs of one protocol. shacl_check.py validates the union of all of a
+# protocol's published graphs (doc-transcript graphs and the soa-tables facts graph) against these shapes.
+# Each shape names the promise of documents/promise.md it checks.
+@prefix sh:   <http://www.w3.org/ns/shacl#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:  <http://www.w3.org/2001/XMLSchema#> .
+@prefix owl:  <http://www.w3.org/2002/07/owl#> .
+@prefix prov: <http://www.w3.org/ns/prov#> .
+@prefix dct:  <http://purl.org/dc/terms/> .
+@prefix ct:   <https://kerfors.github.io/doc-transcript/id/terms/> .
+@prefix st:   <https://kerfors.github.io/soa-tables/id/terms/> .
+@prefix dtl:  <https://kerfors.github.io/doc-transcript/id/shapes/links/> .
+
+dtl: a owl:Ontology ;
+    rdfs:label "doc-transcript link shapes" ;
+    sh:declare [ sh:prefix "ct" ; sh:namespace "https://kerfors.github.io/doc-transcript/id/terms/"^^xsd:anyURI ] ,
+               [ sh:prefix "st" ; sh:namespace "https://kerfors.github.io/soa-tables/id/terms/"^^xsd:anyURI ] ,
+               [ sh:prefix "prov" ; sh:namespace "http://www.w3.org/ns/prov#"^^xsd:anyURI ] ,
+               [ sh:prefix "dct" ; sh:namespace "http://purl.org/dc/terms/"^^xsd:anyURI ] .
+
+# ---------------------------------------------------------------- Promise 4: additive layers
+dtl:ElementLinkResolvesShape a sh:NodeShape ;
+    rdfs:comment "Promise 4. Every element IRI ({file}/el/{local}) used as an object outside a crosswalk is an element of the structure graph (it has a type there; no other graph types element IRIs)." ;
+    sh:target [ a sh:SPARQLTarget ; sh:prefixes dtl: ;
+        sh:select """
+            SELECT DISTINCT ?this WHERE {
+                ?s ?p ?this .
+                FILTER(isIRI(?this) && REGEX(STR(?this), "/sha256/[0-9a-f]{64}/el/[^/]+$"))
+                FILTER(?p NOT IN (dct:isReplacedBy, ct:mergedInto, ct:splitInto))
+            }""" ] ;
+    sh:property [ sh:path rdf:type ; sh:minCount 1 ;
+                  sh:message "Element IRI does not resolve in the structure graph" ] .
+
+# ---------------------------------------------------------------- Promise 2: no reuse
+dtl:RetiredNotMintedShape a sh:NodeShape ;
+    rdfs:comment "Promise 2. A retired element IRI is not an element of the current structure graph." ;
+    sh:targetSubjectsOf prov:wasInvalidatedBy ;
+    sh:property [ sh:path rdf:type ; sh:maxCount 0 ;
+                  sh:message "Retired element IRI is minted again in the structure graph" ] .
+
+dtl:SuccessorResolvesShape a sh:NodeShape ;
+    rdfs:comment "Promise 2. Following the crosswalk from a retired IRI (isReplacedBy, mergedInto, splitInto, over later steps too) ends at elements of the current structure graph, or at a retirement without successor." ;
+    sh:targetSubjectsOf prov:wasInvalidatedBy ;
+    sh:sparql [
+        sh:prefixes dtl: ;
+        sh:message "Crosswalk path ends at an IRI that is neither minted nor retired: {?end}" ;
+        sh:select """
+            SELECT $this ?end WHERE {
+                $this (dct:isReplacedBy|ct:mergedInto|ct:splitInto)+ ?end .
+                FILTER NOT EXISTS { ?end a ?c }
+                FILTER NOT EXISTS { ?end prov:wasInvalidatedBy ?step }
+            }""" ] .
+
+# ---------------------------------------------------------------- Promise 7: links to soa-tables
+dtl:ActivityIsSoaActivityShape a sh:NodeShape ;
+    rdfs:comment "Promise 7. The Activity of an Activity link or test tree is a unified Activity in the soa-tables facts graph of the same file." ;
+    sh:targetObjectsOf ct:activity ;
+    sh:class st:UnifiedActivity .
