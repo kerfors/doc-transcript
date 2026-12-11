@@ -10,7 +10,7 @@ Graph {file}/activity-tests-v1 (separate, additive; nothing else changes). Per S
 Nodes and qualifications whose program checks failed are not written (they are listed in the review sheet as findings).
 The run (PROV) names the model, prompt, request ids and the sha256 of each input.
 With VERIFY_JSON (tree_verify.py): each checked line gets ct:treeCheckVerdict and ct:treeCheckReason; a confirmed line
-is auto-accepted (ct:autoAcceptedBy "AI check"), a rejected one stays toReview. The run then also names the check
+gets ct:ReviewStatus-aiConfirmed (a second AI reading, not a program rule), a rejected one stays toReview. The run then also names the check
 model, prompt and request ids, and the sha256 of the check output.
 
 Usage: python3 tree_write.py INPUTS_JSON READ_JSON CONSOLIDATED_JSON PRODUCER OUT_DIR [VERIFY_JSON]
@@ -26,7 +26,7 @@ from rdflib import Dataset, Literal, Namespace, URIRef
 from rdflib.namespace import DCTERMS, PROV, RDF, XSD
 
 CT = Namespace("https://kerfors.github.io/doc-transcript/id/terms/")
-STATUS = {"auto-accepted": "autoAccepted", "toReview": "toReview"}
+STATUS = {"auto-accepted": "autoAccepted", "ai-confirmed": "aiConfirmed", "toReview": "toReview"}
 
 
 def main():
@@ -200,7 +200,7 @@ def apply_verdicts(rd, verdicts):
             seen.add(key)
             x["ai_check"], x["ai_reason"] = verdicts[key]["verdict"], verdicts[key]["reason"]
             if x["ai_check"] == "confirm":
-                x["status"], x["auto_by"] = "auto-accepted", "AI check"
+                x["status"] = "ai-confirmed"
     if seen != set(verdicts):
         raise SystemExit(f"verdicts for unknown lines: {sorted(set(verdicts) - seen)[:5]}")
 

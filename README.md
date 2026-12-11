@@ -73,8 +73,9 @@ Known gaps, next steps:
   from the published details, SoA footnotes and transcript elements with their printed context; labels and quotes
   verbatim, anchored to `/el/` elements or soa-tables footnotes; no test-name normalisation, no codes; program checks
   and review by exception (prompt `prompts/activity_tree_v1.md`); `tree_verify.py` checks, independently, the lines the
-  stricter auto-accept rules send to review (prompt `prompts/activity_tree_check_v1.md`); confirmed lines are
-  auto-accepted with their own PROV, rejected lines stay to review; `tree_read.py --reread` re-reads named Activities
+  stricter auto-accept rules send to review (prompt `prompts/activity_tree_check_v1.md`); confirmed lines get
+  their own status `ct:ReviewStatus-aiConfirmed` (not auto-accepted; `tree_status.py` split the published graphs
+  on 2026-12-11), rejected lines stay to review; `tree_read.py --reread` re-reads named Activities
   only (eg after reviewer links), `tree_verify.py --stored` checks a stored reading; an Activity with no tests printed
   carries the reason (`ct:noTestsReason`)
 - `unlinked_items.py` review lines for Activity detail items that no Activity link covers (an entry linked by some of
