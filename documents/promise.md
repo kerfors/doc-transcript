@@ -49,6 +49,29 @@ quotes in aspect graphs, and abbreviation entries, footnote marks and citation n
 8. **Faults are shown.** A transcript is published with its failed checks in `checks.json` and its known shortfalls in
    `document_traits.csv` (collections root). It is not held back to look clean.
 
+## How to verify
+
+`shacl_check.py` checks the published graphs against SHACL shapes, one row per violation:
+
+    pip install rdflib pyshacl
+    git clone https://github.com/kerfors/soa-tables-collections
+    python3 shacl_check.py soa-tables-collections violations.csv [PID ...]
+
+- `shapes/graph_shapes.ttl`, run on each published graph alone: element IRIs are `{file}/el/{local}` (1); a
+  retired IRI has exactly one disposition (2); structure, context and notes graphs use only the listed vocabularies,
+  hold no review status, quote or AI reason, and the structure graph has string literals only from a fixed list of
+  predicates (3); every graph and generating activity names its 40-hex producer commit, crosswalks their from/to
+  commits (5); every test tree line, Activity link, AI detail reading and override has its review status, an
+  `autoAccepted` line names a program rule, an `aiConfirmed` line the AI check's verdict (6); Activity links and test
+  trees carry one qualified key (7).
+- `shapes/link_shapes.ttl`, run on the union of a protocol's graphs and its soa-tables facts graph: every element
+  IRI used outside a crosswalk is an element of the structure graph (4); a retired IRI is not minted again and its
+  crosswalk path ends at elements (2); every Activity is a soa-tables `st:UnifiedActivity` (7).
+
+Not checked by the shapes: that `{file}` is the SHA-256 of the PDF (hash the PDF), that the same input gives the same
+graph (C6), no reuse over earlier builds (C9), the Activity names against earlier soa-tables releases
+(`activity_keys.py`), and promise 8 (`checks.json` is JSON, not RDF).
+
 ## Not promised
 
 - Completeness. Only aspects related to the soa-tables Activities are gathered, not the whole protocol content.
