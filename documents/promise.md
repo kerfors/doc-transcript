@@ -82,6 +82,8 @@ graph (C6), no reuse over earlier builds (C9), the Activity names against earlie
   footnotes; a test or qualification printed elsewhere is missed. The same test printed in two places gives two
   nodes; they are not merged.
 - That every element is right. Known faults are in the check reports and the backlog.
+- That `aiConfirmed` lines are right. They rest on two AI readings only. A planned audit of 80 lines was stopped
+  after 5 (all 5 right, 2026-12-11); no error rate is measured.
 - A stable IRI when the printed start of an element changes between builds. The crosswalk says what became of it.
 - The order of elements as identity. `ct:position` is layout order, not part of the IRI.
 - Text graphs, or any service level. This is one person's experiment; there is no outside user yet.
