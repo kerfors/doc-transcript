@@ -88,6 +88,9 @@ Known gaps, next steps:
   promise each shape checks: `documents/promise.md` "How to verify"
 - `crosswalk.py` element IRIs retired since the published build (`{pid}_crosswalk.trig`, cumulative, PROV) and check C9
   (no reuse of a retired IRI)
+- `details_fix.py` one-time fix of the activity details graphs found by `shacl_check.py` (2026-12-11): AI detail
+  readings with no Activity link and no review status get `toReview`; NCT04184622's two re-point runs get one PROV
+  activity each (pairing evidence: `results/details_fix/NCT04184622_repoint_runs.json`)
 - `aspects_reiri.py` one-time re-point of aspect graphs from the old positional element IRIs to `/el/` IRIs (2026-12-08)
 - `override_propose.py`, `override_align.py`, `override_write.py`, `override_apply.py` overrides: AI-proposed
   corrections of section-semantic faults (table bands, header rows), bound to elements by page, class and quote hash,

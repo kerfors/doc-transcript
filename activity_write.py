@@ -322,6 +322,9 @@ def main():
                 g.add((en, CT.reviewStatus, CT["ReviewStatus-" + ("accepted" if d["op"] == "accept" else "rejected")]))
                 g.add((en, CT.review, rv))
         status = "to review" if not d else ("accepted" if d["op"] == "accept" else "rejected")
+        if not d:
+            for e, _ in members:
+                g.add((URIRef(f"{base}/{e['entry_id']}"), CT.reviewStatus, CT["ReviewStatus-toReview"]))
         jrows.append({"kind": "no_activity", "section": sec, "status": status, "kinds": kinds,
                       "entry_ids": [e["entry_id"] for e, _ in members],
                       "ai_reasons": {e["entry_id"]: a["reason"] for e, a in members}, "decision": d["id"] if d else ""})
@@ -330,6 +333,13 @@ def main():
                      "details": f"section: {sec} | " + " || ".join(
                          f"{e['kind']}: {e['label']} | AI: {a['reason']}" for e, a in members),
                      "decision": "", "note": ""})
+
+    # an entry with no Activity link and no review status (cross references with no program link; AI links that
+    # failed their checks) is still an AI reading: it is to review (promise 6)
+    for e in al["entries"]:
+        en = URIRef(f"{base}/{e['entry_id']}")
+        if (en, CT.forActivityLink, None) not in g and (en, CT.reviewStatus, None) not in g:
+            g.add((en, CT.reviewStatus, CT["ReviewStatus-toReview"]))
 
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
