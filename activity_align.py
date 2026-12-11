@@ -1,4 +1,4 @@
-"""Activity details, step 1: carry over the soa2usdm protocol context entries and align them with the transcript.
+"""Activity details, step 1: carry over the protocol context entries (aspects/context/) and align them with the transcript.
 
 Every entry kind of the protocol context that describes something done at an SoA activity is read: panels,
 measurements, instruments, lab_and_purpose, cross_references, and for cgt protocols immunogenicity, endpoint_assays,
@@ -8,7 +8,7 @@ Links made by program, no AI:
   - an entry that names its SoA activity (soa_activities / soa_activity) -> the consolidated Activity of that name
     (normalised: letters and digits, lower case; activity name or one of its name variations);
   - a cross reference -> the Activities its SoA note refers to (note text matched to the consolidated notes);
-  - a panel -> the Activities linked by the soa2usdm panel name rule 1.0.0 (panel context members).
+  - a panel -> the Activities linked by the panel name rule 1.0.0 (panel context members, aspects/context/).
 Entries left without a program link go to the AI link step.
 A quote or item not found in the transcript on an SoA page (the transcript leaves the SoA box to soa-tables) is
 checked against the soa-tables extraction of the tables on that page (verified extraction where there is one).

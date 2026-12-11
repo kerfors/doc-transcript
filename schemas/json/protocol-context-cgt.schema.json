@@ -1,7 +1,7 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "$id": "https://github.com/kerstinforsberg/soa2usdm/schemas/soa2usdm-protocol-context-cgt.schema.json",
-  "title": "soa2usdm protocol context — cell and gene therapy profile",
+  "title": "Protocol context — cell and gene therapy profile",
   "description": "Output of prompts/PROTOCOL_CONTEXT_CGT_PROMPT.md. Values are protocol wording; null = not stated. No CDISC classification.",
   "type": "object",
   "additionalProperties": false,
