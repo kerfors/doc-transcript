@@ -45,9 +45,6 @@ Carried over from the exploratory test (2026-12-04) and still true:
   runs (2026-12-05, clean 19); decisions of that day: `documents/DECISIONS_2026-12-05.md`.
 
 Known gaps, next steps:
-- C10 (context links resolve) is missing from 26 of the 45 published `checks.json`; the context graphs are published
-  for all 45. `context.py` was run without CHECKS_JSON for those 26. Next: re-run `context.py` with CHECKS_JSON on the
-  26 and republish their `checks.json` (context graphs expected unchanged).
 - The earlier project's name is still in data and AI input: `schema_name` (`soa2usdm-protocol-context-*`) and `$id` in
   the JSON schemas, the prompts and the 90 published `aspects/context/` files, `context_read.py`'s members record, and
   the header of `prompts/protocol_context_general_v1.md` (its sha256 is in the 3 published context run records). Kept:

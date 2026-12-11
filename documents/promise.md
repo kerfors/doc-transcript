@@ -10,7 +10,7 @@ Per protocol, beside the soa-tables facts in soa-tables-collections (`collection
 | File | Graph | What it says |
 |---|---|---|
 | `doc-transcript/rdf/{pid}_structure.trig` | `{file}/csp-text-v1` | Sections, paragraphs, lists, items, tables (rows, cells), notes, pages, and where each element is printed. Headings, labels and captions are included; body text is not. |
-| `doc-transcript/{pid}_checks.json` | – | The check report of that build (C1–C8 and C11; C9 after a republish; C10 where context.py recorded it), failures included. |
+| `doc-transcript/{pid}_checks.json` | – | The check report of that build (C1–C8, C10 and C11; C9 after a republish), failures included. |
 | `doc-transcript/rdf/{pid}_context.trig` | `{file}/csp-text-v1/context` | Printed context links: section, list lead, column header, column group. |
 | `doc-transcript/rdf/{pid}_notes.trig` | `{file}/csp-text-v1/notes` | Abbreviation entries (short form and expansion as printed), footnote marks linked to their notes, and citation numbers linked to reference list entries. |
 | `doc-transcript/rdf/{pid}_crosswalk.trig` | `{file}/crosswalk/{from}-{to}`, one per republish step | Element IRIs retired by a republish and their successors (only where a republish retired some). |
