@@ -1,0 +1,24 @@
+# CQ 2: For each Activity, which tests and printed groups are printed for it, under what, with which qualifications, and with which review status?
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
+PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX oa:  <http://www.w3.org/ns/oa#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?activity ?what ?label ?under ?status WHERE {
+  ?tree a ct:ActivityTestTree ; ct:activity ?a .
+  ?a st:name ?activity .
+  {
+    ?n ct:printedUnder+ ?tree ; a ?c ; ct:label ?label ; ct:reviewStatus ?rs ; ct:printedUnder ?p .
+    FILTER(?c IN (ct:PrintedTest, ct:PrintedGroup))
+    OPTIONAL { ?p ct:label ?pl }
+    BIND(IF(?c = ct:PrintedTest, "test", "group") AS ?what)
+    BIND(COALESCE(?pl, "(Activity)") AS ?under)
+  } UNION {
+    ?q a ct:PrintedQualification ; ct:qualifies ?t ; ct:qualificationKind ?qk ; ct:quote ?label ; ct:reviewStatus ?rs .
+    ?t ct:printedUnder* ?tree .
+    OPTIONAL { ?t ct:label ?tl }
+    BIND(CONCAT("qualification: ", STRAFTER(STR(?qk), "QualificationKind-")) AS ?what)
+    BIND(COALESCE(?tl, "(Activity)") AS ?under)
+  }
+  BIND(STRAFTER(STR(?rs), "ReviewStatus-") AS ?status)
+} ORDER BY ?activity ?what ?under ?label

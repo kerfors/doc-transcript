@@ -86,6 +86,10 @@ Known gaps, next steps:
 - `shacl_check.py` validates the published graphs against `shapes/graph_shapes.ttl` (each graph alone) and
   `shapes/link_shapes.ttl` (union of a protocol's graphs and its soa-tables facts graph); how to run it and which
   promise each shape checks: `documents/promise.md` "How to verify"
+- `cq_test.py` competency questions (`queries/cq/cq*.rq`, one question per file) as tests over the published graphs:
+  answer row counts per question and protocol must equal `queries/cq/expected/counts.tsv` (catches change; update
+  on purpose with `--update-counts` after a republish), and frozen answers checked by a person against the PDF
+  (`queries/cq/expected/{cq}_{pid}.tsv`) must be returned unchanged
 - `crosswalk.py` element IRIs retired since the published build (`{pid}_crosswalk.trig`, cumulative, PROV) and check C9
   (no reuse of a retired IRI)
 - `details_fix.py` one-time fix of the activity details graphs found by `shacl_check.py` (2026-12-11): AI detail

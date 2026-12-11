@@ -1,0 +1,13 @@
+# CQ 10: Which element IRIs were retired by a republish, how, and what replaced them?
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
+PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX oa:  <http://www.w3.org/ns/oa#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?retired ?how ?successor ?step WHERE {
+  ?retired prov:wasInvalidatedBy ?step .
+  { ?retired dct:isReplacedBy ?successor . BIND("isReplacedBy" AS ?how) }
+  UNION { ?retired ct:mergedInto ?successor . BIND("mergedInto" AS ?how) }
+  UNION { ?retired ct:splitInto ?successor . BIND("splitInto" AS ?how) }
+  UNION { ?retired ct:retiredAs ?r . BIND("noSuccessor" AS ?how) BIND("" AS ?successor) }
+} ORDER BY ?step ?retired ?successor

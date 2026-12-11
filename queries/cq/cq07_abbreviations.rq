@@ -1,0 +1,11 @@
+# CQ 7: Which abbreviations does the protocol define, with which expansion, on which page?
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
+PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX oa:  <http://www.w3.org/ns/oa#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?abbreviation ?expansion ?page WHERE {
+  ?e a ct:AbbreviationEntry ; ct:abbreviation ?abbreviation ; ct:expansion ?expansion ; ct:onPage ?pg .
+  OPTIONAL { ?pg ct:pageLabel ?pl }
+  BIND(COALESCE(?pl, STRAFTER(STR(?pg), "/page/")) AS ?page)
+} ORDER BY ?abbreviation ?expansion
