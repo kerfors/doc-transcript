@@ -1,0 +1,17 @@
+# CQ 8: For each table cell an Activity detail quote was found in, which column header does it stand under and in which section is its table?
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
+PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX oa:  <http://www.w3.org/ns/oa#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT DISTINCT ?activity ?cell ?header ?section WHERE {
+  ?a a st:UnifiedActivity ; st:name ?activity .
+  ?link a ct:ActivityLink ; ct:activity ?a .
+  ?d ct:forActivityLink ?link ; oa:hasTarget ?q .
+  ?q ct:foundIn ?cell .
+  ?cell a ct:TableCell .
+  OPTIONAL { ?cell ct:columnHeader ?h }
+  OPTIONAL { ?cell dct:isPartOf+ ?box . ?box ct:withinSection ?s . ?s dct:title ?st0 }
+  BIND(COALESCE(STR(?h), "") AS ?header)
+  BIND(COALESCE(?st0, "") AS ?section)
+} ORDER BY ?activity ?cell ?header ?section

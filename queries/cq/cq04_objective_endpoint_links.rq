@@ -1,0 +1,16 @@
+# CQ 4: Which objectives and endpoints refer to each Activity, as measure or as mention, and with which review status?
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
+PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX oa:  <http://www.w3.org/ns/oa#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?activity ?role ?label ?section ?status WHERE {
+  ?a a st:UnifiedActivity ; st:name ?activity .
+  ?link a ct:ActivityLink ; ct:activity ?a ; ct:reviewStatus ?rs .
+  ?d ct:forActivityLink ?link ; ct:detailKind ct:DetailKind-objective_endpoint ; ct:label ?label .
+  OPTIONAL { ?link ct:linkRole ?lr }
+  OPTIONAL { ?d ct:inSection ?s . ?s dct:title ?section0 }
+  BIND(COALESCE(STRAFTER(STR(?lr), "LinkRole-"), "") AS ?role)
+  BIND(COALESCE(?section0, "") AS ?section)
+  BIND(STRAFTER(STR(?rs), "ReviewStatus-") AS ?status)
+} ORDER BY ?activity ?role ?label

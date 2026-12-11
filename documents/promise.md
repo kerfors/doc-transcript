@@ -68,6 +68,9 @@ quotes in aspect graphs, and abbreviation entries, footnote marks and citation n
   IRI used outside a crosswalk is an element of the structure graph (4); a retired IRI is not minted again and its
   crosswalk path ends at elements (2); every Activity is a soa-tables `st:UnifiedActivity` (7).
 
+`cq_test.py` asks the same graphs ten competency questions (`queries/cq/`), for example "which eligibility criteria
+name this Activity" or "which lines for this Activity has no person decided"; their answers are kept as tests.
+
 Not checked by the shapes: that `{file}` is the SHA-256 of the PDF (hash the PDF), that the same input gives the same
 graph (C6), no reuse over earlier builds (C9), the Activity names against earlier soa-tables releases
 (`activity_keys.py`), and promise 8 (`checks.json` is JSON, not RDF).

@@ -1,0 +1,17 @@
+# CQ 1: For each Activity, where in the protocol is it detailed: one row per detail (kind and label) with the first and last page of its quotes, its first section (by title) and number of sections, number of quotes and review status? (MIN/MAX, not GROUP_CONCAT, so the answer is the same on every run)
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
+PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX oa:  <http://www.w3.org/ns/oa#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?activity ?kind ?detail (MIN(?page) AS ?firstPage) (MAX(?page) AS ?lastPage) (MIN(?section) AS ?section1)
+       (COUNT(DISTINCT ?section) AS ?sections) (COUNT(DISTINCT ?q) AS ?quotes) ?status WHERE {
+  ?a a st:UnifiedActivity ; st:name ?activity .
+  ?link a ct:ActivityLink ; ct:activity ?a ; ct:reviewStatus ?rs .
+  ?d ct:forActivityLink ?link ; ct:detailKind ?k ; ct:label ?detail .
+  OPTIONAL { ?d oa:hasTarget ?q . OPTIONAL { ?q ct:onPage ?pg . OPTIONAL { ?pg ct:pageLabel ?pl } } }
+  OPTIONAL { ?d ct:inSection ?s . ?s dct:title ?section }
+  BIND(IF(BOUND(?pg), COALESCE(?pl, STRAFTER(STR(?pg), "/page/")), ?unbound) AS ?page)
+  BIND(STRAFTER(STR(?k), "DetailKind-") AS ?kind)
+  BIND(STRAFTER(STR(?rs), "ReviewStatus-") AS ?status)
+} GROUP BY ?activity ?kind ?detail ?status ORDER BY ?activity ?kind ?detail

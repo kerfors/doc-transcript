@@ -1,0 +1,10 @@
+# CQ 5: Which Activities with a test tree have no tests printed, and why (ct:noTestsReason)?
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
+PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX oa:  <http://www.w3.org/ns/oa#>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+SELECT ?activity ?reason WHERE {
+  ?tree a ct:ActivityTestTree ; ct:activity ?a ; ct:noTestsReason ?reason .
+  ?a st:name ?activity .
+} ORDER BY ?activity
