@@ -295,6 +295,10 @@ ct:IriRepointing a rdfs:Class ; rdfs:label "IRI re-pointing" ;
     rdfs:subClassOf prov:Activity ;
     rdfs:comment "One-time run of aspects_reiri.py on an aspect graph (2026-12-08): every csp-text-v1 element IRI replaced by the /el/ IRI of the same element, from an exact map between two builds of the same transcript code. The content of the graph is unchanged. prov:used names the old text input (its recorded sha256 is checked) and the new structure and text graphs (sha256). Also a run of aspects_crosswalk.py ({graph}/crosswalk-repoint): element IRIs retired by a republish replaced by their single successor in the crosswalk (dct:isReplacedBy or ct:mergedInto), quote words checked against the new elements; prov:used names the crosswalk and the new structure and text graphs (sha256)." .
 
+ct:ReviewStatusSplit a rdfs:Class ; rdfs:label "review status split" ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:comment "One-time run of tree_status.py on an activity tests graph (2026-12-11): each line confirmed only by the independent AI check (ct:autoAcceptedBy \"AI check\") gets ct:ReviewStatus-aiConfirmed instead of ct:ReviewStatus-autoAccepted, and loses ct:autoAcceptedBy. Nothing else changes. prov:used names the graph before the split (sha256)." .
+
 ct:Retirement a skos:ConceptScheme ; rdfs:label "Retirement" .
 ct:Retirement-noSuccessor a skos:Concept ; skos:inScheme ct:Retirement ; skos:prefLabel "no successor found" ;
     skos:definition "No element of the new build has the same start, holds the text, splits it or has nearly the same text (difflib ratio 0.8) on the same or a neighbouring page." .
@@ -505,6 +509,8 @@ ct:ReviewStatus-autoAccepted a skos:Concept ; skos:inScheme ct:ReviewStatus ; sk
     skos:definition "Activity details: every link to the Activity made or confirmed by program and every linked detail passes the evidence check; not seen by a reviewer." .
 ct:ReviewStatus-toReview a skos:Concept ; skos:inScheme ct:ReviewStatus ; skos:prefLabel "to review" ;
     skos:definition "Activity details: not auto-accepted and not yet decided by a reviewer." .
+ct:ReviewStatus-aiConfirmed a skos:Concept ; skos:inScheme ct:ReviewStatus ; skos:prefLabel "AI-confirmed" ;
+    skos:definition "Activity test trees: a line the program rules sent to review, confirmed by an independent second AI reading (ct:treeCheckVerdict \"confirm\"); not accepted by a program rule, not seen by a reviewer. Its error rate is measured by a sample audit." .
 
 ct:AlignmentOutcome a skos:ConceptScheme ; rdfs:label "Alignment outcome" .
 ct:AlignmentOutcome-aligned a skos:Concept ; skos:inScheme ct:AlignmentOutcome ; skos:prefLabel "aligned" ;
@@ -673,7 +679,7 @@ ct:detailItem a rdf:Property ; rdfs:label "detail item" ;
 ct:noTestsReason a rdf:Property ; rdfs:label "no tests reason" ;
     rdfs:comment "Why a tree has no tests (e.g. only a sample collection or a procedure is printed)." .
 ct:autoAcceptedBy a rdf:Property ; rdfs:label "auto-accepted by" ;
-    rdfs:comment "The check that auto-accepted a node or qualification (detail item; SoA footnote of this Activity; entry label; printed above its tests; printed with its node; AI check; quote of a linked entry, used until tree_read rules of 2026-12-10)." .
+    rdfs:comment "The check that auto-accepted a node or qualification (detail item; SoA footnote of this Activity; entry label; printed above its tests; printed with its node; AI check, used until 2026-12-11, now ct:ReviewStatus-aiConfirmed; quote of a linked entry, used until tree_read rules of 2026-12-10)." .
 ct:treeInputsRuleVersion a rdf:Property ; rdfs:label "tree inputs rule version" ; rdfs:comment "Version of tree_inputs.py's rules." .
 ct:treeModel a rdf:Property ; rdfs:label "tree model" ; rdfs:comment "The model that read the test trees." .
 ct:treePromptSha256 a rdf:Property ; rdfs:label "tree prompt SHA-256" .
@@ -681,7 +687,7 @@ ct:treeRequestId a rdf:Property ; rdfs:label "tree request id" .
 ct:treeCheckModel a rdf:Property ; rdfs:label "tree check model" ; rdfs:comment "The model that checked, independently, the tree lines sent to review by the stricter auto-accept rules (tree_verify.py)." .
 ct:treeCheckPromptSha256 a rdf:Property ; rdfs:label "tree check prompt SHA-256" .
 ct:treeCheckRequestId a rdf:Property ; rdfs:label "tree check request id" .
-ct:treeCheckVerdict a rdf:Property ; rdfs:label "tree check verdict" ; rdfs:comment "Verdict of the independent AI check on a test or qualification: confirm (then auto-accepted) or reject (stays to review)." .
+ct:treeCheckVerdict a rdf:Property ; rdfs:label "tree check verdict" ; rdfs:comment "Verdict of the independent AI check on a test or qualification: confirm (then ct:ReviewStatus-aiConfirmed) or reject (stays to review)." .
 ct:treeCheckReason a rdf:Property ; rdfs:label "tree check reason" ; rdfs:comment "The AI check's reason for its verdict, in plain words." .
 
 ct:QualificationKind a skos:ConceptScheme ; rdfs:label "Qualification kind" .

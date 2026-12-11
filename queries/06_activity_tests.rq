@@ -1,4 +1,4 @@
-# Activity test trees of one study (where published): each SoA Activity (soa-tables graph) with the tests printed for it, the full path of printed groups above each test, and the qualifications the protocol states, as printed (activity tests graph). One row per Activity, group or test, in SoA order (order) and then in the tree's printed order (pos; 0 = the Activity itself). Qualifications of the Activity or a group are on its own row; several qualifications are joined with " | ", and one not auto-accepted is marked [toReview]. An Activity with no tests printed shows why on its own row (noTestsReason).
+# Activity test trees of one study (where published): each SoA Activity (soa-tables graph) with the tests printed for it, the full path of printed groups above each test, and the qualifications the protocol states, as printed (activity tests graph). One row per Activity, group or test, in SoA order (order) and then in the tree's printed order (pos; 0 = the Activity itself). Qualifications of the Activity or a group are on its own row; several qualifications are joined with " | ", and one not auto-accepted by a program rule is marked with its status ([aiConfirmed] or [toReview]). An Activity with no tests printed shows why on its own row (noTestsReason).
 PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
 PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
 SELECT ?order ?pos ?activity ?groupPath ?test (GROUP_CONCAT(?qual; separator=" | ") AS ?qualifications) ?status ?noTestsReason WHERE {
@@ -27,7 +27,7 @@ SELECT ?order ?pos ?activity ?groupPath ?test (GROUP_CONCAT(?qual; separator=" |
       OPTIONAL { ?p2 ct:printedUnder ?p3 . ?p3 a ct:PrintedGroup ; ct:label ?l3 } } } }
   OPTIONAL { GRAPH ?at { ?q ct:qualifies ?row ; ct:qualificationKind ?qk ; ct:quote ?quote ; ct:reviewStatus ?qrs } }
   BIND(IF(BOUND(?quote), CONCAT(STRAFTER(STR(?qk), "QualificationKind-"), ": ", ?quote,
-                               IF(?qrs = ct:ReviewStatus-autoAccepted, "", " [toReview]")), ?none) AS ?qual)
+                               IF(?qrs = ct:ReviewStatus-autoAccepted, "", CONCAT(" [", STRAFTER(STR(?qrs), "ReviewStatus-"), "]"))), ?none) AS ?qual)
   FILTER(BOUND(?test) || BOUND(?self) || BOUND(?qual) || BOUND(?noTestsReason))
   BIND(CONCAT(IF(BOUND(?l3), CONCAT(?l3, " / "), ""), IF(BOUND(?l2), CONCAT(?l2, " / "), ""),
               IF(BOUND(?l1), ?l1, "")) AS ?above)

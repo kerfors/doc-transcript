@@ -41,8 +41,9 @@ quotes in aspect graphs, and abbreviation entries, footnote marks and citation n
    merge commits) and its inputs (collections commit, file SHA-256 values). The same PDF and the same commit give the
    same graph (C6).
 6. **Reading is marked.** Everything an AI proposed is in a separate graph with PROV and a review status
-   (`ct:ReviewStatus-autoAccepted`, `-toReview`, `-accepted`, `-rejected`). Nothing AI-proposed is in the structure,
-   context or notes graphs.
+   (`ct:ReviewStatus-autoAccepted`, `-aiConfirmed`, `-toReview`, `-accepted`, `-rejected`). `autoAccepted` means a
+   program rule accepted it; `aiConfirmed` (test trees only) means only a second, independent AI reading confirmed it.
+   Nothing AI-proposed is in the structure, context or notes graphs.
 7. **Links to soa-tables.** An Activity link carries the Activity's qualified key (`ct:activityQualifiedKey`).
    `activity_keys.py` fails when the soa-tables name behind an Activity IRI has changed.
 8. **Faults are shown.** A transcript is published with its failed checks in `checks.json` and its known shortfalls in
