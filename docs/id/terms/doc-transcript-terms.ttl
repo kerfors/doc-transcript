@@ -299,6 +299,10 @@ ct:ReviewStatusSplit a rdfs:Class ; rdfs:label "review status split" ;
     rdfs:subClassOf prov:Activity ;
     rdfs:comment "One-time run of tree_status.py on an activity tests graph (2026-12-11): each line confirmed only by the independent AI check (ct:autoAcceptedBy \"AI check\") gets ct:ReviewStatus-aiConfirmed instead of ct:ReviewStatus-autoAccepted, and loses ct:autoAcceptedBy. Nothing else changes. prov:used names the graph before the split (sha256)." .
 
+ct:ReviewStatusFill a rdfs:Class ; rdfs:label "review status fill" ;
+    rdfs:subClassOf prov:Activity ;
+    rdfs:comment "One-time run of details_fix.py on an activity details graph (2026-12-11, found by shacl_check.py): each AI detail reading with no Activity link and no review status gets ct:ReviewStatus-toReview; where two re-point runs had written into one activity ({graph}/crosswalk-repoint), it is split into one activity per run ({graph}/crosswalk-repoint/{step}). prov:used names the graph before the fix (sha256)." .
+
 ct:Retirement a skos:ConceptScheme ; rdfs:label "Retirement" .
 ct:Retirement-noSuccessor a skos:Concept ; skos:inScheme ct:Retirement ; skos:prefLabel "no successor found" ;
     skos:definition "No element of the new build has the same start, holds the text, splits it or has nearly the same text (difflib ratio 0.8) on the same or a neighbouring page." .
@@ -508,7 +512,7 @@ ct:ReviewStatus-rejected a skos:Concept ; skos:inScheme ct:ReviewStatus ; skos:p
 ct:ReviewStatus-autoAccepted a skos:Concept ; skos:inScheme ct:ReviewStatus ; skos:prefLabel "auto-accepted" ;
     skos:definition "Activity details: every link to the Activity made or confirmed by program and every linked detail passes the evidence check; not seen by a reviewer." .
 ct:ReviewStatus-toReview a skos:Concept ; skos:inScheme ct:ReviewStatus ; skos:prefLabel "to review" ;
-    skos:definition "Activity details: not auto-accepted and not yet decided by a reviewer." .
+    skos:definition "Activity details: not auto-accepted and not yet decided by a reviewer (also an AI detail reading placed at no Activity, or with no Activity link)." .
 ct:ReviewStatus-aiConfirmed a skos:Concept ; skos:inScheme ct:ReviewStatus ; skos:prefLabel "AI-confirmed" ;
     skos:definition "Activity test trees: a line the program rules sent to review, confirmed by an independent second AI reading (ct:treeCheckVerdict \"confirm\"); not accepted by a program rule, not seen by a reviewer. Its error rate is measured by a sample audit." .
 

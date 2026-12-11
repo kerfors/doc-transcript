@@ -1,0 +1,16 @@
+{
+ "graph": "https://kerfors.github.io/soa-tables/id/sha256/72806f12307e19c01ad6c3f741c3960090bde30f1ce4eb5c3aa9b2b0105d9e04/activity-details-v1",
+ "evidence": "soa-tables-collections history of NCT04184622: run 1 is the only re-point in aspects/rdf/NCT04184622_activity_details.trig at 1a12318 (one producer commit, one sha256 per input); its crosswalk and structure sha256 equal the published files at 1a12318. Run 2 values are the others; its crosswalk and structure sha256 equal the published files at 3b4ccc8. Step = first 12 hex of the producer commit of that structure.",
+ "runs": [
+  {"step": "311af4c9e3e3", "collections_commit": "1a12318",
+   "producer_commit": "09f279484de1b9290f2c1b80b771be744c0158c9",
+   "inputs": {"crosswalk": "bb02838dc66a1c54489953e28f2b80375223f36b9aec2f56c78bf1262f6cb394",
+              "el_structure_new": "8b084dccd106b0c89e9ae85a9b16bb03153f8c72b52eb5ce486bf81d4bc824fb",
+              "el_text_new": "6cd83bfc36877c9dd1321d02fa38e647924c9acc7e6827a680d4d08e85ceb8ae"}},
+  {"step": "ab7a88ef9b4d", "collections_commit": "3b4ccc8",
+   "producer_commit": "ab7a88ef9b4d1430ea07b8b61d6904af191fa22e",
+   "inputs": {"crosswalk": "a9b11adccb867741bb4d63eb9be2c34ec08dcc9ca9181b55b86d814647dacaa7",
+              "el_structure_new": "650fd2f4d7114431e2b3d0090693ff9f83fc49e17192f8fedaf7a932884ecaa4",
+              "el_text_new": "6cb37936a7a59fae68971229f2a2b83a219b26eabc443bd2629c7889eab7fca8"}}
+ ]
+}

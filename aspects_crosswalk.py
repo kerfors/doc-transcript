@@ -13,8 +13,9 @@ ct:splitInto with its parts.
   NEW_BUILD_DIR/{pid}_csp_text.trig; a word may carry one trailing footnote letter there ('haptoglobina').
 - any other use of a retired IRI: its single successor.
 Fails on a retired IRI it cannot place this way (ct:retiredAs, not in the crosswalk, or words no element set prints).
-Only element IRIs change. The graph gets one more generating activity ({graph}/crosswalk-repoint,
-ct:IriRepointing) with the crosswalk and the new structure and text graphs (sha256) and this program's commit.
+Only element IRIs change. The graph gets one more generating activity (ct:IriRepointing) with the crosswalk and the
+new structure and text graphs (sha256) and this program's commit: {graph}/crosswalk-repoint/{step}, step = the first
+12 hex of the new structure's producer commit, its inputs under it, so each re-point step keeps its own PROV.
 """
 import hashlib
 import re
@@ -194,12 +195,16 @@ def main():
         for e in chosen:
             og.add((m.get(s, s), CT.foundIn, e))
         n += len(gone)
-    act = URIRef(f'{gi}/crosswalk-repoint')
+    commits = {str(o) for o in new.objects(None, CT.producerCommit)}
+    if len(commits) != 1:
+        raise SystemExit(f'{structure_p}: expected one ct:producerCommit, found {sorted(commits)}')
+    step = commits.pop()[:12]
+    act = URIRef(f'{gi}/crosswalk-repoint/{step}')
     og.add((gi, PROV.wasGeneratedBy, act))
     og.add((act, RDF.type, PROV.Activity))
     og.add((act, RDF.type, CT.IriRepointing))
     for name, path in (('crosswalk', cw_p), ('el_structure_new', structure_p), ('el_text_new', text_p)):
-        inp = URIRef(f'{gi}/input/{name}')
+        inp = URIRef(f'{act}/input/{name}')
         og.add((act, PROV.used, inp))
         og.add((inp, CT.sha256, Literal(hashlib.sha256(path.read_bytes()).hexdigest())))
     og.add((act, CT.producerCommit, Literal(code)))
