@@ -82,8 +82,8 @@ Known gaps, next steps:
   (`aspects/rdf/{pid}_objectives_endpoints.trig`): per printing (synopsis, objectives section) the levels, objectives
   and endpoints as printed, verbatim labels anchored to `/el/` elements, grouping as printed (`ct:printedUnder`), the
   level as printed words, no codes; read by AI from transcript units with their printed context (prompt
-  `prompts/oe_read_v1.md`), program checks (label words of the cited units) and auto-accept by layout rules; the rest
-  checked independently by `oe_verify.py` (prompt `prompts/oe_check_v1.md`) -> `aiConfirmed` or to review; the
+  `prompts/oe_read_v2.md`), program checks (label words of the cited units) and auto-accept by layout rules; the rest
+  checked independently by `oe_verify.py` (prompt `prompts/oe_check_v2.md`) -> `aiConfirmed` or to review; the
   published objective/endpoint Activity links are placed (`ct:LinkPlacement`) on the entity whose label holds their
   quote, the links are not changed; no estimands, analysis or CDISC/USDM/M11 terms
 - `unlinked_items.py` review lines for Activity detail items that no Activity link covers (an entry linked by some of

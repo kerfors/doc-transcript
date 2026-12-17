@@ -2,10 +2,13 @@
 
 The model gets one printing at a time (units with local ids, text and printed context, see oe_inputs.py) and answers
 levels, objectives and endpoints: verbatim label, the units that print it, and the parent printed above it (objective
--> level, endpoint -> objective, or -> level when printed apart). It never sees or writes IRIs.
+-> level, endpoint -> objective, or -> level when printed apart); for objectives and endpoints also the role words,
+the printed words that say what it is ("Outcome Measures:", "Endpoints"), and their unit: which header governs a
+cell is a reading of the layout, so the reader gives it. It never sees or writes IRIs.
 
 Program checks (failed = finding, not written): units exist and are in this printing; the label is words of the cited
-units (normalised containment, in printed order); the parent exists and has the right kind.
+units (normalised containment, in printed order); the parent exists and has the right kind. Role words are kept only
+when they are words of their unit in this printing (role_ok); a failed role check drops the role, not the line.
 Auto-accept rules (review by exception; a line is auto-accepted only when every rule for its kind holds):
   - whole unit: one unit, and the label is its whole text (leaving out marker, bullet, number, colon);
   - level: whole unit, and the unit is a heading, a band label (CellGroup), a header row cell or a row group cell;
@@ -15,6 +18,8 @@ Auto-accept rules (review by exception; a line is auto-accepted only when every 
   - endpoint: whole unit; role by layout: its column header says endpoint / outcome / measure, or its list lead is
     the unit of its objective; parent: the objective is the only objective printed in the same table row, or the
     objective's unit is the list lead of the endpoint's list.
+  - objective and endpoint also: the reader's role words are printed where the rule looks (the cell's column
+    header text, or the section heading / list lead).
 Lines that pass the checks but not the rules get "verify" for the independent AI check (oe_verify.py).
 
 Usage: python3 oe_read.py INPUTS_JSON OUT_JSON
@@ -37,7 +42,7 @@ from tree_read import found_in, norm
 MODEL = "claude-opus-5-5"
 EFFORT = "high"
 HERE = Path(__file__).resolve().parent
-PROMPT = HERE / "prompts" / "oe_read_v1.md"
+PROMPT = HERE / "prompts" / "oe_read_v2.md"
 SHOWN = ("id", "page", "type", "text", "number", "section", "list_lead", "row", "column", "column_header",
          "header_row", "has_parts")
 MARKER = re.compile(r"^\s*(?:[•▪◦o\-−–]|\(?\d{1,2}[.)]|\(?[a-z][.)]|\(?[ivx]{1,4}[.)])\s+", re.I)
@@ -56,6 +61,8 @@ class Objective(BaseModel):
     label: str
     units: list[str]
     level: str
+    role_words: str
+    role_unit: str
 
 
 class Endpoint(BaseModel):
@@ -64,6 +71,8 @@ class Endpoint(BaseModel):
     units: list[str]
     objective: str
     level: str
+    role_words: str
+    role_unit: str
 
 
 class Answer(BaseModel):
@@ -93,7 +102,16 @@ def check(pr, ans, units):
              "elements": [units[u]["element"] for u in x.units if u in units],
              "units_ok": ok_units, "label_found": ok_units and found_in(x.label, txt)}
         r["whole"] = r["label_found"] and len(x.units) == 1 and whole(x.label, units[x.units[0]])
+        if kind != "level":
+            r["role_words"], r["role_unit"] = x.role_words, x.role_unit
+            r["role_ok"] = bool(x.role_words) and x.role_unit in mine and found_in(x.role_words,
+                                                                                    units[x.role_unit]["text"])
         return r
+
+    def role_agrees(r, u):
+        """The reader's role words are printed where the layout rule looks (column header, or section / list lead)."""
+        src = u.get("column_header", "") if u.get("row") else f"{u.get('section', '')} | {u.get('list_lead_text', '')}"
+        return r["role_ok"] and found_in(r["role_words"], src)
 
     level_first = sorted((idx[x.units[0]], x.id) for x in ans.levels if x.units and x.units[0] in idx)
 
@@ -126,7 +144,7 @@ def check(pr, ans, units):
                 role = bool(OBJ.search(u.get("column_header", ""))) and not END.search(u.get("column_header", ""))
             else:
                 role = bool(OBJ.search(u.get("section", "")) or OBJ.search(u.get("list_lead_text", "")))
-            if role and x.level == nearest_level(x.units[0]):
+            if role and role_agrees(r, u) and x.level == nearest_level(x.units[0]):
                 why = "objective by layout, under the nearest level above"
         r["auto_by"] = why
         lines.append(r)
@@ -142,9 +160,9 @@ def check(pr, ans, units):
             led = u.get("list_lead_element") is not None and o.units and \
                 units[o.units[0]]["element"] == u.get("list_lead_element")
             role = bool(END.search(u.get("column_header", ""))) if u.get("row") else led
-            if role and same_row:
+            if role and role_agrees(r, u) and same_row:
                 why = "endpoint by column header, only objective in the row"
-            elif role and led:
+            elif role and role_agrees(r, u) and led:
                 why = "endpoint list led by its objective"
         r["auto_by"] = why
         lines.append(r)

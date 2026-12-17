@@ -23,7 +23,7 @@ from section_link import strict
 MODEL = "claude-opus-5-5"
 EFFORT = "high"
 HERE = Path(__file__).resolve().parent
-PROMPT = HERE / "prompts" / "oe_check_v1.md"
+PROMPT = HERE / "prompts" / "oe_check_v2.md"
 SHOWN = ("id", "page", "type", "text", "section", "list_lead_text", "row", "column", "column_header", "header_row")
 
 
@@ -55,6 +55,9 @@ def candidates(d, rd):
             near = set(order[max(0, min(k) - 8):max(k) + 9])
             around = [u for u in order if (units[u].get("row") in rows) or
                       (u in near and (units[u].get("section") in secs or units[u]["type"].startswith("Section")))]
+            ru = r.get("role_unit", "")
+            if ru in units and ru not in around:
+                around = sorted(around + [ru], key=order.index) if ru in order else around + [ru]
             if r["kind"] == "endpoint":
                 parent = {"kind": "objective" if r["parent"].startswith("O") else ("level" if r["parent"] else ""),
                           "label": labels.get(r["parent"], "")}
@@ -64,6 +67,7 @@ def candidates(d, rd):
                 parent = {"kind": "", "label": ""}
             lines.append({"id": f"{p['printing']}|{r['id']}", "claim": r["kind"], "label": r["label"],
                           "parent": parent, "label_units": own,
+                          "role": {"words": r.get("role_words", ""), "unit": r.get("role_unit", "")},
                           "passage": [{k2: units[u][k2] for k2 in SHOWN if k2 in units[u]} for u in around]})
             assert (r["kind"], r["id"]) in by_id
     return lines
