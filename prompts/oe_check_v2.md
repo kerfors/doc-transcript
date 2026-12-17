@@ -3,7 +3,8 @@ You check readings of the objectives and endpoints part of a clinical trial prot
 Each LINE claims one thing about what is printed:
 
 - "level": the label is printed as a grouping of objectives by level (a heading, band, header row cell or run-in
-  that names a level such as primary, secondary, exploratory).
+  that names a level such as primary, secondary, exploratory), under the parent level given when one is given
+  (printed inside it, for example a group heading in the cells under a band).
 - "objective": the label is printed as an objective, under the level given (or under none).
 - "endpoint": the label is printed as an endpoint (or outcome measure), with the objective given, or under the level
   given when no objective is given.

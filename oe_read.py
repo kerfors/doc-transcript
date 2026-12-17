@@ -2,7 +2,7 @@
 
 The model gets one printing at a time (units with local ids, text and printed context, see oe_inputs.py) and answers
 levels, objectives and endpoints: verbatim label, the units that print it, and the parent printed above it (objective
--> level, endpoint -> objective, or -> level when printed apart); for objectives and endpoints also the role words,
+-> level, endpoint -> objective, or -> level when printed apart, level -> level when printed inside it); for objectives and endpoints also the role words,
 the printed words that say what it is ("Outcome Measures:", "Endpoints"), and their unit: which header governs a
 cell is a reading of the layout, so the reader gives it. It never sees or writes IRIs.
 
@@ -12,6 +12,7 @@ when they are words of their unit in this printing (role_ok); a failed role chec
 Auto-accept rules (review by exception; a line is auto-accepted only when every rule for its kind holds):
   - whole unit: one unit, and the label is its whole text (leaving out marker, bullet, number, colon);
   - level: whole unit, and the unit is a heading, a band label (CellGroup), a header row cell or a row group cell;
+    and not printed under another level (a nested level goes to the AI check);
   - objective: whole unit; role by layout: its column header says objective, or (outside tables) its section heading
     or list lead says objective; parent: the level whose first unit is the nearest level unit printed above it ("" when
     none is printed above);
@@ -54,6 +55,7 @@ class Level(BaseModel):
     id: str
     label: str
     units: list[str]
+    level: str
 
 
 class Objective(BaseModel):
@@ -121,12 +123,14 @@ def check(pr, ans, units):
 
     for x in ans.levels:
         r = base("level", x)
-        r["parent"] = ""
-        r["parent_ok"] = True
+        r["parent"] = x.level
+        # a parent level must be another level whose first unit is printed above this one
+        r["parent_ok"] = x.level == "" or (x.level in lv and x.level != x.id and r["units_ok"] and bool(lv[x.level].units)
+                                           and lv[x.level].units[0] in idx and idx[lv[x.level].units[0]] < idx[x.units[0]])
         u = units.get(x.units[0]) if x.units else None
         laid = u is not None and (u["type"].startswith("Section") or "CellGroup" in u["type"] or u.get("header_row")
                                   or "RowGroup" in u["type"])
-        r["auto_by"] = "level printed as heading, band or header" if r["whole"] and laid else ""
+        r["auto_by"] = "level printed as heading, band or header" if r["whole"] and laid and not x.level else ""
         lines.append(r)
     obj_rows = {}
     for x in ans.objectives:

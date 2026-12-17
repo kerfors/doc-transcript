@@ -33,6 +33,9 @@ Your task:
   say so in "reason". When a list item prints a lead line and sub-lines (for example "objective response rate by:"
   followed by criteria per cohort), keep them as printed: one endpoint per printed item; do not merge or split
   beyond what is printed.
+- level of a level: the id of the level it is printed under, when a grouping is printed inside another (for example
+  a group heading "Pharmacokinetics/Pharmacodynamics" printed in the cells under a band "Additional Secondary"). ""
+  when it is not printed under another level. Only printed nesting: a level that only follows another is not under it.
 - level of an objective: the id of the level it is printed under (the nearest level printed above it). "" if none.
 - objective of an endpoint: the id of the objective it is printed with: in a table, the objective in the same row;
   when a row holds several objectives and several endpoints, the objective the endpoint is printed beside (same

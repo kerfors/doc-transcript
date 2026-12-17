@@ -3,7 +3,7 @@
 Graph {file}/objectives-endpoints-v1 (separate, additive; nothing else changes):
   {G}/{P}/L{k} ct:PrintedLevel, {G}/{P}/O{k} ct:PrintedObjective, {G}/{P}/E{k} ct:PrintedEndpoint  ({P} = printing)
       ct:label (verbatim), ct:foundIn (transcript elements, printed order), ct:inSection (heading of the printing),
-      ct:printedUnder (objective -> level, endpoint -> objective or level), ct:roleFoundIn + ct:roleLabel (the
+      ct:printedUnder (level -> level it is printed inside, objective -> level, endpoint -> objective or level), ct:roleFoundIn + ct:roleLabel (the
       element and the words, verbatim, that say it is an objective or endpoint: read by the reader, kept when they are
       words of that element), ct:position (printed order in the printing), ct:reviewStatus,
       ct:autoAcceptedBy (program rule), ct:treeCheckVerdict / ct:treeCheckReason (independent AI check)

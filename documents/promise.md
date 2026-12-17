@@ -53,7 +53,8 @@ quotes in aspect graphs, and abbreviation entries, footnote marks and citation n
 9. **Objectives and endpoints as printed.** A level, objective or endpoint label is words of the elements it is
    found in (`ct:foundIn`); a level is the printed words (for example "Primary - Part B Expansion", "SAFETY OBJECTIVE"),
    not a code. An endpoint is under the objective it is printed with, an objective under the level printed above it
-   (where a level was read), in the same printing. A link placement is on an objective or endpoint of the unit the link was found in, and its
+   (where a level was read), a level under the level it is printed inside (a group heading under a band), in the
+   same printing. A link placement is on an objective or endpoint of the unit the link was found in, and its
    quote is words of that entity's label. The Activity links themselves are not changed. Where the reader found the
    printed words that name an objective or endpoint ("Outcome Measures:", "Endpoints"), they are kept verbatim
    (`ct:roleLabel`) with their element (`ct:roleFoundIn`), only when they are words of that element.

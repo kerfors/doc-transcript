@@ -250,9 +250,13 @@ dts:OERoleShape a sh:NodeShape ;
             [ sh:property [ sh:path ct:roleFoundIn ; sh:maxCount 0 ] ; sh:property [ sh:path ct:roleLabel ; sh:maxCount 0 ] ] ) .
 
 dts:OELevelShape a sh:NodeShape ;
-    rdfs:comment "Promise 9. A level has no parent." ;
+    rdfs:comment "Promise 9. A level is printed under at most one level (a group heading inside a band), never under itself." ;
     sh:targetClass ct:PrintedLevel ;
-    sh:property [ sh:path ct:printedUnder ; sh:maxCount 0 ] .
+    sh:property [ sh:path ct:printedUnder ; sh:maxCount 1 ; sh:class ct:PrintedLevel ] ;
+    sh:sparql [
+        sh:prefixes dts: ;
+        sh:message "A level is printed under itself (cycle)." ;
+        sh:select "SELECT $this WHERE { $this ct:printedUnder+ $this . }" ] .
 
 dts:OEObjectiveParentShape a sh:NodeShape ;
     rdfs:comment "Promise 9. An objective is printed under at most one level (none when no level is printed above it)." ;

@@ -64,7 +64,7 @@ def candidates(d, rd):
             elif r["kind"] == "objective":
                 parent = {"kind": "level" if r["parent"] else "", "label": labels.get(r["parent"], "")}
             else:
-                parent = {"kind": "", "label": ""}
+                parent = {"kind": "level" if r["parent"] else "", "label": labels.get(r["parent"], "")}
             lines.append({"id": f"{p['printing']}|{r['id']}", "claim": r["kind"], "label": r["label"],
                           "parent": parent, "label_units": own,
                           "role": {"words": r.get("role_words", ""), "unit": r.get("role_unit", "")},
