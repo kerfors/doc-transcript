@@ -78,6 +78,14 @@ Known gaps, next steps:
   on 2026-12-11), rejected lines stay to review; `tree_read.py --reread` re-reads named Activities
   only (eg after reviewer links), `tree_verify.py --stored` checks a stored reading; an Activity with no tests printed
   carries the reason (`ct:noTestsReason`)
+- `oe_inputs.py`, `oe_read.py`, `oe_verify.py`, `oe_write.py` objectives and endpoints as printed entities
+  (`aspects/rdf/{pid}_objectives_endpoints.trig`): per printing (synopsis, objectives section) the levels, objectives
+  and endpoints as printed, verbatim labels anchored to `/el/` elements, grouping as printed (`ct:printedUnder`), the
+  level as printed words, no codes; read by AI from transcript units with their printed context (prompt
+  `prompts/oe_read_v1.md`), program checks (label words of the cited units) and auto-accept by layout rules; the rest
+  checked independently by `oe_verify.py` (prompt `prompts/oe_check_v1.md`) -> `aiConfirmed` or to review; the
+  published objective/endpoint Activity links are placed (`ct:LinkPlacement`) on the entity whose label holds their
+  quote, the links are not changed; no estimands, analysis or CDISC/USDM/M11 terms
 - `unlinked_items.py` review lines for Activity detail items that no Activity link covers (an entry linked by some of
   its items, eg Hemoglobin A1C, leaves the others, eg Folate, at no Activity): one no-Activity line per section in the
   published view JSON, with its own decision target; a decision marks those items in the Activity details graph
@@ -137,7 +145,7 @@ Known gaps, next steps:
 Every other script states its arguments in its docstring. Order per protocol: `run.py`, `checks.py`, `crosswalk.py`
 (republish only), `context.py`, `notes.py`; aspects: `activity_align.py` ... `activity_write.py`,
 `section_candidates.py` ... `section_write.py`, `reviewer_links.py`, `unlinked_items.py`, `tree_inputs.py` ...
-`tree_write.py`; `aspects_crosswalk.py` after a republish that retired element IRIs.
+`tree_write.py`, `oe_inputs.py` ... `oe_write.py`; `aspects_crosswalk.py` after a republish that retired element IRIs.
 Python 3.10; pdfplumber, pypdf, rdflib; tesseract and fontTools for `cid_test/`. AI steps use the Anthropic API (key
 in `DOC_TRANSCRIPT_API_KEY`).
 

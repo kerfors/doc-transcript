@@ -1,0 +1,13 @@
+# CQ 12: Which printed endpoints have no Activity link placed on them (nor on their objective), by printing and level?
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
+PREFIX dct: <http://purl.org/dc/terms/>
+SELECT ?printing ?level ?objective ?endpoint ?status WHERE {
+  ?e a ct:PrintedEndpoint ; ct:label ?endpoint ; ct:inSection ?s ; ct:printedUnder ?o ; ct:reviewStatus ?rs .
+  ?o ct:label ?objective .
+  OPTIONAL { ?o ct:printedUnder ?lv . ?lv a ct:PrintedLevel ; ct:label ?level0 }
+  ?s dct:title ?printing .
+  FILTER NOT EXISTS { ?pl ct:placedOn ?e }
+  FILTER NOT EXISTS { ?pl2 ct:placedOn ?o }
+  BIND(COALESCE(?level0, "") AS ?level)
+  BIND(STRAFTER(STR(?rs), "ReviewStatus-") AS ?status)
+} ORDER BY ?printing ?level ?objective ?endpoint
