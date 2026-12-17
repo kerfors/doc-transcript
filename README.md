@@ -77,7 +77,9 @@ Known gaps, next steps:
   their own status `ct:ReviewStatus-aiConfirmed` (not auto-accepted; `tree_status.py` split the published graphs
   on 2026-12-11), rejected lines stay to review; `tree_read.py --reread` re-reads named Activities
   only (eg after reviewer links), `tree_verify.py --stored` checks a stored reading; an Activity with no tests printed
-  carries the reason (`ct:noTestsReason`)
+  carries the reason (`ct:noTestsReason`); `tree_recheck.py` checks again, with the passage of the target test or
+  group (prompt `prompts/activity_tree_check_v2.md`), the rejected qualifications whose quote is printed in another
+  element (a footnote or note under a table)
 - `oe_inputs.py`, `oe_read.py`, `oe_verify.py`, `oe_write.py` objectives and endpoints as printed entities
   (`aspects/rdf/{pid}_objectives_endpoints.trig`): per printing (synopsis, objectives section) the levels, objectives
   and endpoints as printed, verbatim labels anchored to `/el/` elements, grouping as printed (`ct:printedUnder`), the
@@ -123,7 +125,10 @@ Known gaps, next steps:
   the shared helpers
 - `section_candidates.py`, `section_link.py`, `section_write.py` section links: eligibility, objectives/endpoints and
   safety text linked to SoA Activities; program candidates, AI verdicts and additions checked by program
-  (`prompts/section_link_v1.md`), added to the Activity details graph
+  (`prompts/section_link_v1.md`), added to the Activity details graph; `section_add.py` adds the links of units that
+  are new after a transcript republish (run 2, next free entry numbers) beside the published ones;
+  `criterion_text.py` adds to each eligibility criterion entry the whole printed text of its criterion (element and
+  sub-items, transcript text, no AI)
 - `breadth.py`, `breadth_report.py` corpus runs
 - `cid_test/` decoder for fonts without ToUnicode (NCT04323098), OCR agreement verifier, glyph sheet
 - `queries/` example queries, also on the soa-tables SPARQL page: 01–04 transcript, 05 Activity details, 06 Activity
@@ -144,8 +149,9 @@ Known gaps, next steps:
     python3 breadth.py COLLECTIONS_DIR PDF_DIR OUT_DIR WORKERS [PROTOCOLS_FILE]; python3 breadth_report.py OUT_DIR
 Every other script states its arguments in its docstring. Order per protocol: `run.py`, `checks.py`, `crosswalk.py`
 (republish only), `context.py`, `notes.py`; aspects: `activity_align.py` ... `activity_write.py`,
-`section_candidates.py` ... `section_write.py`, `reviewer_links.py`, `unlinked_items.py`, `tree_inputs.py` ...
-`tree_write.py`, `oe_inputs.py` ... `oe_write.py`; `aspects_crosswalk.py` after a republish that retired element IRIs.
+`section_candidates.py` ... `section_write.py` (`section_add.py` after a republish), `criterion_text.py`,
+`reviewer_links.py`, `unlinked_items.py`, `tree_inputs.py` ...
+`tree_write.py`, `tree_recheck.py`, `oe_inputs.py` ... `oe_write.py`; `aspects_crosswalk.py` after a republish that retired element IRIs.
 Python 3.10; pdfplumber, pypdf, rdflib; tesseract and fontTools for `cid_test/`. AI steps use the Anthropic API (key
 in `DOC_TRANSCRIPT_API_KEY`).
 
