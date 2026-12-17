@@ -1,0 +1,15 @@
+# CQ 13: How are objectives and endpoints grouped as printed: level, objective, endpoint, in printed order, per printing, with review status of each line?
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
+PREFIX dct: <http://purl.org/dc/terms/>
+SELECT ?printing ?lpos ?level ?opos ?objective ?epos ?endpoint ?ostatus ?estatus WHERE {
+  ?o a ct:PrintedObjective ; ct:label ?objective ; ct:position ?opos ; ct:inSection ?s ; ct:reviewStatus ?ors .
+  OPTIONAL { ?o ct:printedUnder ?lv . ?lv a ct:PrintedLevel ; ct:label ?level0 ; ct:position ?lpos0 }
+  ?s dct:title ?printing .
+  OPTIONAL { ?e a ct:PrintedEndpoint ; ct:printedUnder ?o ; ct:label ?endpoint0 ; ct:position ?epos0 ; ct:reviewStatus ?ers }
+  BIND(COALESCE(?level0, "") AS ?level)
+  BIND(COALESCE(?lpos0, "") AS ?lpos)
+  BIND(COALESCE(?endpoint0, "") AS ?endpoint)
+  BIND(COALESCE(?epos0, "") AS ?epos)
+  BIND(STRAFTER(STR(?ors), "ReviewStatus-") AS ?ostatus)
+  BIND(COALESCE(STRAFTER(STR(?ers), "ReviewStatus-"), "") AS ?estatus)
+} ORDER BY ?printing ?lpos ?opos ?epos

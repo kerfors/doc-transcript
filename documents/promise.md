@@ -17,6 +17,7 @@ Per protocol, beside the soa-tables facts in soa-tables-collections (`collection
 | `doc-transcript/rdf/{pid}_overrides.trig` | `{file}/overrides` | Reviewed corrections to the transcript (only where there are some). |
 | `aspects/rdf/{pid}_activity_details.trig` | `{file}/activity-details-v1` | Details gathered to soa-tables Activities, each anchored to the quotes it rests on: entries of the protocol context reading, links from eligibility, objectives/endpoints and safety text, links a reviewer added, and detail items no Activity link covers. |
 | `aspects/rdf/{pid}_activity_tests.trig` | `{file}/activity-tests-v1` | Per Activity, the tests printed for it, the printed groups above them and the qualifications stated, verbatim, each anchored to an element or an SoA footnote; where no test is printed, the reason (`ct:noTestsReason`). |
+| `aspects/rdf/{pid}_objectives_endpoints.trig` | `{file}/objectives-endpoints-v1` | Per printing (synopsis, objectives section), the levels, objectives and endpoints as printed, verbatim, each anchored to elements, with the grouping as printed (`ct:printedUnder`); and the place of each objective/endpoint Activity link on the objective or endpoint it quotes (`ct:LinkPlacement`). |
 | `aspects/{pid}_activity_review.json`, `.html`, `_decisions.json` | – | View JSON of the Activity details for pages, the review page, and the review decisions applied to the graph. |
 | `aspects/context/{pid}_*.json`, `aspects/pages/{pid}_p{n}.png` | – | The protocol context reading the details are read from (inputs, by sha256), and images of the pages the quotes cite. |
 
@@ -42,12 +43,18 @@ quotes in aspect graphs, and abbreviation entries, footnote marks and citation n
    same graph (C6).
 6. **Reading is marked.** Everything an AI proposed is in a separate graph with PROV and a review status
    (`ct:ReviewStatus-autoAccepted`, `-aiConfirmed`, `-toReview`, `-accepted`, `-rejected`). `autoAccepted` means a
-   program rule accepted it; `aiConfirmed` (test trees only) means only a second, independent AI reading confirmed it.
+   program rule accepted it; `aiConfirmed` (test trees, objectives and endpoints) means only a second, independent AI
+   reading confirmed it.
    Nothing AI-proposed is in the structure, context or notes graphs.
 7. **Links to soa-tables.** An Activity link carries the Activity's qualified key (`ct:activityQualifiedKey`).
    `activity_keys.py` fails when the soa-tables name behind an Activity IRI has changed.
 8. **Faults are shown.** A transcript is published with its failed checks in `checks.json` and its known shortfalls in
    `document_traits.csv` (collections root). It is not held back to look clean.
+9. **Objectives and endpoints as printed.** A level, objective or endpoint label is words of the elements it is
+   found in (`ct:foundIn`); a level is the printed words (for example "Primary - Part B Expansion", "SAFETY OBJECTIVE"),
+   not a code. An endpoint is under the objective it is printed with, an objective under the level printed above it
+   (where a level was read), in the same printing. A link placement is on an objective or endpoint of the unit the link was found in, and its
+   quote is words of that entity's label. The Activity links themselves are not changed.
 
 ## How to verify
 
@@ -63,12 +70,14 @@ quotes in aspect graphs, and abbreviation entries, footnote marks and citation n
   predicates (3); every graph and generating activity names its 40-hex producer commit, crosswalks their from/to
   commits (5); every test tree line, Activity link, AI detail reading and override has its review status, an
   `autoAccepted` line names a program rule, an `aiConfirmed` line the AI check's verdict (6); Activity links and test
-  trees carry one qualified key (7).
+  trees carry one qualified key (7); objectives, endpoints and levels have one label, found-in elements and the
+  printed parent kind, in the same printing; a placement is on an objective or endpoint (9).
 - `shapes/link_shapes.ttl`, run on the union of a protocol's graphs and its soa-tables facts graph: every element
   IRI used outside a crosswalk is an element of the structure graph (4); a retired IRI is not minted again and its
-  crosswalk path ends at elements (2); every Activity is a soa-tables `st:UnifiedActivity` (7).
+  crosswalk path ends at elements (2); a placed link is an objective/endpoint link whose found-in unit holds an
+  element of the entity (9); every Activity is a soa-tables `st:UnifiedActivity` (7).
 
-`cq_test.py` asks the same graphs ten competency questions (`queries/cq/`), for example "which eligibility criteria
+`cq_test.py` asks the same graphs thirteen competency questions (`queries/cq/`), for example "which eligibility criteria
 name this Activity" or "which lines for this Activity has no person decided"; their answers are kept as tests.
 
 Not checked by the shapes: that `{file}` is the SHA-256 of the PDF (hash the PDF), that the same input gives the same
@@ -81,6 +90,11 @@ graph (C6), no reuse over earlier builds (C9), the Activity names against earlie
 - Complete test trees. A tree is read from the pages where the Activity details were found and from the SoA
   footnotes; a test or qualification printed elsewhere is missed. The same test printed in two places gives two
   nodes; they are not merged.
+- Objectives and endpoints as meaning. Levels, objectives and endpoints are what is printed, not estimands,
+  analysis, or CDISC/USDM/M11 terms. A level printed as a heading in one printing and as a lead in the other may be
+  read differently; the two printings are joined only by same label (`ct:samePrintedLabelAs`).
+- The quote of each link in the Activity details graph. A link's own quote is kept only in its placement
+  (`ct:quote`); the details graph keeps the quotes of the entry.
 - That every element is right. Known faults are in the check reports and the backlog.
 - That `aiConfirmed` lines are right. They rest on two AI readings only. A planned audit of 80 lines was stopped
   after 5 (all 5 right, 2026-12-11); no error rate is measured.

@@ -57,3 +57,23 @@ dtl:ActivityIsSoaActivityShape a sh:NodeShape ;
     rdfs:comment "Promise 7. The Activity of an Activity link or test tree is a unified Activity in the soa-tables facts graph of the same file." ;
     sh:targetObjectsOf ct:activity ;
     sh:class st:UnifiedActivity .
+
+# ---------------------------------------------------------------- Promise 9: objectives and endpoints
+dtl:PlacementLinkShape a sh:NodeShape ;
+    rdfs:comment "Promise 9. A placement places an Activity link of an objectives/endpoints detail entry of the same file, and the link's entry was found in (or inside) an element of the entity it is placed on." ;
+    sh:targetObjectsOf ct:placesLink ;
+    sh:sparql [
+        sh:prefixes dtl: ;
+        sh:message "Placed link is not an O/E Activity link, or its entry was not found in the entity's elements" ;
+        sh:select """
+            SELECT $this WHERE {
+                ?pl ct:placesLink $this ; ct:placedOn ?ent .
+                FILTER NOT EXISTS {
+                    $this a ct:ActivityLink .
+                    ?d ct:forActivityLink $this ; ct:detailKind ct:DetailKind-objective_endpoint .
+                    ?d <http://www.w3.org/ns/oa#hasTarget>/ct:foundIn ?unit .
+                    ?ent ct:foundIn ?el .
+                    ?el dct:isPartOf* ?unit .
+                }
+            }""" ] .
+

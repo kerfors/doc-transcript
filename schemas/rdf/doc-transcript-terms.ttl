@@ -706,3 +706,25 @@ ct:QualificationKind-performed_by a skos:Concept ; skos:inScheme ct:Qualificatio
 ct:QualificationKind-method a skos:Concept ; skos:inScheme ct:QualificationKind ; skos:prefLabel "method" .
 ct:QualificationKind-optional a skos:Concept ; skos:inScheme ct:QualificationKind ; skos:prefLabel "optional" .
 ct:QualificationKind-other a skos:Concept ; skos:inScheme ct:QualificationKind ; skos:prefLabel "other" .
+
+# Objectives and endpoints as printed entities (oe_inputs.py, oe_read.py, oe_verify.py, oe_write.py)
+ct:ObjectivesEndpoints a rdfs:Class ; rdfs:label "objectives and endpoints" ;
+    rdfs:comment "The graph {M}/objectives-endpoints-v1 of one file: the levels, objectives and endpoints as printed in each printing (synopsis, objectives section), the placements of the objective/endpoint Activity links on them, and the run that made them (prov:wasGeneratedBy)." .
+ct:PrintedLevel a rdfs:Class ; rdfs:label "printed level" ;
+    rdfs:comment "A level as printed above objectives (heading, band row or group label such as 'Primary'), verbatim. Not a code. IRI {graph}/P{n}/L{k}." .
+ct:PrintedObjective a rdfs:Class ; rdfs:label "printed objective" ;
+    rdfs:comment "One objective as printed, verbatim label, under its printed level (ct:printedUnder). IRI {graph}/P{n}/O{k}." .
+ct:PrintedEndpoint a rdfs:Class ; rdfs:label "printed endpoint" ;
+    rdfs:comment "One endpoint as printed, verbatim label, under the objective it is printed with (ct:printedUnder). IRI {graph}/P{n}/E{k}." .
+ct:LinkPlacement a rdfs:Class ; rdfs:label "link placement" ;
+    rdfs:comment "Places one objective/endpoint Activity link (ct:placesLink) on the printed objective or endpoint whose label holds the link's quote (ct:placedOn). The link itself is not changed. IRI {graph}/pl/{k}." .
+ct:placesLink a rdf:Property ; rdfs:label "places link" ; rdfs:comment "From a link placement to the ct:ActivityLink of the Activity details graph." .
+ct:placedOn a rdf:Property ; rdfs:label "placed on" ; rdfs:comment "From a link placement to the printed objective or endpoint." .
+ct:roleFoundIn a rdf:Property ; rdfs:label "role found in" ;
+    rdfs:comment "The element whose printed words say what the entity is (column header 'Objectives'/'Endpoints', or the heading or list lead), when the program found one." .
+ct:samePrintedLabelAs a rdf:Property ; rdfs:label "same printed label as" ;
+    rdfs:comment "Between entities of two printings (synopsis and objectives section) of the same kind whose labels have the same letters and digits (case, spaces and punctuation ignored). A program rule; says nothing about meaning." .
+ct:oeInputsRuleVersion a rdf:Property ; rdfs:label "O/E inputs rule version" ; rdfs:comment "Version of oe_inputs.py's rules." .
+ct:oeModel a rdf:Property ; rdfs:label "O/E model" ; rdfs:comment "The model that read the objectives and endpoints." .
+ct:oePromptSha256 a rdf:Property ; rdfs:label "O/E prompt SHA-256" .
+ct:oeRequestId a rdf:Property ; rdfs:label "O/E request id" .
