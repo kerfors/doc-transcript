@@ -1,0 +1,37 @@
+# Objectives and endpoints of one study (where published), as printed: per printing (the section it is printed in and its first page), each level, objective and endpoint in printed order (pos), its kind, the levels it is printed under (levelPath, outermost first), the line it is printed directly under (under), its verbatim label, the printed words naming its role (role, e.g. "Outcome Measures"), its review status, and the SoA Activities whose objective/endpoint links are placed on it (activities; different ones joined with " | ", a placement not auto-accepted marked with its status).
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
+PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
+PREFIX dct: <http://purl.org/dc/terms/>
+PREFIX prov: <http://www.w3.org/ns/prov#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?page ?section ?pos ?kind ?levelPath ?under ?label ?role ?status ?activities WHERE {
+  # the study's lines first, in a subquery: this keeps the engine on one study when all are loaded
+  {
+    SELECT ?oe ?e ?pos ?kind ?label ?status ?sec WHERE {
+      VALUES ?key { "NCT04184622" }
+      BIND(IRI(CONCAT("https://kerfors.github.io/soa-tables/id/study/", ?key)) AS ?study)
+      GRAPH ?csp { ?tr a ct:Transcription ; ct:aboutStudy ?study ; prov:hadPrimarySource ?file }
+      GRAPH ?oe { ?g a ct:ObjectivesEndpoints ; ct:aboutFile ?file .
+                  ?e a ?cls ; ct:label ?label ; ct:position ?pos ; ct:inSection ?sec ; ct:reviewStatus ?rs }
+      VALUES (?cls ?kind) { (ct:PrintedLevel "level") (ct:PrintedObjective "objective") (ct:PrintedEndpoint "endpoint") }
+      BIND(STRAFTER(STR(?rs), "ReviewStatus-") AS ?status)
+    }
+  }
+  OPTIONAL { GRAPH ?csp2 { ?sec dct:title ?secTitle ; ct:firstPage ?fp } }
+  BIND(COALESCE(?secTitle, "") AS ?section)
+  BIND(xsd:integer(STRAFTER(STR(?fp), "/page/")) AS ?page)
+  OPTIONAL { GRAPH ?oe { ?e ct:roleLabel ?role } }
+  OPTIONAL { GRAPH ?oe { ?e ct:printedUnder ?up . ?up ct:label ?under } }
+  OPTIONAL { GRAPH ?oe { ?e ct:printedUnder+ ?l1 . ?l1 a ct:PrintedLevel ; ct:label ?n1
+    FILTER NOT EXISTS { ?l1 ct:printedUnder+ ?lx . ?lx a ct:PrintedLevel } } }
+  OPTIONAL { GRAPH ?oe { ?e ct:printedUnder+ ?l2 . ?l2 a ct:PrintedLevel ; ct:label ?n2 ; ct:printedUnder ?l2p . ?l2p a ct:PrintedLevel } }
+  BIND(IF(BOUND(?n1), IF(BOUND(?n2), CONCAT(?n1, " / ", ?n2), ?n1), "") AS ?levelPath)
+  OPTIONAL {
+    SELECT ?e (GROUP_CONCAT(DISTINCT ?act; separator=" | ") AS ?activities) WHERE {
+      GRAPH ?oe3 { ?pl ct:placedOn ?e ; ct:placesLink ?link ; ct:reviewStatus ?prs }
+      GRAPH ?ad { ?link ct:activity ?a }
+      GRAPH ?soa { ?a a st:UnifiedActivity ; st:name ?aname }
+      BIND(CONCAT(?aname, IF(?prs = ct:ReviewStatus-autoAccepted, "", CONCAT(" [", STRAFTER(STR(?prs), "ReviewStatus-"), "]"))) AS ?act)
+    } GROUP BY ?e
+  }
+} ORDER BY ?page ?section ?pos
