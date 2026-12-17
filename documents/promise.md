@@ -22,7 +22,9 @@ Per protocol, beside the soa-tables facts in soa-tables-collections (`collection
 | `aspects/context/{pid}_*.json`, `aspects/pages/{pid}_p{n}.png` | – | The protocol context reading the details are read from (inputs, by sha256), and images of the pages the quotes cite. |
 
 Text graphs (the full printed text) are not published. Printed text appears only as headings, labels, captions,
-quotes in aspect graphs, and abbreviation entries, footnote marks and citation numbers in notes graphs.
+quotes in aspect graphs, the whole printed text of eligibility criteria that have an Activity link
+(`ct:PrintedCriterionText`, transcript text added by program), and abbreviation entries, footnote marks and citation
+numbers in notes graphs.
 
 ## Promises
 

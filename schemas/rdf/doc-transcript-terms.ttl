@@ -588,6 +588,12 @@ ct:sectionLinkModel a rdf:Property ; rdfs:label "section link model" ;
     rdfs:comment "The model that confirmed or rejected the program candidates and added links from eligibility, objectives/endpoints and safety text (section_link.py)." .
 ct:sectionLinkPromptSha256 a rdf:Property ; rdfs:label "section link prompt SHA-256" .
 ct:sectionLinkRequestId a rdf:Property ; rdfs:label "section link request id" .
+ct:printedCriterion a rdf:Property ; rdfs:label "printed criterion" ;
+    rdfs:comment "From an eligibility criterion entry to the whole printed text of its criterion (ct:PrintedCriterionText), added by program (criterion_text.py)." .
+ct:PrintedCriterionText a rdfs:Class ; rdfs:label "Printed criterion text" ;
+    rdfs:comment "The printed text of the element an eligibility criterion entry's quotes were found in (ct:foundIn), followed by the text of the elements printed inside it (its sub-items), in printed order; list markers kept, table cells joined with ' | '. Transcript text, not read by AI. IRI {entry}/criterion." .
+ct:includesElement a rdf:Property ; rdfs:label "includes element" ;
+    rdfs:comment "From a ct:PrintedCriterionText to each transcript element whose text it holds." .
 ct:linkRole a rdf:Property ; rdfs:label "link role" ;
     rdfs:comment "On an Activity link from eligibility, objectives/endpoints or safety text: whether the text uses what the Activity measures or only names it (ct:LinkRole)." .
 ct:aiBasis a rdf:Property ; rdfs:label "AI basis" ;
@@ -693,6 +699,7 @@ ct:treeCheckPromptSha256 a rdf:Property ; rdfs:label "tree check prompt SHA-256"
 ct:treeCheckRequestId a rdf:Property ; rdfs:label "tree check request id" .
 ct:treeCheckVerdict a rdf:Property ; rdfs:label "tree check verdict" ; rdfs:comment "Verdict of the independent AI check on a test or qualification: confirm (then ct:ReviewStatus-aiConfirmed) or reject (stays to review)." .
 ct:treeCheckReason a rdf:Property ; rdfs:label "tree check reason" ; rdfs:comment "The AI check's reason for its verdict, in plain words." .
+ct:treeCheckRun a rdf:Property ; rdfs:label "tree check run" ; rdfs:comment "On a qualification checked again by tree_recheck.py (prompt v2, with the passage of its target): the run that gave its current verdict and reason." .
 
 ct:QualificationKind a skos:ConceptScheme ; rdfs:label "Qualification kind" .
 ct:QualificationKind-specimen a skos:Concept ; skos:inScheme ct:QualificationKind ; skos:prefLabel "specimen" .

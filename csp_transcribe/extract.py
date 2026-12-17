@@ -20,7 +20,9 @@ Rules (layout heuristics, each recorded in the output so a reviewer can see why 
 - Unnumbered heading: whole line bold, not in a table, and (ends with ':' or (no ':' , <= 8 words, no final '.')),
   and not a connector line (only 'or', 'and', 'and/or' or 'nor', any case, optional ':').
   First content line of a page in the front matter and size >= 12 -> top-level section of the front matter;
-  otherwise a sub-heading inside the current section.
+  otherwise a sub-heading inside the current section. In the body, a sub-heading in smaller type (more than 0.4 pt)
+  directly under a sub-heading set in its section's heading size (within 0.2 pt; a heading whose number is not in the
+  text layer) is a sub-heading of that one, as are the next ones in that smaller type.
 - Table box: a ruled table found by pdfplumber; continued on the next page when the next page's first content is a
   table, or is a scanned page (one picture >= 80% of the page) whose text layer is in another family than the body
   (its OCR layer). Lines in smaller type directly under a table are its notes. A note line continues the note before
@@ -121,6 +123,9 @@ SYMBOL_FAMILIES = {'Symbol', 'SymbolMT'}
 SYMBOL_PUA = {0xF000 + i: ch for i, ch in enumerate(_symbol_encoding)
               if ch and not '\ue000' <= ch <= '\uf8ff' and i >= 0x20}
 SUBSCRIPT_SIZE = 0.9
+# sub-heading nesting: same size as the section heading (pt), smaller than the sub-heading above it (pt)
+SAME_SIZE = 0.2
+SMALLER_SIZE = 0.4
 
 
 def family(fontname: str) -> str:
@@ -672,7 +677,7 @@ def build(pdf_path: Path) -> dict:
         return root_body if st['in_body'] else root_front
 
     def touch(page_no):
-        for n in (st['sub'], st['current']):
+        for n in (st['sub'], st['sub'] and st['sub']['_parent'], st['current']):
             if n is not None:
                 n['last_page'] = max(n['last_page'], page_no)
         for sc in st['scopes']:
@@ -937,11 +942,20 @@ def build(pdf_path: Path) -> dict:
                     st['toc'] = node
             elif st['current'] is not None:
                 fold_label_line()
+                # a sub-heading in smaller type under an unnumbered sub-heading set in its section's heading size
+                # (a heading whose number is not in the text layer) is a sub-heading of that one
+                holder = st['current']
+                last = holder['children'][-1] if holder['children'] else None
+                if (st['in_body'] and holder.get('heading_size') and last is not None
+                        and last['kind'] == 'subsection'
+                        and abs(last['heading_size'] - holder['heading_size']) <= SAME_SIZE
+                        and l['size'] < last['heading_size'] - SMALLER_SIZE):
+                    holder = last
                 node = {'kind': 'subsection', 'label': None, 'title': title, 'first_page': page_no,
                         'last_page': page_no, 'children': [], 'heading_size': l['size'], 'family': l['family'],
                         'line_ids': [l['lid']], 'colon': l['text'].strip().endswith(':'),
-                        '_parent': st['current']}
-                st['current']['children'].append(node)
+                        '_parent': holder}
+                holder['children'].append(node)
                 st['sub'] = node
             if node is not None:
                 st['heading'] = node
