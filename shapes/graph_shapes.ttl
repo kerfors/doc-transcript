@@ -240,10 +240,23 @@ dts:OEEntityShape a sh:NodeShape ;
     sh:property [ sh:path ct:inSection ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:IRI ] ;
     sh:property [ sh:path ct:position ; sh:minCount 1 ; sh:maxCount 1 ] .
 
+dts:OERoleShape a sh:NodeShape ;
+    rdfs:comment "Promise 9. An objective or endpoint has at most one role element and role label, both or neither." ;
+    sh:targetClass ct:PrintedObjective, ct:PrintedEndpoint ;
+    sh:property [ sh:path ct:roleFoundIn ; sh:maxCount 1 ; sh:nodeKind sh:IRI ;
+                  sh:pattern "/sha256/[0-9a-f]{64}/el/[^/]+$" ] ;
+    sh:property [ sh:path ct:roleLabel ; sh:maxCount 1 ; sh:datatype xsd:string ; sh:minLength 1 ] ;
+    sh:or ( [ sh:property [ sh:path ct:roleFoundIn ; sh:minCount 1 ] ; sh:property [ sh:path ct:roleLabel ; sh:minCount 1 ] ]
+            [ sh:property [ sh:path ct:roleFoundIn ; sh:maxCount 0 ] ; sh:property [ sh:path ct:roleLabel ; sh:maxCount 0 ] ] ) .
+
 dts:OELevelShape a sh:NodeShape ;
-    rdfs:comment "Promise 9. A level has no parent." ;
+    rdfs:comment "Promise 9. A level is printed under at most one level (a group heading inside a band), never under itself." ;
     sh:targetClass ct:PrintedLevel ;
-    sh:property [ sh:path ct:printedUnder ; sh:maxCount 0 ] .
+    sh:property [ sh:path ct:printedUnder ; sh:maxCount 1 ; sh:class ct:PrintedLevel ] ;
+    sh:sparql [
+        sh:prefixes dts: ;
+        sh:message "A level is printed under itself (cycle)." ;
+        sh:select "SELECT $this WHERE { $this ct:printedUnder+ $this . }" ] .
 
 dts:OEObjectiveParentShape a sh:NodeShape ;
     rdfs:comment "Promise 9. An objective is printed under at most one level (none when no level is printed above it)." ;

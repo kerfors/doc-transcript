@@ -1,4 +1,4 @@
-# CQ 11: Which Activities are linked to an objective or endpoint, under which printed level, in which printing, with which review status of the placement?
+# CQ 11: Which Activities are linked to an objective or endpoint, under which printed level (the nearest one; levels can be printed inside levels), in which printing, with which review status of the placement?
 PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
 PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
 PREFIX dct: <http://purl.org/dc/terms/>
@@ -6,7 +6,8 @@ SELECT ?activity ?level ?kind ?entity ?printing ?placement WHERE {
   ?pl a ct:LinkPlacement ; ct:placesLink ?link ; ct:placedOn ?e ; ct:reviewStatus ?ps .
   ?link ct:activity ?a . ?a st:name ?activity .
   ?e a ?cls ; ct:label ?entity ; ct:inSection ?s .
-  OPTIONAL { ?e ct:printedUnder+ ?lv . ?lv a ct:PrintedLevel ; ct:label ?level0 }
+  OPTIONAL { ?e ct:printedUnder+ ?lv . ?lv a ct:PrintedLevel ; ct:label ?level0 .
+             FILTER NOT EXISTS { ?e ct:printedUnder+ ?lv2 . ?lv2 a ct:PrintedLevel ; ct:printedUnder+ ?lv } }
   ?s dct:title ?printing .
   FILTER(?cls IN (ct:PrintedObjective, ct:PrintedEndpoint))
   BIND(COALESCE(?level0, "") AS ?level)

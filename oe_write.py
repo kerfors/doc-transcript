@@ -3,8 +3,9 @@
 Graph {file}/objectives-endpoints-v1 (separate, additive; nothing else changes):
   {G}/{P}/L{k} ct:PrintedLevel, {G}/{P}/O{k} ct:PrintedObjective, {G}/{P}/E{k} ct:PrintedEndpoint  ({P} = printing)
       ct:label (verbatim), ct:foundIn (transcript elements, printed order), ct:inSection (heading of the printing),
-      ct:printedUnder (objective -> level, endpoint -> objective or level), ct:roleFoundIn (column header cell or
-      section heading the role is printed in), ct:position (printed order in the printing), ct:reviewStatus,
+      ct:printedUnder (level -> level it is printed inside, objective -> level, endpoint -> objective or level), ct:roleFoundIn + ct:roleLabel (the
+      element and the words, verbatim, that say it is an objective or endpoint: read by the reader, kept when they are
+      words of that element), ct:position (printed order in the printing), ct:reviewStatus,
       ct:autoAcceptedBy (program rule), ct:treeCheckVerdict / ct:treeCheckReason (independent AI check)
   {G}/pl/{k} ct:LinkPlacement  ct:placesLink (O/E Activity link of the Activity details graph), ct:placedOn (objective
       or endpoint), ct:quote + ct:quoteSha256 (the link's quote), ct:reviewStatus, ct:autoAcceptedBy
@@ -115,10 +116,9 @@ def main():
             if r["parent"]:
                 g.add((N, CT.printedUnder, iri_of[(P, r["parent"])]))
             u = units[r["units"][0]]
-            if r["kind"] != "level":
-                role = u.get("column_header_element") or u.get("section_element")
-                if role:
-                    g.add((N, CT.roleFoundIn, URIRef(role)))
+            if r.get("role_ok"):
+                g.add((N, CT.roleFoundIn, URIRef(units[r["role_unit"]]["element"])))
+                g.add((N, CT.roleLabel, Literal(r["role_words"])))
             g.add((N, CT.reviewStatus, CT["ReviewStatus-" + STATUS[r["status"]]]))
             if r["auto_by"]:
                 g.add((N, CT.autoAcceptedBy, Literal(r["auto_by"])))
@@ -131,7 +131,10 @@ def main():
                          "status": r["status"], "rule_or_check": r["auto_by"] or r.get("ai_check", "") or r["check"],
                          "parent": f"{r['parent']} {labels.get(r['parent'], '')}".strip(), "label": r["label"],
                          "pages": " ".join(sorted({str(units[x]["page"]) for x in r["units"] if x in units})),
-                         "elements": " ".join(local(e) for e in r["elements"]), "ai_check_reason": r.get("ai_reason", "")})
+                         "elements": " ".join(local(e) for e in r["elements"]), "ai_check_reason": r.get("ai_reason", ""),
+                         "role_words": r.get("role_words", "") if r.get("role_ok") else "",
+                         "role_check": "" if r["kind"] == "level" else ("pass" if r.get("role_ok") else
+                                                                         ("none" if not r.get("role_words") else "fail"))})
         view.append(f"== {P} {pr['heading']}  ({p['answer']['reason']})")
         kids = {}
         for r in lines:
