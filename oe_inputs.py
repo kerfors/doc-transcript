@@ -1,10 +1,11 @@
 """Objectives and endpoints, step 1: program gathers the printed O/E sections and the O/E Activity links. No AI.
 
-O/E section: a section whose printed heading says "objective" (not "rationale", "statistic", "analys", "estimand"),
-with all its subsections. Each such top section is one printing (for example the synopsis block and the body
-section). Units, per printing, in printed order: every heading, paragraph, list item, labelled item, note, table cell
-and cell group label printed there, with its printed context (section heading, list lead, column header, row, band
-and header flags); local ids u1, ...; the model never sees IRIs. Table rows joined by ct:continuesRow share one row id.
+O/E section: a section whose printed heading says "objective" or "endpoint" (not "rationale", "justification",
+"statistic", "analys", "estimand"; spaces inside words ignored, for letter-spaced headings), with all its
+subsections. Each such top section is one printing (for example the synopsis block and the body section). Units, per
+printing, in printed order: every heading, paragraph, list item, labelled item, note, table cell and cell group label
+printed there, with its printed context (section heading, list lead, column header, row, band and header flags);
+local ids u1, ...; the model never sees IRIs. Table rows joined by ct:continuesRow share one row id.
 
 O/E Activity links: every ct:ActivityLink of an Activity detail entry of kind objective_endpoint, with the quotes the
 section-link reader gave for that Activity (one per link, from the section-link review sheet: the graph keeps the
@@ -24,10 +25,10 @@ from rdflib.namespace import DCTERMS, RDF
 from lab_align import CT, load, sha256_file, transcript_index
 from tree_inputs import doc_order
 
-RULE_VERSION = "oe-inputs 0.1.0"
+RULE_VERSION = "oe-inputs 0.2.0"
 ST = Namespace("https://kerfors.github.io/soa-tables/id/terms/")
-OE_TITLE = re.compile(r"objective", re.I)
-NOT_OE = re.compile(r"rationale|statistic|analys|estimand", re.I)
+OE_TITLE = re.compile(r"objective|endpoint", re.I)
+NOT_OE = re.compile(r"rationale|justification|statistic|analys|estimand", re.I)
 UNIT_TYPES = {"Section", "Paragraph", "ListItem", "LabelledItem", "Note", "TableCell", "CellGroup", "BoxCaption"}
 
 
@@ -106,9 +107,9 @@ def main():
         if sec is None:
             return None
         ch = chain(sec)
-        if any(NOT_OE.search(title.get(x, "")) for x in ch):
+        if any(NOT_OE.search(re.sub(r"\s+", "", title.get(x, ""))) for x in ch):
             return None
-        hits = [x for x in ch if OE_TITLE.search(title.get(x, ""))]
+        hits = [x for x in ch if OE_TITLE.search(re.sub(r"\s+", "", title.get(x, "")))]
         return hits[-1] if hits else None
 
     def page_of(e):
