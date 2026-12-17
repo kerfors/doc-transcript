@@ -127,7 +127,7 @@ Known gaps, next steps:
 - `breadth.py`, `breadth_report.py` corpus runs
 - `cid_test/` decoder for fonts without ToUnicode (NCT04323098), OCR agreement verifier, glyph sheet
 - `queries/` example queries, also on the soa-tables SPARQL page: 01–04 transcript, 05 Activity details, 06 Activity
-  test trees (with `noTestsReason`)
+  test trees (with `noTestsReason`), 07 objectives and endpoints as printed (levels, role words, placed Activity links)
 - `documents/` `promise.md` (what consumers can rely on); record of the start (2026-12-04/05): findings (steps 1–9),
   vocabulary decision, decisions of 2026-12-05, handoff, start prompt
 - `prompts/` AI prompts, versioned by file name; `schemas/json/` protocol context schemas
