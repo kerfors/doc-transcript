@@ -102,6 +102,9 @@ Known gaps, next steps:
   answer row counts per question and protocol must equal `queries/cq/expected/counts.tsv` (catches change; update
   on purpose with `--update-counts` after a republish), and frozen answers checked by a person against the PDF
   (`queries/cq/expected/{cq}_{pid}.tsv`) must be returned unchanged
+- `publish_gate.py` runs `shacl_check.py` (changed protocols) and `cq_test.py` (all protocols) on the collections
+  tree as it will be published, before anything is staged; its one-line result goes into the collections commit
+  message
 - `crosswalk.py` element IRIs retired since the published build (`{pid}_crosswalk.trig`, cumulative, PROV) and check C9
   (no reuse of a retired IRI)
 - `details_fix.py` one-time fix of the activity details graphs found by `shacl_check.py` (2026-12-11): AI detail
@@ -154,10 +157,12 @@ Known gaps, next steps:
     python3 -m csp_transcribe.tables PDF OUTDIR PID soabox1,soabox2
     python3 breadth.py COLLECTIONS_DIR PDF_DIR OUT_DIR WORKERS [PROTOCOLS_FILE]; python3 breadth_report.py OUT_DIR
 Every other script states its arguments in its docstring. Order per protocol: `run.py`, `checks.py`, `crosswalk.py`
-(republish only), `context.py`, `notes.py`; aspects: `activity_align.py` ... `activity_write.py`,
+(republish only), `override_align.py` re-resolve and `override_write.py` (republish of a protocol with overrides),
+`context.py`, `notes.py`; aspects: `activity_align.py` ... `activity_write.py`,
 `section_candidates.py` ... `section_write.py` (`section_add.py` after a republish), `criterion_text.py`,
 `reviewer_links.py`, `unlinked_items.py`, `tree_inputs.py` ...
 `tree_write.py`, `tree_recheck.py`, `oe_inputs.py` ... `oe_write.py`; `aspects_crosswalk.py` after a republish that retired element IRIs.
+Before staging: `publish_gate.py`.
 Python 3.10; pdfplumber, pypdf, rdflib; tesseract and fontTools for `cid_test/`. AI steps use the Anthropic API (key
 in `DOC_TRANSCRIPT_API_KEY`).
 
