@@ -80,10 +80,12 @@ numbers in notes graphs.
 - `shapes/link_shapes.ttl`, run on the union of a protocol's graphs and its soa-tables facts graph: every element
   IRI used outside a crosswalk is an element of the structure graph (4); a retired IRI is not minted again and its
   crosswalk path ends at elements (2); a placed link is an objective/endpoint link whose found-in unit holds an
-  element of the entity (9); every Activity is a soa-tables `st:UnifiedActivity` (7).
+  element of the entity (9); every Activity is a soa-tables `st:UnifiedActivity` (7); every accepted override is
+  aligned at the structure graph's producer commit (4).
 
 `cq_test.py` asks the same graphs thirteen competency questions (`queries/cq/`), for example "which eligibility criteria
 name this Activity" or "which lines for this Activity has no person decided"; their answers are kept as tests.
+`publish_gate.py` runs both before every publish.
 
 Not checked by the shapes: that `{file}` is the SHA-256 of the PDF (hash the PDF), that the same input gives the same
 graph (C6), no reuse over earlier builds (C9), the Activity names against earlier soa-tables releases

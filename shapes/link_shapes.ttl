@@ -77,3 +77,17 @@ dtl:PlacementLinkShape a sh:NodeShape ;
                 }
             }""" ] .
 
+# ---------------------------------------------------------------- Promise 4: overrides aligned at this build
+dtl:OverrideAlignedAtProducerShape a sh:NodeShape ;
+    rdfs:comment "Promise 4. Every target of an accepted override has a binding made at the producer commit of the structure graph: after a republish the overrides are aligned again (override_align.py, re-resolve) before context.py runs." ;
+    sh:targetClass ct:Override ;
+    sh:sparql [
+        sh:prefixes dtl: ;
+        sh:message "Accepted override has a target with no binding at the structure graph's producer commit {?pc}" ;
+        sh:select """
+            SELECT $this ?pc WHERE {
+                $this ct:reviewStatus ct:ReviewStatus-accepted ;
+                      <http://www.w3.org/ns/oa#hasTarget> ?t .
+                ?tr a ct:Transcription ; ct:producerCommit ?pc .
+                FILTER NOT EXISTS { ?t ct:binding/ct:producerCommit ?pc }
+            }""" ] .
