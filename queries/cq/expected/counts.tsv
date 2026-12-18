@@ -460,7 +460,7 @@ cq11_activities_by_printed_level	NCT03421379	16
 cq11_activities_by_printed_level	NCT03489291	18
 cq11_activities_by_printed_level	NCT03548935	54
 cq11_activities_by_printed_level	NCT03548987	59
-cq11_activities_by_printed_level	NCT03637764	58
+cq11_activities_by_printed_level	NCT03637764	85
 cq11_activities_by_printed_level	NCT03693430	42
 cq11_activities_by_printed_level	NCT03739203	1
 cq11_activities_by_printed_level	NCT03817853	25
@@ -495,7 +495,7 @@ cq12_endpoints_without_activity	NCT03421379	0
 cq12_endpoints_without_activity	NCT03489291	3
 cq12_endpoints_without_activity	NCT03548935	46
 cq12_endpoints_without_activity	NCT03548987	38
-cq12_endpoints_without_activity	NCT03637764	0
+cq12_endpoints_without_activity	NCT03637764	1
 cq12_endpoints_without_activity	NCT03693430	10
 cq12_endpoints_without_activity	NCT03739203	4
 cq12_endpoints_without_activity	NCT03817853	1
@@ -530,7 +530,7 @@ cq13_printed_grouping	NCT03421379	10
 cq13_printed_grouping	NCT03489291	7
 cq13_printed_grouping	NCT03548935	18
 cq13_printed_grouping	NCT03548987	10
-cq13_printed_grouping	NCT03637764	22
+cq13_printed_grouping	NCT03637764	32
 cq13_printed_grouping	NCT03693430	9
 cq13_printed_grouping	NCT03739203	1
 cq13_printed_grouping	NCT03817853	19

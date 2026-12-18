@@ -7,6 +7,8 @@ Graph {file}/objectives-endpoints-v1 (separate, additive; nothing else changes):
       element and the words, verbatim, that say it is an objective or endpoint: read by the reader, kept when they are
       words of that element), ct:position (printed order in the printing), ct:reviewStatus,
       ct:autoAcceptedBy (program rule), ct:treeCheckVerdict / ct:treeCheckReason (independent AI check)
+      ct:readWithOverride (an accepted override its units were read through, e.g. splitColumns: the unit is one
+      column of its element's printed lines)
   {G}/pl/{k} ct:LinkPlacement  ct:placesLink (O/E Activity link of the Activity details graph), ct:placedOn (objective
       or endpoint), ct:quote + ct:quoteSha256 (the link's quote), ct:reviewStatus, ct:autoAcceptedBy
   ct:samePrintedLabelAs between levels / objectives / endpoints of two printings whose labels are equal (program).
@@ -111,6 +113,8 @@ def main():
             g.add((N, CT.label, Literal(r["label"])))
             for el in r["elements"]:
                 g.add((N, CT.foundIn, URIRef(el)))
+            for ov in sorted({units[x]["split_by"] for x in r["units"] if units[x].get("split_by")}):
+                g.add((N, CT.readWithOverride, URIRef(ov)))
             g.add((N, CT.inSection, URIRef(pr["element"])))
             g.add((N, CT.position, Literal(k)))
             if r["parent"]:

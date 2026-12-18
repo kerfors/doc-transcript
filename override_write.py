@@ -102,6 +102,8 @@ for o in first['overrides']:
     g.add((ov, PROV.wasGeneratedBy, activity[o['section_id']]))
     g.add((ov, CT.withinSection, URIRef(f"{EL}{o['section_id']}")))
     tg.add((ov, CT.bandLabel, Literal(o['band_label'])))
+    if o.get('column_boundary') is not None:
+        g.add((ov, CT.columnBoundary, Literal(o['column_boundary'], datatype=XSD.decimal)))
     tg.add((ov, CT.aiReason, Literal(o['reason'])))
     rv = URIRef(f'{ov}/review')
     g.add((ov, CT.review, rv))

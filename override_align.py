@@ -81,6 +81,16 @@ first_text = {}
 for c, d in sorted(cells.items(), key=lambda kv: kv[1]['col']):
     if d['text'] and d['row'] not in first_text:
         first_text[d['row']] = d['text']
+# other text elements (splitColumns targets): class, page, text (a heading: number and title)
+TEXT_CLASSES = ('ListItem', 'Paragraph', 'BoxNote', 'Note', 'ListLead', 'LabelledItem', 'Section')
+texts = {}
+for r in store.query(P + """SELECT ?e ?cls ?p ?txt ?num ?title WHERE { GRAPH ?g { ?e a ?cls ; ct:onPage ?p .
+        OPTIONAL { ?e dct:identifier ?num } OPTIONAL { ?e dct:title ?title } }
+        OPTIONAL { GRAPH ?gt { ?e ct:text ?txt } } }"""):
+    cls = r['cls'].value.rsplit('/', 1)[-1]
+    if cls in TEXT_CLASSES:
+        t = r['txt'].value if r['txt'] else f"{r['num'].value if r['num'] else ''} {r['title'].value if r['title'] else ''}"
+        texts[(cls, r['e'].value)] = (int(r['p'].value.rsplit('/page/', 1)[1]), norm(t))
 
 
 def page_of(e):
@@ -118,6 +128,9 @@ def candidates(cls, page, qhash, qlen):
     if cls == 'CellGroup':
         return sorted((e for e, d in groups.items() if page_of(e) == page and len(key(d['label'])) == qlen
                        and h(d['label']) == qhash), key=order)
+    if cls in TEXT_CLASSES:
+        return sorted(e for (c, e), (p, t) in texts.items() if c == cls and p == page and len(key(t)) >= qlen
+                      and h(key(t)[:qlen]) == qhash)
     raise ValueError(cls)
 
 
@@ -177,6 +190,11 @@ def check(op, bound, band_label):
         if rows[first]['box'] != rows[nxt]['box'] or rows[nxt]['pos'] != rows[first]['pos'] + 1:
             return 'invalid', 'first and next are not consecutive rows of one table box'
         return 'aligned', ''
+    if op == 'splitColumns':
+        (hdr,) = by_role['header']
+        if hdr in members:
+            return 'invalid', 'header is also a member'
+        return 'aligned', ''
     if op == 'markHeaderRow':
         (hdr,) = by_role['header']
         if rows[hdr]['header']:
@@ -191,9 +209,9 @@ def judge(ov):
     targets, op = ov['targets'], ov['operation']
     roles = [t['role'] for t in targets]
     need = {'markRowGroup': {'band': 1}, 'bandFromCell': {'band': 1}, 'joinRows': {'first': 1, 'next': 1},
-            'markHeaderRow': {'header': 1}}[op]
+            'markHeaderRow': {'header': 1}, 'splitColumns': {'header': 1}}[op]
     if (any(roles.count(r) != n for r, n in need.items()) or len(roles) != sum(need.values()) + roles.count('member')
-            or (op in ('markRowGroup', 'bandFromCell') and roles.count('member') == 0)
+            or (op in ('markRowGroup', 'bandFromCell', 'splitColumns') and roles.count('member') == 0)
             or (op in ('joinRows', 'markHeaderRow') and roles.count('member') > 0)):
         ov['status'], ov['note'] = 'invalid', f'targets {roles} do not fit {op}'
     elif any(t['alignment'] == 'gap' for t in targets):
@@ -211,7 +229,8 @@ KEEP = ('role', 'page', 'expected_class', 'quote_sha256', 'quote_length', 'occur
 overrides = []
 if reresolve:
     for old in prop['overrides']:
-        ov = {k: old[k] for k in ('section_id', 'override', 'operation', 'band_label', 'reason')}
+        ov = {k: old[k] for k in ('section_id', 'override', 'operation', 'band_label', 'reason', 'column_boundary')
+              if k in old}
         ov['previous'] = {'producer_commit': prop['producer_commit'], 'status': old['status']}
         ov['targets'] = []
         for t in old['targets']:
@@ -230,13 +249,16 @@ else:
             for t in p['targets']:
                 q = norm(t['quote'])
                 tgt = {'role': t['role'], 'page': t['page'], 'quote': q, 'quote_sha256': h(q), 'quote_length': len(key(q)),
-                       'ai_element': t['element'], 'expected_class': expected_classes(op, t['role'], t['element'])[0]}
+                       'ai_element': t['element'],
+                       'expected_class': t.get('class') or expected_classes(op, t['role'], t['element'])[0]}
                 bind(tgt)
                 targets.append(tgt)
             key_src = op + '|' + '|'.join(sorted(f"{t['role']}:{t['page']}:{t['quote_sha256']}:{t.get('occurrence')}"
                                                  for t in targets))
             ov = {'section_id': sec['section_id'], 'override': hashlib.sha256(key_src.encode()).hexdigest()[:12],
                   'operation': op, 'band_label': p['band_label'], 'reason': p['reason'], 'targets': targets}
+            if 'column_boundary' in p:
+                ov['column_boundary'] = p['column_boundary']
             judge(ov)
             overrides.append(ov)
     not_handled = [dict(n, section_id=s['section_id']) for s in prop['sections'] for n in s.get('not_handled', [])]

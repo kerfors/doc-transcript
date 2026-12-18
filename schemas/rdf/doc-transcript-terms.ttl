@@ -463,6 +463,10 @@ ct:labelPrintedInCell a rdf:Property ; rdfs:label "label printed in cell" ;
 
 ct:bandLabel a rdf:Property ; rdfs:label "band label" ;
     rdfs:comment "Private graph {M}/overrides/text: the printed band label of a band override." .
+ct:readWithOverride a rdf:Property ; rdfs:label "read with override" ;
+    rdfs:comment "On an objectives/endpoints line: an accepted override (ct:Override) that the reading of its units used; for splitColumns, the line's words are one column of its element's printed lines (ct:foundIn keeps the element)." .
+ct:columnBoundary a rdf:Property ; rdfs:label "column boundary" ;
+    rdfs:comment "On a splitColumns override: the x position in PDF points (from the page's left edge) that separates the two printed columns; found by program as the widest gap in the header's printed line." .
 
 ct:aiReason a rdf:Property ; rdfs:label "AI reason" ;
     rdfs:comment "Private graph {M}/overrides/text: the model's reason for the proposal. In an activity details graph (published): the link model's reason for its links, or for placing the detail at no Activity." .
@@ -498,6 +502,8 @@ ct:Op-joinRows a skos:Concept ; skos:inScheme ct:OverrideOperation ; skos:prefLa
 
 ct:Op-markHeaderRow a skos:Concept ; skos:inScheme ct:OverrideOperation ; skos:prefLabel "mark header row" ;
     skos:definition "Target: header (a table row printed as a column header row that the bold rule missed). View: the row gets ct:isHeader. context.py R3 reads accepted, aligned markHeaderRow overrides as header rows." .
+ct:Op-splitColumns a skos:Concept ; skos:inScheme ct:OverrideOperation ; skos:prefLabel "split columns" ;
+    skos:definition "Targets: header (the element printing the column headers on the page) and members (elements whose printed lines hold words of two columns side by side, because a two-column layout was read as text). Parameter ct:columnBoundary. The transcript is not changed: a reader of the override (oe_inputs.py) splits each member's printed lines at the boundary into a left and a right part, with the header's words on each side as column header." .
 
 ct:TargetRole a skos:ConceptScheme ; rdfs:label "Override target role" .
 ct:Role-band a skos:Concept ; skos:inScheme ct:TargetRole ; skos:prefLabel "band" .

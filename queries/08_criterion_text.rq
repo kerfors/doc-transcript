@@ -1,0 +1,34 @@
+# Eligibility criteria of one study (where published) that name SoA Activities: per criterion, its page, the section it is printed in, the whole printed text of the criterion (ct:printedCriterion: the element the link quotes were found in plus the elements printed inside it, such as sub-items with thresholds; transcript text, not read by AI), how many printed elements that text joins (parts), the words the section-link reader quoted (quotes), and the SoA Activities linked to it (activities; with link role measure/mention, a link not auto-accepted marked with its status).
+PREFIX ct:  <https://kerfors.github.io/doc-transcript/id/terms/>
+PREFIX st:  <https://kerfors.github.io/soa-tables/id/terms/>
+PREFIX oa:  <http://www.w3.org/ns/oa#>
+PREFIX xsd: <http://www.w3.org/2001/XMLSchema#>
+SELECT ?page ?section ?criterion ?parts ?quotes ?activities WHERE {
+  # the study's criterion entries first, in a subquery: this keeps the engine on one study when all are loaded
+  {
+    SELECT DISTINCT ?d ?c ?section ?criterion ?p WHERE {
+      VALUES ?key { "NCT04184622" }
+      BIND(IRI(CONCAT("https://kerfors.github.io/soa-tables/id/study/", ?key)) AS ?study)
+      GRAPH ?soa { ?tr st:aboutStudy ?study }
+      GRAPH ?ad { ?d ct:detailKind ct:DetailKind-eligibility_criterion ; ct:printedCriterion ?c ; ct:label ?section ; ct:onPage ?p .
+                  ?c ct:text ?criterion .
+                  ?d ct:forActivityLink ?l0 . ?l0 ct:activity ?a0 }
+      GRAPH ?soa { ?a0 a st:UnifiedActivity }
+    }
+  }
+  BIND(xsd:integer(STRAFTER(STR(?p), "/page/")) AS ?page)
+  {
+    SELECT ?c (COUNT(DISTINCT ?part) AS ?parts) WHERE { GRAPH ?ad1 { ?c a ct:PrintedCriterionText ; ct:includesElement ?part } } GROUP BY ?c
+  }
+  OPTIONAL {
+    SELECT ?d (GROUP_CONCAT(DISTINCT ?q; separator=" | ") AS ?quotes) WHERE { GRAPH ?ad2 { ?d oa:hasTarget ?t . ?t ct:text ?q } } GROUP BY ?d
+  }
+  OPTIONAL {
+    SELECT ?d (GROUP_CONCAT(DISTINCT ?act; separator=" | ") AS ?activities) WHERE {
+      GRAPH ?ad3 { ?d ct:forActivityLink ?link . ?link ct:activity ?a ; ct:reviewStatus ?rs . OPTIONAL { ?link ct:linkRole ?lr } }
+      GRAPH ?soa3 { ?a a st:UnifiedActivity ; st:name ?aname }
+      BIND(CONCAT(?aname, " (", COALESCE(STRAFTER(STR(?lr), "LinkRole-"), "?"), ")",
+                  IF(?rs = ct:ReviewStatus-autoAccepted, "", CONCAT(" [", STRAFTER(STR(?rs), "ReviewStatus-"), "]"))) AS ?act)
+    } GROUP BY ?d
+  }
+} ORDER BY ?page ?criterion
