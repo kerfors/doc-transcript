@@ -87,7 +87,9 @@ Known gaps, next steps:
   `prompts/oe_read_v2.md`), program checks (label words of the cited units) and auto-accept by layout rules; the rest
   checked independently by `oe_verify.py` (prompt `prompts/oe_check_v2.md`) -> `aiConfirmed` or to review; the
   published objective/endpoint Activity links are placed (`ct:LinkPlacement`) on the entity whose label holds their
-  quote, the links are not changed; no estimands, analysis or CDISC/USDM/M11 terms
+  quote, the links are not changed; no estimands, analysis or CDISC/USDM/M11 terms; an accepted `splitColumns`
+  override (a two-column O/E table read as text) is read through: each member's printed lines split at the column
+  boundary into two units (`ct:readWithOverride` on the lines read from them)
 - `unlinked_items.py` review lines for Activity detail items that no Activity link covers (an entry linked by some of
   its items, eg Hemoglobin A1C, leaves the others, eg Folate, at no Activity): one no-Activity line per section in the
   published view JSON, with its own decision target; a decision marks those items in the Activity details graph
@@ -112,6 +114,9 @@ Known gaps, next steps:
   reviewed view; the transcript graphs are not changed (prompt `prompts/override_propose_v1.md`)
 - `docling_header_propose.py` header-row override proposals where Docling marks a first row as column header and the
   bold rule did not
+- `columns_propose.py` `splitColumns` override proposals: on a page whose two-column layout was read as text, the
+  elements whose printed lines hold words of both columns (header element named by a person; boundary and members by
+  program)
 - `ai_check.py`, `ai_check_score.py` AI checker: reads a section of the transcript against page images and page text
   and lists suspected faults for review; never writes to a graph (prompts `prompts/ai_check_*.md`)
 - `context_read.py`, `activity_align.py`, `activity_link.py`, `image_quote_check.py`, `activity_write.py`,
@@ -132,7 +137,8 @@ Known gaps, next steps:
 - `breadth.py`, `breadth_report.py` corpus runs
 - `cid_test/` decoder for fonts without ToUnicode (NCT04323098), OCR agreement verifier, glyph sheet
 - `queries/` example queries, also on the soa-tables SPARQL page: 01–04 transcript, 05 Activity details, 06 Activity
-  test trees (with `noTestsReason`), 07 objectives and endpoints as printed (levels, role words, placed Activity links)
+  test trees (with `noTestsReason`), 07 objectives and endpoints as printed (levels, role words, placed Activity links),
+  08 whole printed text of eligibility criteria that name Activities (`ct:printedCriterion`)
 - `documents/` `promise.md` (what consumers can rely on); record of the start (2026-12-04/05): findings (steps 1–9),
   vocabulary decision, decisions of 2026-12-05, handoff, start prompt
 - `prompts/` AI prompts, versioned by file name; `schemas/json/` protocol context schemas

@@ -11,7 +11,15 @@ O/E Activity links: every ct:ActivityLink of an Activity detail entry of kind ob
 section-link reader gave for that Activity (one per link, from the section-link review sheet: the graph keeps the
 quotes per entry, not per link).
 
+Column splits (optional OVERRIDES_TRIG + PDF): an accepted splitColumns override, aligned at the transcript's producer
+commit, names elements whose printed lines hold words of two columns side by side (a two-column table read as text).
+Each such member gives two units instead of one: its printed lines split at the override's column boundary (left part
+column 1, right part column 2; an empty part gives no unit), with the header's words on each side as column header and
+one row id for both. Both units keep the member's element; they carry the override (split_by). List lead context is
+not given to split units, nor to units whose list lead is a split member (that nesting comes from the faulty reading).
+
 Usage: python3 oe_inputs.py PID STRUCTURE_TRIG TEXT_TRIG CONTEXT_TRIG CSP_JSON DETAILS_TRIG FACTS_TRIG LINKS_CSV OUT_JSON
+           [OVERRIDES_TRIG PDF]
 """
 import csv
 import json
@@ -19,13 +27,16 @@ import re
 import sys
 from pathlib import Path
 
+import pdfplumber
 from rdflib import Namespace, URIRef
 from rdflib.namespace import DCTERMS, RDF
 
+from columns_propose import element_lines, page_lines
+from csp_transcribe import extract
 from lab_align import CT, load, sha256_file, transcript_index
 from tree_inputs import doc_order
 
-RULE_VERSION = "oe-inputs 0.2.0"
+RULE_VERSION = "oe-inputs 0.3.0"
 ST = Namespace("https://kerfors.github.io/soa-tables/id/terms/")
 OE_TITLE = re.compile(r"objective|endpoint", re.I)
 NOT_OE = re.compile(r"rationale|justification|statistic|analys|estimand", re.I)
@@ -36,8 +47,56 @@ def norm(s):
     return re.sub(r"\s+", " ", s).strip()
 
 
+def column_splits(ov_p, pdf_p, struct_p, csp_p, text_of):
+    """Accepted splitColumns overrides aligned at the transcript's producer commit -> {member element: split}."""
+    s = load(struct_p)
+    producer = next(str(o) for g in s.graphs() for o in g.objects(None, CT.producerCommit))
+    o = load(ov_p)
+    doc = json.loads(Path(csp_p).read_text())
+    lids_of = element_lines(doc)
+    out = {}
+    with pdfplumber.open(pdf_p) as pdf:
+        for g in o.graphs():
+            for ov in g.subjects(CT.operation, CT["Op-splitColumns"]):
+                if (ov, CT.reviewStatus, CT["ReviewStatus-accepted"]) not in g:
+                    continue
+                res = [r for r in g.objects(ov, CT.alignmentResult) if str(r).split("/alignment/")[1].startswith(producer)]
+                if len(res) != 1 or g.value(res[0], CT.overrideStatus) != CT["AlignmentOutcome-aligned"]:
+                    raise SystemExit(f"{ov}: not aligned at producer {producer}")
+                x = float(g.value(ov, CT.columnBoundary))
+                header, members = None, []
+                for t in g.objects(ov, Namespace("http://www.w3.org/ns/oa#").hasTarget):
+                    b = next(b for b in g.objects(t, CT.binding) if str(g.value(b, CT.producerCommit)) == producer)
+                    el = g.value(b, CT.element)
+                    if g.value(t, CT.role) == CT["Role-header"]:
+                        header = el
+                    else:
+                        members.append(el)
+                pg = int(re.search(r"/el/p(\d+)-", str(header)).group(1))
+                lines = page_lines(pdf, pg, doc)
+                hl = [l for l in lines.values() if norm(l["text"]) == text_of(header)]
+                if len(hl) != 1:
+                    raise SystemExit(f"{header}: {len(hl)} printed lines read as the header")
+                heads = split_line(hl[0], x)
+                for m in members:
+                    loc = str(m).rsplit("/el/", 1)[1]
+                    parts = [split_line(lines[i], x) for i in lids_of[loc]]
+                    out[m] = {"override": str(ov), "headers": heads, "boundary": x,
+                              "left": norm(" ".join(a for a, _ in parts)), "right": norm(" ".join(b for _, b in parts))}
+    return out
+
+
+def split_line(line, x):
+    """Printed text of one line left and right of x (characters by their left edge)."""
+    left = [c for c in line["chars"] if c["x0"] < x]
+    right = [c for c in line["chars"] if c["x0"] >= x]
+    return (norm(pdfplumber.utils.extract_text(left, x_tolerance=extract.X_TOL)) if left else "",
+            norm(pdfplumber.utils.extract_text(right, x_tolerance=extract.X_TOL)) if right else "")
+
+
 def main():
     pid, struct_p, text_p, ctx_p, csp_p, det_p, facts_p, csv_p, out_p = sys.argv[1:10]
+    ov_p, pdf_p = sys.argv[10:12] if len(sys.argv) > 10 else (None, None)
     text, by_page, image_pages, kind_of, parent = transcript_index(struct_p, text_p)
     s = load(struct_p)
     types, title, ident, within, pos, label, is_header, empty, cont, page = {}, {}, {}, {}, {}, {}, set(), set(), {}, {}
@@ -132,6 +191,18 @@ def main():
             continue
         cands.add(e)
 
+    def header_text(e):
+        if "TableRow" in types.get(e, ()):
+            cells = sorted((c for c, p in parent.items() if p == e), key=lambda c: int(re.search(r"-c(\d+)$", str(c)).group(1)))
+            return norm(" ".join(text.get(c, "") for c in cells))
+        return norm(f"{ident.get(e, '')} {title.get(e, '')}")
+
+    splits = column_splits(ov_p, pdf_p, struct_p, csp_p, header_text) if ov_p else {}
+    for e in splits:
+        if printing_of(e) is None:
+            raise SystemExit(f"{e}: split member outside the O/E printings")
+        cands.add(e)
+
     def printing_key(top):
         return parent.get(top) if "Section" in types.get(parent.get(top), ()) else top
 
@@ -163,6 +234,26 @@ def main():
                 row = parent.get(e)
             if not txt.strip() and not (row is not None and row in empty):
                 continue
+            if e in splits:
+                sp = splits[e]
+                rid = f"r{len(rid_of) + 1}"
+                rid_of[("split", e)] = rid
+                for col, part in ((1, sp["left"]), (2, sp["right"])):
+                    if not part:
+                        continue
+                    uid = f"u{len(units) + 1}"
+                    uid_of.setdefault(e, uid)
+                    u = {"id": uid, "element": str(e), "printing": pr["id"], "page": page_of(e),
+                         "type": ",".join(sorted(t & (UNIT_TYPES | {"ListLead", "RowGroup", "BoxNote"}))),
+                         "text": part, "row": rid, "column": col, "column_header": sp["headers"][col - 1],
+                         "split_by": sp["override"]}
+                    sec = within.get(e) or within.get(parent.get(e))
+                    if sec is not None and sec in title:
+                        u["section"] = norm(f"{ident.get(sec, '')} {title[sec]}")
+                        u["section_element"] = str(sec)
+                    pr["units"].append(uid)
+                    units.append(u)
+                continue
             uid = f"u{len(units) + 1}"
             uid_of[e] = uid
             u = {"id": uid, "element": str(e), "printing": pr["id"], "page": page_of(e),
@@ -175,6 +266,8 @@ def main():
                 u["section_element"] = str(sec)
             x = e
             for _ in range(4):
+                if x in lead and lead[x] in splits:
+                    break
                 if x in lead:
                     u["list_lead"] = uid_of.get(lead[x], "") or norm(text.get(lead[x], ""))
                     u["list_lead_element"] = str(lead[x])
@@ -250,7 +343,8 @@ def main():
     out = {"protocol_id": pid, "rule_version": RULE_VERSION,
            "inputs": {k: {"path": p, "sha256": sha256_file(p)} for k, p in
                       (("structure", struct_p), ("text", text_p), ("context", ctx_p), ("csp", csp_p),
-                       ("details", det_p), ("facts", facts_p), ("links_csv", csv_p))},
+                       ("details", det_p), ("facts", facts_p), ("links_csv", csv_p))
+                      + ((("overrides", ov_p), ("pdf", pdf_p)) if ov_p else ())},
            "printings": out_printings, "units": units, "links": links}
     Path(out_p).write_text(json.dumps(out, indent=1, ensure_ascii=False))
     print(pid, "printings", len(out_printings), "units", len(units), "links", len(links),
